@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.0.1] — 2026-12-16
+
+### Sistemas Embarcados
+- **Placa compatível com Arduino por dentro** — 1.1.5: os pinos do ATmega328P passam a ser chamados de "terminais".
+
 ## [1.0.0] — 2026-12-16
 
 Primeira versão do Lab4Bits, com 17 simuladores em 4 categorias.
