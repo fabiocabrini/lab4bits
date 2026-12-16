@@ -3,6 +3,16 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.1.0] — 2026-12-16
+
+### Sistemas Embarcados
+- **Protoboard e componentes** — 1.1.0
+  - Novas peças: diodos, transistores NPN e PNP, relé e motor CC.
+  - Sete montagens e quatro defeitos novos, sobre acionamento com transistor.
+  - Controle de luz visível ao lado das peças quando há um LDR na placa.
+  - Bancada livre: valores digitados, giro de peças, refazer, montagem guardada no navegador e link para enviar o circuito.
+  - Multímetro com teste de diodo. Abas Diodo, Transistor e Relé.
+
 ## [1.0.2] — 2026-12-16
 
 ### Sistemas Embarcados

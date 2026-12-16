@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.0.2">
+<meta name="version" content="1.1.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta charset="UTF-8">
@@ -134,6 +134,19 @@ input:not([type=range]):not([type=checkbox]) { font: inherit; font-size: 14px; c
 @media (max-width: 1000px) { #painel, .modo-zoom #painel { flex: none; height: auto; min-height: 300px; overflow: visible; } }
 @media (max-width: 640px) { #placa, #zoom { min-width: 660px; } .cores { grid-template-columns: repeat(6, minmax(0, 1fr)); } .ctl input[type=range] { width: 90px; } input:not([type=range]):not([type=checkbox]), select { font-size: 16px !important; } }
 
+/* semicondutores, luz e bancada */
+#placa .tmod, #zoom .tmod { fill: #e9edef; font-weight: 700; } #placa .tper, #zoom .tper { fill: #ffd27a; font-weight: 700; }
+#placa .rldr { font-size: 16px; font-weight: 700; fill: #3d2a00; stroke: #fff6d8; stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; }
+#sombra { fill: #0b1226; opacity: 0; pointer-events: none; } .luzldr { pointer-events: none; }
+.armadura path { fill: none; stroke: #ffd27a; stroke-width: 4; stroke-linecap: round; } .armadura .aci, .armadura.on .rep { display: none; } .armadura.on .aci { display: inline; }
+.fant { fill: rgba(11,98,201,.25); stroke: #0b62c9; stroke-width: 3; } .fant-l { stroke: #0b62c9; stroke-width: 4; stroke-dasharray: 7 6; } .fant.nao, .fant-l.nao { stroke: #c22e20; } .fant.nao { fill: rgba(194,46,32,.25); } #gFant { pointer-events: none; }
+#placa .fant-t { font-size: 17px; font-weight: 700; fill: #0b3f80; stroke: #fff; stroke-width: 4px; paint-order: stroke; }
+#cLuz.sem { opacity: .45; } #cLuz input[type=range] { width: 130px; }
+.vivos { border: 2px solid var(--foco); border-radius: 10px; padding: 2px 12px 12px; margin-top: 12px; } .vivos .btn-row { margin-top: 8px; }
+.grp { font-size: 13px; color: var(--text-secondary); margin: 8px 0 4px; } input.link { width: 100% !important; max-width: none !important; margin-top: 8px; }
+.conduz { fill: var(--laranja); } .lampada { stroke: var(--text-primary); stroke-width: 2.5; }
+@media (max-width: 640px) { #cLuz input[type=range] { width: 130px; } }
+
 </style>
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="icon" href="../../assets/lab4bits-icone.svg" type="image/svg+xml">
@@ -153,7 +166,7 @@ button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI
 <script id="bb-tema-ini">try{var t=localStorage.getItem('lab4bits-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<nav class="bb-bar" style="margin-bottom:20px" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.0.2</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+<nav class="bb-bar" style="margin-bottom:20px" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gCorpo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0dcae"/><stop offset=".45" stop-color="#e0c489"/><stop offset="1" stop-color="#b8965a"/></linearGradient><linearGradient id="gAzul" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d7cc9"/><stop offset="1" stop-color="#1f4f8f"/></linearGradient></defs></svg>
 <div class="container">
   <header>
@@ -172,7 +185,7 @@ button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI
     </div>
     <div class="section lateral"><div id="painel"></div></div>
   </div>
-  <p class="nota rodape">Material didático independente, com desenho próprio. O circuito é calculado de verdade, com modelos simplificados: LED com queda fixa, LDR típico de 5 mm e fonte com proteção em 1 A.</p>
+  <p class="nota rodape">Material didático independente, com desenho próprio. O circuito é calculado de verdade, com modelos simplificados: LED com queda quase fixa, transistor com ganho típico, LDR de 5 mm e fonte com proteção em 1 A.</p>
 </div>
 <script>
 /* Motor: valores de componentes, ligações da protoboard, solução do circuito e diagnóstico. Sem tela (testado em teste.js) */
@@ -220,6 +233,11 @@ function leCodigo(c) { // devolve pF
   return v ? { pF: +v.toPrecision(6), n: n, tol: m[2] ? TOLCAP[m[2].toUpperCase()] : null, letra: m[2].toUpperCase() } : null;
 }
 
+function leFarad(t) { // 100n, 4,7u, 4u7, 22 pF ou código de 3 dígitos. Devolve farads
+  t = String(t).trim().replace(/\s|F$/g, '').replace(',', '.').replace(/[μµ]/g, 'u'); var m = /^(\d+(?:\.\d+)?)([pnum])(\d*)$/.exec(t); if (!m) { var c = /^\d{3}[JKM]?$/i.test(t) && leCodigo(t); return c ? c.pF * 1e-12 : null; }
+  if (m[3] && m[1].indexOf('.') >= 0) return null; return +(parseFloat(m[1] + (m[3] ? '.' + m[3] : '')) * { p: 1e-12, n: 1e-9, u: 1e-6, m: 1e-3 }[m[2]]).toPrecision(6) || null;
+}
+
 /* ---------- LDR e potenciômetro ---------- */
 function rLdr(lux) { return Math.min(2e6, 15000 * Math.pow(lux / 10, -.7)); } // típico de 5 mm: 15 kΩ a 10 lux
 function potFrac(pos, curva) { return curva === 'A' ? (pos <= .5 ? pos * .3 : .15 + (pos - .5) * 1.7) : pos; } // A: duas retas, como nos reais
@@ -237,22 +255,31 @@ function nomeTira(t) { return /^[IS]/.test(t) ? 'coluna ' + t.slice(1) + ', meta
 
 /* ---------- peças ---------- */
 var TIPOS = {
+  // pernas: quantos cliques para colocar (1 = peça rígida, com todos os furos definidos pelo primeiro)
   fio: { n: 'Fio', pernas: 2 }, res: { n: 'Resistor', pernas: 2, min: 3, max: 10 }, led: { n: 'LED', pernas: 2, min: 1, max: 4 }, bot: { n: 'Botão', pernas: 1 },
-  pot: { n: 'Potenciômetro', pernas: 1 }, ldr: { n: 'LDR', pernas: 2, min: 1, max: 4 }, cap: { n: 'Capacitor cerâmico', pernas: 2, min: 1, max: 4 }, ele: { n: 'Capacitor eletrolítico', pernas: 2, min: 1, max: 4 }
+  pot: { n: 'Potenciômetro', pernas: 1 }, ldr: { n: 'LDR', pernas: 2, min: 1, max: 4 }, cap: { n: 'Capacitor cerâmico', pernas: 2, min: 1, max: 4 }, ele: { n: 'Capacitor eletrolítico', pernas: 2, min: 1, max: 4 },
+  dio: { n: 'Diodo', pernas: 2, min: 3, max: 10 }, npn: { n: 'Transistor NPN', pernas: 1 }, pnp: { n: 'Transistor PNP', pernas: 1 }, rel: { n: 'Relé', pernas: 1 }, mot: { n: 'Motor CC', pernas: 2, min: 2, max: 10 }
 };
+var POLAR = { led: 1, ele: 1, dio: 1, npn: 1, pnp: 1, rel: 1, mot: 1 }; // a ordem das pernas importa na comparação de circuitos
+var NOMES = { npn: ['C', 'B', 'E'], pnp: ['C', 'B', 'E'], rel: ['A1', 'A2', 'NF', 'COM', 'NA'] };
+var DIODOS = { '1N4007': { vf: .8, rd: .2, imax: 1, uso: 'retificação e proteção, até 1 A' }, '1N4148': { vf: .75, rd: 1.2, imax: .2, uso: 'sinais, até 200 mA' } }, NV = .04;
+var TRANS = { BC337: { t: 'npn', b: 250, ic: .8, p: .625 }, BC547: { t: 'npn', b: 300, ic: .1, p: .5 }, BC327: { t: 'pnp', b: 250, ic: .8, p: .625 }, BC557: { t: 'pnp', b: 300, ic: .1, p: .5 } }, BR = 5, VBE = .75, REB = .5, NVT = .03, VCEO = 45, IBMAX = .1;
+var RELE = { v: 5, r: 70, arma: 3.75, solta: .5 }, MOTOR = { v: 5, r: 50 };
 var LEDS = { vermelho: { vf: 1.8, c: '#ff4130' }, amarelo: { vf: 1.9, c: '#ffc928' }, verde: { vf: 2.1, c: '#37d862' }, azul: { vf: 2.9, c: '#4a90ff' } }, RD = 10, IMAX = .03, VREV = 5, RFONTE = .2;
-function expande(t, f) { // furos ocupados pelas peças rígidas a partir do primeiro furo
-  var h = furo(f); if (!h || h.tri) return null;
-  if (t === 'bot') return h.col <= COLS - 2 ? ['e' + h.col, 'f' + h.col, 'e' + (h.col + 2), 'f' + (h.col + 2)] : null;
-  return h.col <= COLS - 4 ? [f, h.lin + (h.col + 2), h.lin + (h.col + 4)] : null;
+function expande(t, f, vir) { // furos das peças rígidas; f é o furo mais à esquerda. vir: peça girada meia-volta
+  var h = furo(f), r; if (!h || h.tri) return null; function em(l, d) { return h.col + d <= COLS ? l + (h.col + d) : null; }
+  if (t === 'bot') r = [em('e', 0), em('f', 0), em('e', 2), em('f', 2)];
+  else if (t === 'rel') r = [em('e', 0), em('e', 4), em('f', 0), em('f', 2), em('f', 4)];
+  else { var d = t === 'pot' ? 2 : 1; r = [f, em(h.lin, d), em(h.lin, 2 * d)]; if (vir) r.reverse(); }
+  return r.indexOf(null) >= 0 ? null : r;
 }
 var PASSO = 32;
 function posFuro(f) { var h = furo(f); if (h.tri) return [106 + (h.col - 1 + Math.floor((h.col - 1) / 5)) * PASSO, { 'T+': 50, 'T-': 82, 'B+': 538, 'B-': 570 }[h.tri]]; var i = LETRAS.indexOf(h.lin); return [90 + (h.col - 1) * PASSO, i > 4 ? 134 + (9 - i) * PASSO : 358 + (4 - i) * PASSO]; }
+function ocupado(pecas, f, ignora) { return f === 'B+1' || f === 'B-1' ? 'Esse furo é do cabo da fonte. Use outro furo do mesmo trilho.' : pecas.some(function (q) { return q.id !== ignora && q.p.indexOf(f) >= 0; }) ? 'O furo ' + nomeFuro(f) + ' já está ocupado. Use outro furo ' + (furo(f).tri ? 'do mesmo trilho' : 'da mesma coluna') + ': é a mesma ligação.' : ''; }
 function valida(pecas, t, p, ignora) { // devolve texto do erro ou ''
   if (!p || p.some(function (f) { return !furo(f); })) return 'Esta peça não cabe aí.';
   if (p.some(function (f, i) { return p.indexOf(f) !== i; })) return 'Cada perna precisa de um furo próprio.';
-  if (p.indexOf('B+1') >= 0 || p.indexOf('B-1') >= 0) return 'Esse furo é do cabo da fonte. Use outro furo do mesmo trilho.';
-  for (var i = 0; i < pecas.length; i++) if (pecas[i].id !== ignora) for (var j = 0; j < p.length; j++) if (pecas[i].p.indexOf(p[j]) >= 0) return 'O furo ' + nomeFuro(p[j]) + ' já está ocupado. Use outro furo da mesma coluna: é a mesma ligação.';
+  for (var i = 0; i < p.length; i++) { var oc = ocupado(pecas, p[i], ignora); if (oc) return oc; }
   var T = TIPOS[t]; if (T.max) { var a = posFuro(p[0]), b = posFuro(p[1]), d = Math.hypot(a[0] - b[0], a[1] - b[1]) / PASSO; if (d > T.max + .6) return 'As pernas não alcançam. Escolha um furo mais perto ou use um fio.'; if (d < T.min - .1) return 'O corpo não cabe: deixe pelo menos ' + T.min + ' furos de distância.'; }
   return '';
 }
@@ -261,78 +288,132 @@ function valida(pecas, t, p, ignora) { // devolve texto do erro ou ''
 function redes(C, soltaBotao) {
   var pai = {}; function ac(x) { if (pai[x] == null) pai[x] = x; while (pai[x] !== x) x = pai[x] = pai[pai[x]]; return x; } function une(a, b) { pai[ac(a)] = ac(b); }
   function t(f) { return tira(f, C.partido); }
-  C.pecas.forEach(function (q) { if (q.t === 'fio') une(t(q.p[0]), t(q.p[1])); if (q.t === 'bot') { une(t(q.p[0]), t(q.p[1])); une(t(q.p[2]), t(q.p[3])); if (q.on && !soltaBotao) une(t(q.p[0]), t(q.p[2])); } });
+  C.pecas.forEach(function (q) { if (q.t === 'fio') une(t(q.p[0]), t(q.p[1])); if (q.t === 'bot') { une(t(q.p[0]), t(q.p[1])); une(t(q.p[2]), t(q.p[3])); if (q.on && !soltaBotao) une(t(q.p[0]), t(q.p[2])); } if (q.t === 'rel' && !soltaBotao) une(t(q.p[3]), t(q.p[q.on ? 4 : 2])); });
   return function (f) { return ac(/^[TBIS][+\-\d]+'?$/.test(f) && !furo(f) ? f : t(f)); };
 }
 function terminais(q, R) { return q.t === 'bot' ? [R(q.p[0]), R(q.p[2])] : q.p.map(R); }
 
-/* ---------- solução: análise nodal. dt = null é regime permanente (capacitor aberto) ---------- */
+/* ---------- solução: análise nodal com Newton-Raphson. dt = null é regime permanente (capacitor aberto) ---------- */
 function gauss(A, b) {
   var n = b.length; for (var i = 0; i < n; i++) { var m = i; for (var k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[m][i])) m = k; var x = A[i]; A[i] = A[m]; A[m] = x; x = b[i]; b[i] = b[m]; b[m] = x;
     for (k = i + 1; k < n; k++) { var f = A[k][i] / A[i][i]; if (f) { for (var j = i; j < n; j++) A[k][j] -= f * A[i][j]; b[k] -= f * b[i]; } } }
   for (i = n - 1; i >= 0; i--) { for (k = i + 1; k < n; k++) b[i] -= A[i][k] * b[k]; b[i] /= A[i][i]; } return b;
 }
 function rReal(q) { return q.v * (q.f || 1); }
-function circuito(C, dt, op) { // op: {fonte, ohm, medidor}
-  var R = redes(C), G = R('B-1'), idx = {}, nos = [], el = [], leds = [];
+function junta(v, vf, r, n) { // junção: exponencial perto de vf, reta de resistência r acima dele. Devolve [corrente, condutância]
+  var x = (v - vf) / n; if (x > 40) return [(v - vf) / r, 1 / r]; var e = Math.exp(x); return [n / r * Math.log(1 + e), e / (1 + e) / r];
+}
+function transistor(q, vc, vb, ve) { // Ebers-Moll simplificado. Correntes que entram em C, B, E e derivadas
+  var m = TRANS[q.v], s = q.t === 'npn' ? 1 : -1, f = junta(s * (vb - ve), VBE, REB, NVT), r = junta(s * (vb - vc), VBE, REB, NVT), k = 1 + 1 / BR, ic = f[0] - r[0] * k, ib = f[0] / m.b + r[0] / BR;
+  var C = [r[1] * k, f[1] - r[1] * k, -f[1]], B = [-r[1] / BR, f[1] / m.b + r[1] / BR, -f[1] / m.b];
+  return { i: [s * ic, s * ib, -s * (ic + ib)], g: [C, B, [-C[0] - B[0], -C[1] - B[1], -C[2] - B[2]]], ic: ic, ib: ib };
+}
+function circuito(C, dt, op) { // op: {fonte, ohm, dio, medidor, pulso: {id da bobina: corrente}, guia: tensões iniciais por nó}
+  var R = redes(C), G = R('B-1'), idx = {}, nos = [], el = [], nl = [];
   function no(x) { if (x === G) return -1; if (idx[x] == null) { idx[x] = nos.length; nos.push(x); } return idx[x]; }
   function add(a, b, g, i, q, k) { var e = { a: no(a), b: no(b), g: g, i: i || 0, q: q, k: k || 0 }; el.push(e); return e; } // corrente a->b = g*(Va-Vb) - i
+  function bobina(n, r, q) { var p = op.pulso && op.pulso[q.id]; if (p) add(n[0], n[1], 1 / 3000, -p, q); else add(n[0], n[1], 1 / r, 0, q); } // pulso: mantém a corrente que circulava
   C.pecas.forEach(function (q) {
     var n = terminais(q, R);
     if (q.t === 'res') add(n[0], n[1], 1 / rReal(q), 0, q);
     else if (q.t === 'ldr') add(n[0], n[1], 1 / rLdr(C.lux), 0, q);
     else if (q.t === 'pot') { var f = potFrac(q.pos, q.curva); add(n[0], n[1], 1 / Math.max(1, q.v * f), 0, q, 0); add(n[1], n[2], 1 / Math.max(1, q.v * (1 - f)), 0, q, 1); }
     else if ((q.t === 'cap' || q.t === 'ele') && dt) add(n[0], n[1], q.v / dt, q.v / dt * (q.vc || 0), q);
-    else if (q.t === 'led' && !q.queimado) { var e = add(n[0], n[1], 1e-9, 0, q); e.vf = LEDS[q.cor].vf; leds.push(e); }
+    else if (q.t === 'rel') bobina(n, RELE.r, q); else if (q.t === 'mot') bobina(n, MOTOR.r, q);
+    else if (q.queimado || op.ohm) return; // junções abertas: queimadas ou sem tensão bastante para conduzir
+    else if (q.t === 'led') nl.push({ q: q, n: n.map(no), f: function (v) { return junta(v, LEDS[q.cor].vf, RD, NVT); } });
+    else if (q.t === 'dio') { var d = DIODOS[q.v]; nl.push({ q: q, n: n.map(no), f: function (v) { return junta(v, d.vf, d.rd, NV); } }); }
+    else if (q.t === 'npn' || q.t === 'pnp') nl.push({ q: q, n: n.map(no) });
   });
   var M = C.multi, mr = M.r && R(M.r), mp = M.p && R(M.p), em = null;
-  if (mr && mp && op.medidor) { if (M.modo === 'V') add(mr, mp, 1e-7); if (M.modo === 'A') em = add(mr, mp, 10); if (op.ohm) add(mr, mp, 0, 1e-6); }
-  var fonte = op.fonte ? add(R('B+1'), G, 1 / RFONTE, C.fonte.v / RFONTE) : null, V;
-  for (var volta = 0; volta < 60; volta++) {
-    var n = nos.length, A = [], b = []; for (var i = 0; i < n; i++) { A.push(new Array(n).fill(0)); A[i][i] = 1e-10; b.push(0); }
+  if (mr && mp && op.medidor) { if (M.modo === 'V') add(mr, mp, 1e-7); if (M.modo === 'A') em = add(mr, mp, 10); if (op.ohm) add(mr, mp, 0, 1e-6); if (op.dio) add(mr, mp, 1 / 2000, 3 / 2000); }
+  var fonte = op.fonte ? add(R('B+1'), G, 1 / RFONTE, C.fonte.v / RFONTE) : null, n = nos.length, V = nos.map(function (x) { return op.guia && op.guia[x] || 0; }), bom = false;
+  function val(k) { return k < 0 ? 0 : V[k]; }
+  function monta(gmin) { // matriz linearizada em torno de V
+    var A = [], b = []; for (var i = 0; i < n; i++) { A.push(new Array(n).fill(0)); A[i][i] = gmin; b.push(0); }
     el.forEach(function (e) { if (e.a === e.b) return; if (e.a >= 0) { A[e.a][e.a] += e.g; b[e.a] += e.i; } if (e.b >= 0) { A[e.b][e.b] += e.g; b[e.b] -= e.i; } if (e.a >= 0 && e.b >= 0) { A[e.a][e.b] -= e.g; A[e.b][e.a] -= e.g; } });
-    V = gauss(A, b); var pior = null, pv = 1e-7;
-    leds.forEach(function (e) { var d = (e.a < 0 ? 0 : V[e.a]) - (e.b < 0 ? 0 : V[e.b]), x = e.on ? e.vf - d : op.ohm ? 0 : d - e.vf; if (x > pv) { pv = x; pior = e; } });
-    if (!pior) break; pior.on = !pior.on; pior.g = pior.on ? 1 / RD : 1e-9; pior.i = pior.on ? pior.vf / RD : 0;
+    nl.forEach(function (e) {
+      var v = e.n.map(val), I, g; if (e.f) { var z = e.f(v[0] - v[1]); z[0] += 1e-9 * (v[0] - v[1]); z[1] += 1e-9; e.I = z[0]; I = [z[0], -z[0]]; g = [[z[1], -z[1]], [-z[1], z[1]]]; } else { z = transistor(e.q, v[0], v[1], v[2]); e.I = z.ic; e.Ib = z.ib; I = z.i; g = z.g; }
+      e.n.forEach(function (a, i) { if (a < 0) return; var s = -I[i]; e.n.forEach(function (c, j) { s += g[i][j] * v[j]; if (c >= 0) A[a][c] += g[i][j]; }); b[a] += s; });
+    }); return [A, b];
   }
+  function newton(gmin, max, gp, ref) { // gp e ref: capacitância fictícia em cada nó, usada na partida
+    for (var volta = 0; volta < max; volta++) {
+      var m = monta(gmin); if (gp) for (var z = 0; z < n; z++) { m[0][z][z] += gp; m[1][z] += gp * ref[z]; } var N = gauss(m[0], m[1]), pior = 0; for (var i = 0; i < n; i++) pior = Math.max(pior, Math.abs(N[i] - V[i]));
+      if (!(pior < 1e9)) return false; if (pior < 1e-6 || !nl.length) { V = N; if (nl.length) monta(gmin); return true; }
+      var k = volta < 25 ? 1 : Math.min(volta < 60 ? .5 : .2, 1.5 / pior); V = V.map(function (x, i) { return x + k * (N[i] - x); });
+    } return false;
+  }
+  if (!op.guia && nl.filter(function (e) { return !e.f; }).length > 1) { // partida com leve assimetria: como no real, um biestável não fica parado no meio
+    V = V.map(function (x, i) { return (i * 7 % 5) * .004; }); [[1, 10], [.3, 20], [.1, 30], [.03, 30], [.01, 20]].forEach(function (p) { for (var k = 0; k < p[1]; k++) newton(1e-10, 60, p[0], V.slice()); });
+  }
+  bom = newton(1e-10, 120); if (!bom) { V = V.map(function () { return 0; }); [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-8, 1e-10].forEach(function (g) { bom = newton(g, 150); }); }
   function v(x) { return x === G || idx[x] == null ? 0 : V[idx[x]]; }
-  function cor(e) { return e.a === e.b ? 0 : e.g * ((e.a < 0 ? 0 : V[e.a]) - (e.b < 0 ? 0 : V[e.b])) - e.i; }
-  var I = {}; el.forEach(function (e) { if (e.q) I[e.q.id + (e.k ? 'b' : '')] = cor(e); });
-  return { R: R, V: function (f) { return v(R(f)); }, I: I, iF: fonte ? -cor(fonte) : 0, iM: em ? cor(em) : 0, vM: mr && mp ? v(mr) - v(mp) : 0, mesmoM: mr && mr === mp };
+  function cor(e) { return e.a === e.b ? 0 : e.g * (val(e.a) - val(e.b)) - e.i; }
+  var I = {}; el.forEach(function (e) { if (e.q) I[e.q.id + (e.k ? 'b' : '')] = cor(e); }); nl.forEach(function (e) { I[e.q.id] = e.n[0] === e.n[1] && e.f ? 0 : e.I; if (e.Ib != null) I[e.q.id + 'b'] = e.Ib; }); // transistor: coletor, e base no sufixo b
+  var guia = {}; nos.forEach(function (x, i) { guia[x] = V[i]; });
+  return { R: R, V: function (f) { return v(R(f)); }, I: I, iF: fonte ? -cor(fonte) : 0, iM: em ? cor(em) : 0, vM: mr && mp ? v(mr) - v(mp) : 0, mesmoM: mr && mr === mp, bom: bom, guia: guia };
 }
 function resolve(C, dt) {
-  var lig = C.fonte.on, r, dc = lig ? circuito(C, null, { fonte: true, medidor: true }) : null, curto = !!dc && (dc.iF > 1 || dc.R('B+1') === dc.R('B-1')), porAmper = false;
+  var lig = C.fonte.on, r, forma = lig + C.pecas.map(function (q) { return q.id + q.t + q.p.join(); }).join(';'), mem = C.mem = C.mem && C.mem.forma === forma ? C.mem : { forma: forma }, dc = lig ? circuito(C, null, { fonte: true, medidor: true, guia: mem.dc }) : null, curto = !!dc && (dc.iF > 1 || dc.R('B+1') === dc.R('B-1')), porAmper = false;
+  if (dc) mem.dc = dc.guia; // ponto de partida da próxima solução: mantém o estado de circuitos com memória
   if (curto && C.multi.modo === 'A') { var s = circuito(C, null, { fonte: true }); porAmper = !(s.iF > 1 || s.R('B+1') === s.R('B-1')); }
-  r = curto || dt || !dc ? circuito(C, dt, { fonte: lig && !curto, medidor: true }) : dc; r.curto = curto; r.porAmper = porAmper; r.lig = lig && !curto;
+  r = curto || dt || !dc ? circuito(C, dt, { fonte: lig && !curto, medidor: true, guia: mem.tr }) : dc; mem.tr = r.guia; r.curto = curto; r.direto = curto && r.R('B+1') === r.R('B-1'); r.porAmper = porAmper; r.lig = lig && !curto;
   var M = C.multi; r.leitura = null;
   if (M.modo !== 'off' && M.r && M.p) {
     if (M.modo === 'V') r.leitura = { v: r.vM, t: br(Math.abs(r.vM) < .005 ? 0 : r.vM) + ' V' };
     else if (M.modo === 'A') r.leitura = porAmper ? { t: 'FUSÍVEL', erro: 'O amperímetro foi ligado direto entre + e −. Ele tem resistência quase nula e causa um curto. Corrente se mede em série: abra o circuito e ligue as pontas no vão.' } : { v: r.iM, t: fAmp(r.iM) };
-    else if (lig) r.leitura = { t: 'Erro', erro: 'Para medir resistência ou continuidade, desligue a fonte. O multímetro usa a própria bateria, e a tensão do circuito atrapalha.' };
+    else if (lig) r.leitura = { t: 'Erro', erro: 'Para medir resistência, continuidade ou diodo, desligue a fonte. O multímetro usa a própria bateria, e a tensão do circuito atrapalha.' };
+    else if (M.modo === 'dio') { var u = circuito(C, null, { dio: true, medidor: true }), w = u.mesmoM ? 0 : u.vM; r.leitura = w > 2.8 ? { v: Infinity, t: 'O.L' } : { v: w, t: br(w, 3) + ' V' }; }
     else { var o = circuito(C, null, { ohm: true, medidor: true }), z = o.mesmoM ? 0 : Math.abs(o.vM) / 1e-6; r.leitura = z > 2e7 ? { v: Infinity, t: 'O.L', erro: 'Circuito aberto: não há caminho entre as pontas.' } : M.modo === 'bip' ? { v: z, t: z < 30 ? 'BIP ' + enxuto(z) + ' Ω' : fOhm(z), bip: z < 30 } : { v: z, t: fOhm(z) }; }
   }
   return r;
 }
-function passoTempo(C, dt) { // avança capacitores e queima LEDs
-  var r = resolve(C, dt); C.pecas.forEach(function (q) {
+function potencia(q, r) { var c = r.V(q.p[0]), b = r.V(q.p[1]), e = r.V(q.p[2]); return Math.abs((c - e) * r.I[q.id]) + Math.abs((b - e) * r.I[q.id + 'b']); }
+function corrente(q, r) { return q.queimado ? 0 : r.I[q.id] || 0; }
+function excesso(q, r) { // por que a peça queima agora, ou ''
+  if (q.t === 'led') return corrente(q, r) > IMAX * 1.02 ? 'corrente' : ''; if (q.t === 'dio') return corrente(q, r) > DIODOS[q.v].imax * 1.02 ? 'corrente' : '';
+  if (q.t !== 'npn' && q.t !== 'pnp') return ''; var m = TRANS[q.v]; return (r.I[q.id + 'b'] || 0) > IBMAX ? 'base' : Math.abs(r.I[q.id] || 0) > m.ic * 1.02 ? 'corrente' : potencia(q, r) > m.p * 1.02 ? 'calor' : '';
+}
+function passoTempo(C, dt) { // avança capacitores, relés e aquecimento, e verifica o pico das bobinas
+  var forma = C.pecas.map(function (q) { return q.id + q.p.join(); }).join(';'), mexeu = forma !== C.forma; C.forma = forma; if (mexeu) C.pico = null;
+  var r = resolve(C, dt), pulso = {}, temPulso = false;
+  C.pecas.forEach(function (q) {
     if (q.t === 'cap' || q.t === 'ele') q.vc = r.V(q.p[0]) - r.V(q.p[1]);
-    if (q.t === 'led' && !q.queimado) { q.calor = r.I[q.id] > IMAX * 1.02 ? (q.calor || 0) + dt : 0; if (q.calor > .25) q.queimado = true; }
+    if (q.t === 'rel' || q.t === 'mot') { var i = r.I[q.id] || 0, a = q.il || 0; if (r.lig && !mexeu && Math.abs(a) > .015 && Math.abs(i) < Math.abs(a) * .3) { pulso[q.id] = a; temPulso = true; } q.il = r.lig ? i : 0; }
+  });
+  if (temPulso) { // a bobina insiste na corrente: por onde ela passa?
+    var p = circuito(C, 1e-6, { fonte: true, pulso: pulso, guia: r.guia }), vmax = 0, alvo = [];
+    C.pecas.forEach(function (q) { if (pulso[q.id]) vmax = Math.max(vmax, Math.abs(p.V(q.p[0]) - p.V(q.p[1]))); });
+    C.pecas.forEach(function (q) { if ((q.t === 'npn' || q.t === 'pnp') && !q.queimado && Math.abs(p.V(q.p[0]) - p.V(q.p[2])) > VCEO) { q.picos = (q.picos || 0) + 1; if (q.picos > 2) { q.queimado = 'pico'; } alvo.push(q.id); } });
+    C.pico = { v: vmax, alto: vmax > 20, ids: alvo };
+  }
+  C.pecas.forEach(function (q) {
+    if (q.t === 'rel') { var v = Math.abs(r.V(q.p[0]) - r.V(q.p[1])); if (v > RELE.arma) q.on = true; else if (v < RELE.solta) q.on = false; }
+    var m = !q.queimado && excesso(q, r); if (m) { q.calor = (q.calor || 0) + dt; if (q.calor > (m === 'calor' ? 1.5 : .25)) q.queimado = m; } else if (q.calor) q.calor = 0;
   }); return r;
 }
 
 /* ---------- diagnóstico dos erros mais comuns ---------- */
 function diagnostico(C, r) {
-  var d = [], R = r.R, G = R('B-1'), P = R('B+1'), conta = {}, rot = function (q) { return q.t === 'res' ? 'resistor de ' + fOhm(q.v) : q.t === 'led' ? 'LED ' + q.cor : TIPOS[q.t].n.replace('Capacitor', 'capacitor').replace('Botão', 'botão').replace('Poten', 'poten'); };
+  var d = [], R = r.R, G = R('B-1'), P = R('B+1'), conta = {}, rot = function (q) { return q.t === 'res' ? 'resistor de ' + fOhm(q.v) : q.t === 'led' ? 'LED ' + q.cor : q.t === 'dio' ? 'diodo ' + q.v : q.t === 'npn' || q.t === 'pnp' ? 'transistor ' + q.v : q.t === 'rel' ? 'relé' : q.t === 'mot' ? 'motor' : TIPOS[q.t].n.replace('Capacitor', 'capacitor').replace('Botão', 'botão').replace('Poten', 'poten'); };
   function diz(n, t, ids) { d.push({ n: n, t: t, ids: ids || [] }); }
   var RS = redes(C, true); C.pecas.forEach(function (q) { if (q.t !== 'fio') terminais(q, RS).forEach(function (n) { conta[n] = (conta[n] || 0) + 1; }); });
-  if (r.curto) diz('er', r.porAmper ? 'Curto pelo amperímetro: ele está entre + e −. A fonte desligou a saída.' : 'Curto-circuito: há um caminho direto de + para −. A fonte desligou a saída para se proteger.', C.pecas.filter(function (q) { return q.t === 'fio' && R(q.p[0]) === G; }).map(function (q) { return q.id; }));
-  var sol = {}; C.pecas.forEach(function (q) {
+  if (r.curto) diz('er', r.porAmper ? 'Curto pelo amperímetro: ele está entre + e −. A fonte desligou a saída.' : r.direto ? 'Curto-circuito: há um caminho direto de + para −. A fonte desligou a saída para se proteger.' : 'Sobrecarga: o circuito pede mais de 1 A, e a fonte desligou a saída. Procure um caminho de + para − sem nada que limite a corrente.', C.pecas.filter(function (q) { return q.t === 'fio' && R(q.p[0]) === G; }).map(function (q) { return q.id; }));
+  var sol = {}, PS = RS('B+1'), GS = RS('B-1'); C.pecas.forEach(function (q) {
     if (q.t === 'fio') { if (tira(q.p[0], C.partido) === tira(q.p[1], C.partido)) diz('av', 'O fio entre ' + nomeFuro(q.p[0]) + ' e ' + nomeFuro(q.p[1]) + ' não faz diferença: os dois furos já são ligados por dentro.', [q.id]); return; }
-    var n = terminais(q, RS);
-    if (n[0] === n[1] && q.t !== 'pot') { diz('er', 'As duas pernas do ' + rot(q) + ' estão no mesmo conjunto de furos. A corrente passa pela lâmina de metal e ignora o componente.', [q.id]); return; }
-    if (q.t !== 'pot') n.forEach(function (x, i) { if (conta[x] === 1 && x !== RS('B-1') && x !== RS('B+1')) { var f = q.t === 'bot' ? q.p[i * 2] : q.p[i]; sol[x] = { q: q, f: f }; } });
-    else if (conta[n[1]] === 1 && C.multi.modo === 'off' && n[1] !== P && n[1] !== G) diz('av', 'O cursor do potenciômetro (perna do meio) ainda não vai a lugar nenhum. Ligue um circuito ou o multímetro nele.', [q.id]);
-    if (q.t === 'pot' && (n[0] === n[1] || n[1] === n[2]) && n[0] !== n[2]) diz('av', 'O cursor está ligado a uma das pontas. Assim o potenciômetro vira um resistor variável de dois terminais.', [q.id]);
+    var n = terminais(q, RS), bjt = q.t === 'npn' || q.t === 'pnp'; if (bjt) { diagTransistor(q, n); return; } if (q.t === 'rel') { diagRele(q, n); return; }
+    if (q.t === 'mot') diagBobina(q, n); if (n[0] === n[1] && q.t !== 'pot') { diz('er', 'As duas pernas do ' + rot(q) + ' estão no mesmo conjunto de furos. A corrente passa pela lâmina de metal e ignora o componente.', [q.id]); return; }
+    if (q.t !== 'pot') n.forEach(function (x, i) { if (conta[x] === 1 && x !== GS && x !== PS) { var f = q.t === 'bot' ? q.p[i * 2] : q.p[i]; sol[x] = { q: q, f: f }; } });
+    else if (conta[n[1]] === 1 && C.multi.modo === 'off' && n[1] !== PS && n[1] !== GS) diz('av', 'O cursor do potenciômetro (perna do meio) ainda não vai a lugar nenhum. Ligue um circuito ou o multímetro nele.', [q.id]);
+    if (q.t === 'pot' && (n[1] === PS && (n[0] === GS || n[2] === GS) || n[1] === GS && (n[0] === PS || n[2] === PS))) diz('er', 'O cursor do potenciômetro vai direto ao ' + (n[1] === GS ? '−' : '+') + ', e uma das pontas, ao ' + (n[1] === GS ? '+' : '−') + '. No fim do giro a resistência chega a zero e fecha um curto.', [q.id]);
+    else if (q.t === 'pot' && (n[0] === n[1] || n[1] === n[2]) && n[0] !== n[2]) diz('av', 'O cursor está ligado a uma das pontas. Assim o potenciômetro vira um resistor variável de dois terminais.', [q.id]);
+    if (q.t === 'ldr') C.pecas.forEach(function (x) { if (x.t !== 'res' || x.v >= 470) return; var m = terminais(x, RS), par = (m[0] === n[0] || m[0] === n[1]) ? 1 : (m[1] === n[0] || m[1] === n[1]) ? 0 : -1; if (par >= 0 && m[1 - par] !== PS && m[1 - par] !== GS && (m[par] === PS || m[par] === GS)) diz('av', 'O resistor de ' + fOhm(x.v) + ' é pequeno demais perto do LDR, que agora tem ' + fOhm(rLdr(C.lux)) + '. A tensão entre os dois quase não muda com a luz.', [x.id, q.id]); });
+    if (q.t === 'dio') {
+      var vd = r.V(q.p[0]) - r.V(q.p[1]), id = r.I[q.id] || 0;
+      if (q.queimado) diz('er', 'O diodo ' + q.v + ' queimou: passou mais que ' + fAmp(DIODOS[q.v].imax) + '. Corrija o circuito e troque a peça.', [q.id]);
+      else if (id > 5e-5) diz('ok', 'O diodo ' + q.v + ' conduz ' + fAmp(id) + ', com queda de ' + br(vd) + ' V.', [q.id]); else if (vd < -.3) diz('ok', 'O diodo ' + q.v + ' está bloqueando: o catodo (faixa) está ' + br(-vd) + ' V acima do anodo.', [q.id]);
+    }
     if (q.t === 'led') {
       var v = r.V(q.p[0]) - r.V(q.p[1]), i = r.I[q.id] || 0;
       if (q.queimado) diz('er', 'O LED ' + q.cor + ' queimou por excesso de corrente. Corrija o circuito, selecione o LED e troque por um novo.', [q.id]);
@@ -343,6 +424,35 @@ function diagnostico(C, r) {
     if (q.t === 'ele') { var w = r.V(q.p[0]) - r.V(q.p[1]); if (w < -.5) diz('er', 'O capacitor eletrolítico está invertido. Na vida real ele esquenta e pode estourar. A faixa com − vai para o GND.', [q.id]); else if (w > q.vmax) diz('er', 'O capacitor suporta ' + q.vmax + ' V e está recebendo ' + br(w, 1) + ' V.', [q.id]); }
     if (q.t === 'res') { var pw = Math.pow(r.I[q.id] || 0, 2) * rReal(q); if (pw > .25) diz('av', 'O ' + rot(q) + ' dissipa ' + br(pw) + ' W, acima do limite de 0,25 W. Ele vai esquentar muito.', [q.id]); }
   });
+  function motivoT(q) { return q.queimado === 'pico' ? 'queimou com os picos de tensão da bobina. Coloque um diodo em paralelo com ela' : q.queimado === 'base' ? 'queimou por excesso de corrente na base. Falta o resistor da base' : q.queimado === 'calor' ? 'queimou por calor. Ele conduzia em parte, com tensão e corrente altas ao mesmo tempo' : 'queimou: a corrente do coletor passou de ' + fAmp(TRANS[q.v].ic); }
+  function diagTransistor(q, n) {
+    var m = TRANS[q.v], s = q.t === 'npn' ? 1 : -1, vce = s * (r.V(q.p[0]) - r.V(q.p[2])), ic = r.I[q.id] || 0, ib = r.I[q.id + 'b'] || 0, ids = [q.id];
+    if (q.queimado) { diz('er', 'O transistor ' + q.v + ' ' + motivoT(q) + '. Corrija o circuito e troque a peça.', ids); return; }
+    if (n[0] === n[2] || n[0] === n[1] || n[1] === n[2]) { diz('er', 'Duas pernas do transistor ' + q.v + ' estão ligadas entre si. Veja se não há um fio sobrando.', ids); }
+    var solto = [0, 1, 2].filter(function (i) { return conta[n[i]] === 1 && n[i] !== GS && n[i] !== PS; }); solto.forEach(function (i) { diz('av', ['O coletor', 'A base', 'O emissor'][i] + ' do ' + q.v + ' (' + q.p[i] + ') ainda não vai a lugar nenhum.' + (i === 1 ? ' Sem corrente na base, o transistor fica aberto.' : ''), ids); }); if (solto.length || !r.lig) return;
+    var e = excesso(q, r); if (e) { diz('er', 'O ' + q.v + (e === 'base' ? ' recebe ' + fAmp(ib) + ' na base. Coloque um resistor entre o comando e a base.' : e === 'corrente' ? ' conduz ' + fAmp(Math.abs(ic)) + ', acima do limite de ' + fAmp(m.ic) + '.' : ' dissipa ' + br(potencia(q, r)) + ' W, acima de ' + enxuto(m.p) + ' W.'), ids); return; }
+    if (vce < -.3 && Math.abs(ib) + Math.abs(ic) > 2e-5 || vce < -1) diz('er', 'Coletor e emissor do ' + q.v + ' parecem trocados. No ' + (s > 0 ? 'NPN, o emissor fica do lado do −' : 'PNP, o emissor fica do lado do +') + '. Trocado, o ganho é muito baixo.', ids);
+    else if (Math.abs(ic) < 2e-5) diz('ok', q.v + ' em corte: chave aberta.', ids);
+    else if (vce < .3) diz('ok', q.v + ' saturado: chave fechada. Ic = ' + fAmp(ic) + ', Ib = ' + fAmp(ib) + ', Vce = ' + br(vce) + ' V.', ids);
+    else diz('av', q.v + ' na região ativa: conduz só em parte. Ic = ' + fAmp(ic) + ', Vce = ' + br(vce) + ' V. Para usar como chave, aumente a corrente da base.', ids);
+  }
+  function diagBobina(q, n) { // roda livre: diodo com anodo no lado de menor tensão e catodo no de maior
+    if (n[0] === n[1]) return; var nome = q.t === 'rel' ? 'da bobina do relé' : 'do motor', lim = (q.t === 'rel' ? RELE : MOTOR).v * 1.3, v = r.V(q.p[0]) - r.V(q.p[1]);
+    if (Math.abs(v) > lim) diz('av', (q.t === 'rel' ? 'A bobina do relé' : 'O motor') + ' é de 5 V e recebe ' + br(Math.abs(v), 1) + ' V. Vai esquentar e durar pouco.', [q.id]);
+    var temT = C.pecas.some(function (x) { return (x.t === 'npn' || x.t === 'pnp') && [0, 2].some(function (i) { var t = RS(x.p[i]); return t === n[0] && t !== PS && t !== GS || t === n[1] && t !== PS && t !== GS; }); }), d = C.pecas.filter(function (x) { if (x.t !== 'dio') return false; var k = terminais(x, RS); return k[0] === n[0] && k[1] === n[1] || k[0] === n[1] && k[1] === n[0]; }), alto = n[0] === PS || n[1] === GS ? 0 : n[1] === PS || n[0] === GS ? 1 : -1;
+    if (!temT || alto < 0) return; var certo = d.filter(function (x) { return RS(x.p[1]) === n[alto]; }), errado = d.filter(function (x) { return RS(x.p[1]) !== n[alto]; });
+    if (errado.length) diz('er', 'O diodo em paralelo com o enrolamento ' + nome + ' está invertido e desvia a corrente da carga. A faixa (catodo) fica do lado do +.', [errado[0].id]);
+    else if (!certo.length) diz('av', 'Falta o diodo de roda livre ' + nome + '. Ao desligar, o enrolamento gera um pico de tensão que pode danificar o transistor.', [q.id]);
+  }
+  function diagRele(q, n) {
+    if (n[0] === n[1]) { diz('er', 'Os dois terminais da bobina do relé estão ligados entre si.', [q.id]); return; } diagBobina(q, n);
+    [0, 1].forEach(function (i) { if (conta[n[i]] === 1 && n[i] !== GS && n[i] !== PS) diz('av', 'O terminal ' + ['A1', 'A2'][i] + ' da bobina do relé (' + q.p[i] + ') ainda não vai a lugar nenhum.', [q.id]); });
+    var uso = function (i) { return conta[n[i]] > 1 || n[i] === PS || n[i] === GS || C.pecas.some(function (x) { return x.t === 'fio' && x.p.some(function (f) { return RS(f) === n[i]; }); }); };
+    if ((uso(2) || uso(4)) && !uso(3)) diz('av', 'A carga está em NA ou NF, mas o COM do relé (' + q.p[3] + ') está solto. O contato liga COM a um dos dois.', [q.id]);
+    var v = Math.abs(r.V(q.p[0]) - r.V(q.p[1])); if (!r.lig) return; if (q.on) diz('ok', 'Relé acionado: COM ligado a NA. Bobina com ' + br(v) + ' V e ' + fAmp(Math.abs(r.I[q.id])) + '.', [q.id]);
+    else if (v > RELE.arma) return; else if (v > .3) diz('av', 'A bobina do relé recebe só ' + br(v) + ' V e ' + fAmp(Math.abs(r.I[q.id])) + '. Para acionar, precisa de pelo menos 3,75 V.', [q.id]); else diz('ok', 'Relé em repouso: COM ligado a NF.', [q.id]);
+  }
+  if (C.pico) { if (C.pico.alto) diz('er', 'Pico de tensão: ao cortar a corrente, o enrolamento gerou mais de ' + (C.pico.v > 100 ? 100 : Math.floor(C.pico.v / 10) * 10) + ' V. ' + (C.pico.ids.length ? 'O transistor não suporta isso muitas vezes. ' : 'Salta uma faísca no contato. ') + 'Coloque um diodo em paralelo com a bobina ou o motor.', C.pico.ids); else diz('ok', 'O diodo de roda livre absorveu a energia do enrolamento: o pico ficou em cerca de ' + br(C.pico.v, 1) + ' V.', []); }
   var ja = {}; Object.keys(sol).forEach(function (k) {
     if (ja[k] || ['T+', 'T-', "T+'", "T-'", "B+'", "B-'"].some(function (t) { return RS(t) === k; })) return; var a = sol[k], t = tira(a.f, C.partido), m = /^([IS])(\d+)$/.exec(t), o = m && (m[1] === 'I' ? 'S' : 'I') + m[2], par = o && RS(o);
     if (o && par !== k && (sol[par] || conta[par])) { ja[par] = 1; diz('av', 'Na coluna ' + m[2] + ' há pernas dos dois lados da vala. As metades a–e e f–j não se ligam: use um fio para atravessar.', [a.q.id].concat(sol[par] ? [sol[par].q.id] : [])); }
@@ -365,7 +475,7 @@ function casa(C, lista) { // lista: alternativas de [tipo, min, max, nós...]
     function tenta(i, mapa, uso) {
       if (i === alvo.length) return true; var a = alvo[i], ns = a.slice(3);
       for (var j = 0; j < ps.length; j++) {
-        var q = ps[j]; if (uso >> j & 1 || q.t !== a[0] || (a[1] != null && (q.v < a[1] || q.v > a[2]))) continue; var t = terminais(q, R), ors = [t]; if (q.t !== 'led' && q.t !== 'ele') ors.push(t.slice().reverse());
+        var q = ps[j]; if (uso >> j & 1 || q.t !== a[0] || (a[1] != null && !(q.v >= a[1] && q.v <= a[2]))) continue; var t = terminais(q, R), ors = [t]; if (!POLAR[q.t]) ors.push(t.slice().reverse()); if (q.t === 'rel') ors.push([t[1], t[0]].concat(t.slice(2)));
         for (var k = 0; k < ors.length; k++) { var m = Object.assign({}, mapa), bom = ns.every(function (s, z) { var x = ors[k][z]; if (m[s] != null) return m[s] === x; for (var y in m) if (m[y] === x) return false; m[s] = x; return true; }); if (bom && tenta(i + 1, m, uso | 1 << j)) return true; }
       } return false;
     }
@@ -375,7 +485,7 @@ function casa(C, lista) { // lista: alternativas de [tipo, min, max, nós...]
 function passoFeito(C, s) { // o passo sugerido está feito se houver peça igual nas mesmas lâminas
   return C.pecas.some(function (q) {
     if (q.t !== s.t || (s.v && q.v !== s.v)) return false; var a = q.p.map(function (f) { return tira(f, C.partido); }), b = s.p.map(function (f) { return tira(f, C.partido); }), o = a.join() === b.join(), inv = a.slice().reverse().join() === b.join();
-    return o || (inv && q.t !== 'led' && q.t !== 'ele');
+    return o || (inv && !POLAR[q.t]);
   });
 }
 
@@ -387,9 +497,26 @@ function Bt(c) { return { t: 'bot', p: ['e' + c, 'f' + c, 'e' + (c + 2), 'f' + (
 function Pt(v, l, c) { return { t: 'pot', v: v, pos: .5, curva: 'B', p: [l + c, l + (c + 2), l + (c + 4)] }; }
 function Ld(a, b) { return { t: 'ldr', p: [a, b] }; }
 function El(uF, a, b) { return { t: 'ele', v: uF * 1e-6, vmax: 25, p: [a, b] }; }
+function Di(v, a, k) { return { t: 'dio', v: v, p: [a, k] }; } // anodo, catodo
+function Q(v, f, vir) { return { t: TRANS[v].t, v: v, vir: !!vir, p: expande(TRANS[v].t, f, vir) }; } // f: furo mais à esquerda. C, B, E de frente
+function Rl(c) { return { t: 'rel', p: expande('rel', 'e' + c) }; }
+function Mo(a, b) { return { t: 'mot', p: [a, b] }; }
 var VM = '#d93a2b', PR = '#3c4144', AZ = '#2d7dd2', VD = '#2e9e5b', AM = '#e0a800';
 
 var rLED = ['res', 150, 1000];
+function ordens(lista, ini, fim, nome) { // série de dois elementos em qualquer ordem
+  return [[0, 1], [1, 0]].map(function (o) { return [lista[o[0]].concat(ini, nome), lista[o[1]].concat(nome, fim)]; });
+}
+function redeChave(t) { // botão + resistor na base, LED + resistor no coletor
+  var sg = t === 'npn' ? ['V', 'G'] : ['G', 'V'], r = []; // [lado da carga e do comando, emissor]
+  ordens([['bot', null, null], ['res', 1000, 47000]], sg[0], 'b', 'b1').forEach(function (a) { [0, 1].forEach(function (k) {
+    var led = t === 'npn' ? (k ? ['V', 'x'] : ['x', 'c']) : (k ? ['x', 'G'] : ['c', 'x']), res = t === 'npn' ? (k ? ['x', 'c'] : ['V', 'x']) : (k ? ['c', 'x'] : ['x', 'G']);
+    r.push(a.concat([[t, null, null, 'c', 'b', sg[1]], rLED.concat(res), ['led', null, null].concat(led)])); }); });
+  return r;
+}
+var BASE_REL = [[F('B+2', 'a3', VM), 'Comando: + até a coluna 3.'], [Bt(3), 'Botão nas colunas 3 e 5, no lugar do pino do Arduino.'], [Rs(1000, 'c5', 'c10'), 'Resistor de 1 kΩ da coluna 5 à base, na coluna 10.'], [Q('BC337', 'e9'), 'Transistor BC337 com o coletor em e9. A base cai em e10 e o emissor em e11.'], [F('a11', 'B-9', PR), 'Emissor ao trilho −.']];
+var BASE_REDE = ordens([['bot', null, null], ['res', 220, 2200]], 'V', 'b', 'b1').map(function (a) { return a.concat([['npn', null, null, 'c', 'b', 'G']]); });
+function redeRele(saida) { var r = []; BASE_REDE.forEach(function (b) { ordens([rLED, ['led', null, null]], saida, 'G', 'y').forEach(function (l) { r.push(b.concat([['rel', null, null, 'c', 'V', 'nf', 'V', 'na'], ['dio', null, null, 'c', 'V']], l)); }); }); return r; }
 var MONTAGENS = [
   { id: 'led', n: 'Acender um LED', obj: 'A corrente sai do +, passa pelo resistor e pelo LED e volta ao −.',
     passos: [
@@ -426,9 +553,40 @@ var MONTAGENS = [
   { id: 'rc', n: 'Capacitor que segura o LED', obj: 'Com o botão apertado, o capacitor carrega. Ao soltar, ele devolve a energia, e o LED se apaga aos poucos.',
     passos: [[F('B+3', 'a5', VM), 'Leve o + até a coluna 5.'], [Bt(5), 'Botão sobre a vala, nas colunas 5 e 7.'], [Rs(100, 'c7', 'c12'), 'Resistor de 100 Ω da coluna 7 à 12. Ele limita a corrente de carga.'], [El(1000, 'b12', 'b14'), 'Capacitor de 1000 µF: positivo em b12, faixa do − em b14.'], [F('a14', 'B-12', PR), 'Negativo do capacitor ao trilho −.'], [Rs(1000, 'd12', 'd17'), 'Resistor de 1 kΩ da coluna 12 à 17.'], [L('vermelho', 'e17', 'e18'), 'LED: perna longa em e17, curta em e18.'], [F('a18', 'B-15', PR), 'Coluna 18 ao trilho −.']],
     rede: (function () { var r = []; [[['bot', null, null, 'V', 'a'], ['res', 47, 470, 'a', 'x']], [['res', 47, 470, 'V', 'a'], ['bot', null, null, 'a', 'x']]].forEach(function (e) { [[['res', 330, 4700, 'x', 'y'], ['led', null, null, 'y', 'G']], [['led', null, null, 'x', 'y'], ['res', 330, 4700, 'y', 'G']]].forEach(function (s) { r.push(e.concat([['ele', 1e-4, 1e-2, 'x', 'G']], s)); }); }); return r; })(),
-    fim: 'Segure o botão por um segundo e solte. O multímetro mostra a tensão caindo no capacitor.', medir: ['V', 'a12', 'c18', 'Tensão no capacitor'] }
+    fim: 'Segure o botão por um segundo e solte. O multímetro mostra a tensão caindo no capacitor.', medir: ['V', 'a12', 'c18', 'Tensão no capacitor'] },
+  { id: 'diodo', g: 2, n: 'Diodo de proteção', obj: 'O diodo só conduz do anodo para o catodo, o lado da faixa. Em série com a alimentação, ele protege o circuito se alguém inverter os fios.',
+    passos: [[F('B+3', 'a5', VM), 'Leve o + até a coluna 5.'], [Di('1N4007', 'c5', 'c9'), 'Diodo 1N4007: anodo em c5 e catodo, o lado da faixa, em c9.'], [Rs(330, 'd9', 'd14'), 'Resistor de 330 Ω da coluna 9 à 14.'], [L('vermelho', 'c14', 'c15'), 'LED com a perna longa em c14 e a curta em c15.'], [F('a15', 'B-12', PR), 'Coluna 15 ao trilho −.']],
+    rede: [[['dio', null, null, 'V', 'x'], rLED.concat('x', 'y'), ['led', null, null, 'y', 'G']], [['dio', null, null, 'V', 'x'], ['led', null, null, 'x', 'y'], rLED.concat('y', 'G')]],
+    fim: 'O diodo fica com cerca de 0,7 V. Selecione-o e use Inverter: a corrente para.', medir: ['V', 'b5', 'b9', 'Queda de tensão no diodo'] },
+  { id: 'npn', g: 2, n: 'Transistor NPN como chave', obj: 'Uma corrente pequena na base controla a corrente maior do LED. No NPN, o emissor vai ao −, e a carga fica entre o + e o coletor.',
+    passos: [[F('B+2', 'a3', VM), 'Comece pela carga: + até a coluna 3.'], [Rs(330, 'c3', 'c8'), 'Resistor de 330 Ω da coluna 3 à 8.'], [L('verde', 'b8', 'b9'), 'LED com a perna longa em b8 e a curta em b9, a coluna do coletor.'], [Q('BC337', 'e9'), 'Transistor BC337 com o coletor em e9. A base cai em e10 e o emissor em e11.'], [F('a11', 'B-9', PR), 'Emissor ao trilho −.'], [Rs(10000, 'c10', 'c15'), 'Resistor de 10 kΩ da base (coluna 10) à coluna 15. Ele limita a corrente da base.'], [Bt(15), 'Botão sobre a vala, nas colunas 15 e 17. Ele faz o papel do pino do Arduino.'], [F('a17', 'B+14', VM), 'Leve o + ao outro lado do botão, na coluna 17.']],
+    rede: redeChave('npn'),
+    fim: 'Aperte o botão. Menos de 0,5 mA na base liga cerca de 9 mA no LED, e o Vce cai para perto de zero: o transistor está saturado.', medir: ['V', 'd9', 'd11', 'Tensão entre coletor e emissor'] },
+  { id: 'pnp', g: 2, n: 'Transistor PNP como chave', obj: 'O PNP é o espelho do NPN: o emissor vai ao +, a carga fica entre o coletor e o −, e ele liga quando a base é puxada para o −.',
+    passos: [[F('B+9', 'a11', VM), 'Leve o + até a coluna 11, a do emissor.'], [Q('BC327', 'e9'), 'Transistor BC327 com o coletor em e9. A base cai em e10 e o emissor em e11.'], [L('vermelho', 'b9', 'b8'), 'LED com a perna longa em b9, a coluna do coletor, e a curta em b8.'], [Rs(330, 'c3', 'c8'), 'Resistor de 330 Ω da coluna 8 à 3.'], [F('a3', 'B-2', PR), 'Coluna 3 ao trilho −.'], [Rs(10000, 'c10', 'c15'), 'Resistor de 10 kΩ da base à coluna 15.'], [Bt(15), 'Botão nas colunas 15 e 17.'], [F('a17', 'B-14', PR), 'Leve a coluna 17 ao trilho −. Apertar o botão puxa a base para baixo.']],
+    rede: redeChave('pnp'),
+    fim: 'O botão agora leva a base ao −, e o LED acende. Com um Arduino, o PNP liga com o pino em LOW.', medir: ['V', 'd11', 'd9', 'Tensão entre emissor e coletor'] },
+  { id: 'noite', g: 2, n: 'Luz noturna com LDR', obj: 'O LDR e um resistor formam um divisor que comanda a base. No escuro, o LDR sobe de valor, a tensão da base passa de 0,7 V e o LED acende.',
+    passos: [[F('B+2', 'a3', VM), 'Carga: + até a coluna 3.'], [Rs(330, 'c3', 'c8'), 'Resistor de 330 Ω da coluna 3 à 8.'], [L('amarelo', 'b8', 'b9'), 'LED com a perna longa em b8 e a curta em b9.'], [Q('BC337', 'e9'), 'Transistor BC337 com o coletor em e9.'], [F('a11', 'B-9', PR), 'Emissor ao trilho −.'], [Rs(22000, 'd10', 'd15'), 'Resistor de 22 kΩ da base à coluna 15.'], [F('a15', 'B+14', VM), 'Coluna 15 ao +.'], [Ld('a10', 'a12'), 'LDR da base (coluna 10) à coluna 12.'], [F('b12', 'B-11', PR), 'Coluna 12 ao trilho −.']],
+    rede: [[rLED.concat('V', 'x'), ['led', null, null, 'x', 'c']], [['led', null, null, 'V', 'x'], rLED.concat('x', 'c')]].map(function (k) { return k.concat([['npn', null, null, 'c', 'b', 'G'], ['res', 4700, 100000, 'V', 'b'], ['ldr', null, null, 'b', 'G']]); }),
+    fim: 'Baixe o controle de luz até a noite: o LED acende sozinho. Com a sala clara, ele apaga.', medir: ['V', 'b10', 'B-20', 'Tensão na base'] },
+  { id: 'rele', g: 2, n: 'Relé acionado por transistor', obj: 'A bobina pede 71 mA, mais do que um pino de microcontrolador fornece. O transistor aciona a bobina, e o contato do relé liga a carga, que fica em um circuito separado.',
+    passos: BASE_REL.concat([
+      [Rl(15), 'Relé sobre a vala, com A1 em e15 e A2 em e19. Os contatos NF, COM e NA ficam em f15, f17 e f19.'], [F('b9', 'b15', AZ), 'Coletor (coluna 9) ao terminal A1 da bobina.'], [F('a19', 'B+16', VM), 'Terminal A2 da bobina ao +.'], [Di('1N4007', 'c15', 'c19'), 'Diodo de roda livre: anodo em c15, no coletor, e a faixa em c19, no +.'],
+      [F('B+25', 'T+25', VM), 'Leve o + ao trilho de cima, para a carga.'], [F('B-24', 'T-24', PR), 'Leve o − ao trilho de cima.'], [F('T+15', 'j17', VM), 'Trilho + de cima ao COM, na coluna 17.'], [Rs(330, 'h19', 'h24'), 'NA (coluna 19) à coluna 24 com o resistor de 330 Ω.'], [L('azul', 'g24', 'g25'), 'LED com a perna longa em g24 e a curta em g25.'], [F('j25', 'T-21', PR), 'Coluna 25 ao trilho − de cima.']]),
+    rede: redeRele('na'), fim: 'Aperte o botão: a armadura passa de NF para NA e o LED acende. Solte e veja, no diagnóstico, que o diodo absorveu o pico da bobina.', medir: ['V', 'd19', 'd15', 'Tensão na bobina'] },
+  { id: 'motor', g: 2, n: 'Motor com NPN', obj: 'Drive de potência mais simples: a base recebe 4 mA e o motor consome 100 mA. O motor também é uma bobina, por isso precisa do diodo.',
+    passos: BASE_REL.concat([[F('b9', 'b15', AZ), 'Coletor (coluna 9) à coluna 15.'], [F('a19', 'B+16', VM), 'Leve o + à coluna 19.'], [Mo('d19', 'd15'), 'Motor entre a coluna 19, o lado do +, e a 15.'], [Di('1N4007', 'c15', 'c19'), 'Diodo de roda livre: anodo em c15 e a faixa em c19, no +.']]),
+    rede: BASE_REDE.map(function (b) { return b.concat([['mot', null, null, 'V', 'c'], ['dio', null, null, 'c', 'V']]); }), fim: 'Segure o botão para girar o motor. Depois troque o BC337 por um BC547, que suporta só 100 mA, e suba a fonte para 9 V: ele queima.', medir: ['V', 'e19', 'e15', 'Tensão no motor'] },
+  { id: 'drive', g: 2, n: 'Drive com NPN e PNP', obj: 'Para ligar a carga pelo lado do +, o NPN comanda a base do PNP. É assim que um sinal baixo controla uma carga com um terminal no GND. O PNP nessa posição é também a parte de cima de uma ponte H.',
+    passos: [[F('B+2', 'a3', VM), 'Comando: + até a coluna 3.'], [Bt(3), 'Botão nas colunas 3 e 5.'], [Rs(10000, 'c5', 'c10'), 'Resistor de 10 kΩ da coluna 5 à base do NPN, na coluna 10.'], [Q('BC337', 'e9'), 'NPN BC337 com o coletor em e9.'], [F('a11', 'B-9', PR), 'Emissor do NPN ao −.'],
+      [Q('BC327', 'e16'), 'PNP BC327 com o coletor em e16. A base cai em e17 e o emissor em e18.'], [F('a18', 'B+15', VM), 'Emissor do PNP ao +.'], [Rs(1000, 'b9', 'b17'), 'Resistor de 1 kΩ do coletor do NPN (coluna 9) à base do PNP (coluna 17).'], [F('c16', 'c21', AZ), 'Coletor do PNP à coluna 21.'], [Mo('d21', 'd25'), 'Motor da coluna 21 à 25.'], [Di('1N4007', 'b25', 'b21'), 'Diodo de roda livre: anodo em b25 e a faixa em b21, o lado do +.'], [F('a25', 'B-21', PR), 'Coluna 25 ao trilho −.']],
+    rede: [[['bot', null, null, 'V', 'b1'], ['res', 1000, 47000, 'b1', 'b']], [['res', 1000, 47000, 'V', 'b1'], ['bot', null, null, 'b1', 'b']]].map(function (b) { return b.concat([['npn', null, null, 'c', 'b', 'G'], ['res', 220, 4700, 'c', 'd'], ['pnp', null, null, 'm', 'd', 'V'], ['mot', null, null, 'm', 'G'], ['dio', null, null, 'G', 'm']]); }),
+    fim: 'Aperte o botão: menos de 0,5 mA na entrada vira 4 mA na base do PNP e 100 mA no motor.', medir: ['V', 'e21', 'e25', 'Tensão no motor'] }
 ];
 
+function doRele(f) { return montagem('rele').passos.map(function (s) { return s[0]; }).map(f || function (q) { return q; }).filter(Boolean); }
+function trocaQ(vir) { return montagem('npn').passos.map(function (s) { return s[0].t === 'npn' ? Q('BC337', 'e9', vir) : s[0]; }); }
 var DEFEITOS = [
   { n: 'O LED queima na hora', alvo: 'led', sint: 'Há um resistor na placa, mas o LED queimou assim que a fonte foi ligada.', dica: 'Olhe as duas pernas do resistor. Em que coluna elas estão?', porque: 'O resistor estava com as duas pernas na mesma coluna. A lâmina ligava uma à outra, e toda a corrente foi direto para o LED.',
     pecas: [F('B+8', 'a10', VM), Rs(330, 'b10', 'e10'), L('vermelho', 'c10', 'c11'), F('a11', 'B-10', PR)], sol: [F('B+3', 'a5', VM), Rs(330, 'b5', 'b10'), L('vermelho', 'c10', 'c11'), F('a11', 'B-10', PR)] },
@@ -445,10 +603,19 @@ var DEFEITOS = [
   { n: 'O potenciômetro esquenta', alvo: 'pot', sint: 'Girando até o fim, a fonte desarma. E não há tensão variável para medir.', dica: 'O cursor é a perna do meio. Onde ele está ligado?', porque: 'O cursor estava no −. No fim do giro, ele encosta na ponta do + e fecha um curto.',
     pecas: [Pt(10000, 'e', 8), F('B+6', 'a8', VM), F('a10', 'B-8', PR)], sol: [Pt(10000, 'e', 8), F('B+6', 'a8', VM), F('a12', 'B-8', PR)] },
   { n: 'O sensor quase não reage', alvo: 'ldr', sint: 'A tensão no meio do divisor fica perto de zero, mesmo mudando a luz.', dica: 'Leia as cores do resistor fixo e compare com a resistência do LDR.', porque: 'O resistor era de 100 Ω (marrom, preto, marrom), pequeno demais perto do LDR. Com 10 kΩ (marrom, preto, laranja), a tensão varia bem.',
-    pecas: [F('B+4', 'a6', VM), Ld('c6', 'c8'), Rs(100, 'd8', 'd13'), F('a13', 'B-11', PR)], sol: [F('B+4', 'a6', VM), Ld('c6', 'c8'), Rs(10000, 'd8', 'd13'), F('a13', 'B-11', PR)] }
+    pecas: [F('B+4', 'a6', VM), Ld('c6', 'c8'), Rs(100, 'd8', 'd13'), F('a13', 'B-11', PR)], sol: [F('B+4', 'a6', VM), Ld('c6', 'c8'), Rs(10000, 'd8', 'd13'), F('a13', 'B-11', PR)] },
+  { n: 'O transistor quase não conduz', alvo: 'npn', botao: true, sint: 'Com o botão apertado, o LED acende muito fraco. O resistor da base e o do LED têm os valores certos.', dica: 'Compare a ordem das pernas com a gravação C, B, E. Quem está ligado ao −?', porque: 'O transistor estava girado, com o coletor no − e o emissor na carga. Assim ele até conduz, mas o ganho cai de 250 para cerca de 5.',
+    pecas: trocaQ(true), sol: trocaQ(false) },
+  { n: 'O relé não arma', alvo: 'rele', botao: true, sint: 'O botão é apertado, o transistor conduz, mas o relé não faz clique.', dica: 'Meça a tensão na bobina. Depois calcule a corrente da base: (5 − 0,7) ÷ resistor.', porque: 'O resistor da base era de 100 kΩ. Com 0,04 mA na base, o transistor entrega perto de 11 mA, e a bobina precisa de 71 mA. Com 1 kΩ, ele satura.',
+    pecas: doRele(function (q) { return q.t === 'res' && q.v === 1000 ? Rs(100000, 'c5', 'c10') : q; }), sol: doRele() },
+  { n: 'O transistor morre depois de alguns acionamentos', alvo: 'rele', botao: true, sint: 'O relé funciona nas primeiras vezes. Depois de soltar o botão algumas vezes, para de responder.', dica: 'O que acontece com a energia guardada na bobina quando o transistor abre?', porque: 'Faltava o diodo de roda livre. Sem ele, o pico da bobina passava dos 45 V que o BC337 suporta.',
+    pecas: doRele(function (q) { return q.t === 'dio' ? null : q; }), sol: doRele() },
+  { n: 'A carga funciona ao contrário', alvo: 'rele', botao: true, sint: 'O LED fica aceso com o botão solto e apaga quando o relé arma.', dica: 'O contato COM encosta em NF no repouso. Em qual terminal a carga está?', porque: 'A carga estava em NF, normalmente fechado. Para ligar só com o relé acionado, ela vai em NA, normalmente aberto.',
+    pecas: doRele(function (q) { return q.t === 'res' && q.v === 330 ? Rs(330, 'h15', 'h24') : q; }), sol: doRele() }
 ];
 function montagem(id) { return MONTAGENS.filter(function (m) { return m.id === id; })[0]; }
-var VALORES = { res: [100, 220, 330, 470, 1000, 2200, 4700, 10000, 47000, 100000, 1e6], pot: [1000, 10000, 100000], cap: [1e-8, 1e-7, 1e-6], ele: [1e-5, 4.7e-5, 1e-4, 4.7e-4, 1e-3] };
+var VALORES = { res: [10, 47, 100, 220, 330, 470, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 1e6], pot: [1000, 5000, 10000, 50000, 100000], cap: [1e-9, 1e-8, 1e-7, 1e-6], ele: [1e-6, 1e-5, 4.7e-5, 1e-4, 4.7e-4, 1e-3] };
+var LIMV = { res: [1, 1e7], pot: [100, 1e6], cap: [1e-11, 1e-5], ele: [1e-7, 1e-2] }; // valores digitados
 var CODIGOS = ['22', '101', '102', '222', '472', '103', '223', '473', '104', '224', '105'];
 
 /* Desenhos em SVG */
@@ -461,7 +628,7 @@ function desenhaPlaca() {
   for (var i = 1; i <= COLS; i++) { var x = posFuro('a' + i)[0], d = i === 1 || i % 5 === 0 ? ' forte' : ''; h += '<text class="pb-num' + d + '" x="' + x + '" y="119">' + i + '</text><text class="pb-num' + d + '" x="' + x + '" y="508">' + i + '</text>'; }
   LETRAS.split('').forEach(function (l) { h += '<text class="pb-num forte" x="62" y="' + (linhaY(l) + 5) + '">' + l + '</text><text class="pb-num forte" x="1046" y="' + (linhaY(l) + 5) + '">' + l + '</text>'; });
   h += '<g id="gLam"></g>'; TODOS.forEach(function (f) { var p = posFuro(f); h += '<rect class="fu" x="' + (p[0] - 6) + '" y="' + (p[1] - 6) + '" width="12" height="12" rx="2"/>'; });
-  return h + '<g id="gMarca"></g><g id="gAparelhos"></g><g id="gPecas"></g><g id="gPontas"></g><g id="gTopo"></g>';
+  return h + '<rect id="sombra" x="40" y="18" width="1028" height="588" rx="12"/><g id="gMarca"></g><g id="gAparelhos"></g><g id="gPecas"></g><g id="gPontas"></g><g id="gTopo"></g><g id="gFant"></g>';
 }
 function laminas(partido) { // [tira, x, y, w, h]
   var r = []; for (var i = 1; i <= COLS; i++) { var x = posFuro('a' + i)[0]; r.push(['S' + i, x - 11, 123, 22, 150]); r.push(['I' + i, x - 11, 347, 22, 150]); }
@@ -472,12 +639,26 @@ function corTensao(v, max) { var k = Math.max(0, Math.min(1, v / (max || 5))); r
 function faixasSvg(f, w, h, x0, y0) { // faixas no corpo de um resistor
   var n = f.length, g = w / (n + 1.4), s = ''; f.forEach(function (c, i) { var x = x0 + g * (i + .55) + (i === n - 1 ? g * .75 : 0); s += '<rect x="' + x.toFixed(1) + '" y="' + y0 + '" width="' + (g * .52).toFixed(1) + '" height="' + h + '" fill="' + CORES[c][1] + '"/>'; }); return s;
 }
+function xis(q, k) { return q.queimado ? '<g class="queimou"><circle r="' + k + '" fill="#1b1b1b" opacity=".8"/><path d="M' + -k + ' ' + -k + 'L' + k + ' ' + k + 'M' + k + ' ' + -k + 'L' + -k + ' ' + k + '" stroke="#ff6a4d" stroke-width="4"/></g>' : ''; }
 function corpo2(q) { // corpo de peça de duas pernas, centrado em 0,0
+  if (q.t === 'dio') return (q.v === '1N4148' ? '<rect x="-27" y="-9" width="54" height="18" rx="8" fill="#d9793a" stroke="#8a4517" stroke-width="1.5"/><rect x="11" y="-9" width="8" height="18" fill="#1a1a1a"/>' : '<rect x="-32" y="-13" width="64" height="26" rx="4" fill="#26292b" stroke="#0c0d0e" stroke-width="1.5"/><rect x="14" y="-13" width="10" height="26" fill="#d8dde0"/>') + xis(q, 11);
+  if (q.t === 'mot') return '<circle r="40" fill="#b9c0c4" stroke="#6d757a" stroke-width="3"/><circle r="30" fill="#8f989d"/><g class="rotor"><path d="M0 0C-9-12-9-24 0-29C9-24 9-12 0 0C12-9 24-9 29 0C24 9 12 9 0 0C9 12 9 24 0 29C-9 24-9 12 0 0C-12 9-24 9-29 0C-24-9-12-9 0 0Z" fill="#f2f4f5" stroke="#5d656a" stroke-width="1"/><path d="M0 0C-9-12-9-24 0-29C9-24 9-12 0 0Z" fill="#e0620d"/></g><circle r="5" fill="#33393d"/>';
   if (q.t === 'res') return '<path d="M-36-10C-36-16-24-16-20-11H20C24-16 36-16 36-10V10C36 16 24 16 20 11H-20C-24 16-36 16-36 10Z" fill="url(#gCorpo)" stroke="#8b6d38" stroke-width="1"/>' + faixasSvg(faixasDe(q.v, 4, 10) || faixasDe(q.v, 5, 1), 60, 22, -30, -11);
   if (q.t === 'led') { var c = LEDS[q.cor].c; return '<circle class="halo" r="46" fill="' + c + '" opacity="0"/><path d="M14-14A20 20 0 1 0 14 14Z" fill="' + c + '" fill-opacity=".55" stroke="' + c + '" stroke-width="2"/><path d="M14-14V14" stroke="#222" stroke-opacity=".55" stroke-width="3"/><circle class="brilho" r="11" fill="#fff" opacity=".12"/>' + (q.queimado ? '<circle r="12" fill="#1b1b1b" opacity=".8"/><path d="M-11-11L11 11M11-11L-11 11" stroke="#fff" stroke-width="3"/>' : ''); }
-  if (q.t === 'ldr') return '<circle r="19" fill="#d9c9a0" stroke="#8a744a" stroke-width="2"/><path d="M-13-8H11V-2H-11V4H11V10H-9" fill="none" stroke="#b3432b" stroke-width="3"/>';
+  if (q.t === 'ldr') return '<circle class="luzldr" r="40" fill="#ffc531" opacity="0"/><circle r="19" fill="#d9c9a0" stroke="#8a744a" stroke-width="2"/><path d="M-13-8H11V-2H-11V4H11V10H-9" fill="none" stroke="#b3432b" stroke-width="3"/>';
   if (q.t === 'cap') return '<ellipse rx="20" ry="17" fill="#d98b2e" stroke="#96591a" stroke-width="2"/>';
   return '<circle r="24" fill="#22303f" stroke="#101820" stroke-width="2"/><circle r="17" fill="#aeb5ba"/><path d="M12-20.8A24 24 0 0 1 12 20.8Z" fill="#dfe5e8"/><path d="M-9-9L9 9M9-9L-9 9" stroke="#7c858b" stroke-width="2"/>';
+}
+var TCOR = { npn: ['#2b2f32', '#14171a'], pnp: ['#3b3350', '#1e1930'] };
+function corpoTrans(q, w, h, k) { // visto de frente (face plana) ou de costas; 0,0 é o centro da base do corpo. k: escala da letra
+  var c = TCOR[q.t], n = NOMES[q.t], o = q.vir ? [2, 1, 0] : [0, 1, 2], s = '<path d="' + (q.vir ? 'M' + -w + ' 0V' + (-h + w * .5) + 'Q' + -w + ' ' + -h + ' ' + (-w * .5) + ' ' + -h + 'H' + w * .5 + 'Q' + w + ' ' + -h + ' ' + w + ' ' + (-h + w * .5) + 'V0Z' : 'M' + -w + ' 0V' + (-h + 6) + 'L' + (-w + 6) + ' ' + -h + 'H' + (w - 6) + 'L' + w + ' ' + (-h + 6) + 'V0Z') + '" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="2"/>';
+  return s + '<text class="tmod" style="font-size:' + 17 * k + 'px" y="' + (-h * .56) + '">' + q.v + '</text>' + o.map(function (j, i) { return '<text class="tper" style="font-size:' + 16 * k + 'px" x="' + (i - 1) * 32 * k + '" y="' + -6 * k + '">' + n[j] + '</text>'; }).join('');
+}
+function corpoRele(x, y) { // x: coluna do A1. Esquema gravado no corpo
+  var d = PASSO, h = '<rect class="contorno" x="' + (x - 22) + '" y="' + (y - 44) + '" width="' + (4 * d + 44) + '" height="88" rx="6" fill="#1d63b8" stroke="#0f3a70" stroke-width="2"/>'; [['NF', 0], ['COM', 2], ['NA', 4]].forEach(function (p) { h += '<text class="tper" style="font-size:15px" x="' + (x + p[1] * d) + '" y="' + (y - 28) + '">' + p[0] + '</text>'; });
+  h += '<text class="tper" style="font-size:15px" x="' + x + '" y="' + (y + 39) + '">A1</text><text class="tper" style="font-size:15px" x="' + (x + 4 * d) + '" y="' + (y + 39) + '">A2</text><text class="tmod" style="font-size:14px" x="' + (x + 2 * d) + '" y="' + (y + 39) + '">5 V</text>';
+  h += '<g fill="none" stroke="#fff" stroke-width="2.5"><path d="M' + x + ' ' + (y - 24) + 'V' + (y - 12) + 'H' + (x + 14) + 'M' + (x + 4 * d) + ' ' + (y - 24) + 'V' + (y - 12) + 'H' + (x + 4 * d - 14) + 'M' + (x + 2 * d) + ' ' + (y - 24) + 'V' + (y + 2) + '"/><path class="bobina" d="M' + x + ' ' + (y + 24) + 'V' + (y + 15) + 'h22' + 'a7 7 0 0 1 14 0'.repeat(6) + 'h22V' + (y + 24) + '"/></g>';
+  return h + '<g class="armadura"><path class="rep" d="M' + (x + 2 * d) + ' ' + (y + 2) + 'L' + (x + 14) + ' ' + (y - 11) + '"/><path class="aci" d="M' + (x + 2 * d) + ' ' + (y + 2) + 'L' + (x + 4 * d - 14) + ' ' + (y - 11) + '"/></g>';
 }
 function capTxt(F) { var p = Math.round(F * 1e12), z = 0; if (p < 100) return String(p); while (p >= 100) { p = Math.round(p / 10); z++; } return '' + p + z; }
 function desenhaPeca(q, sel) {
@@ -488,16 +669,21 @@ function desenhaPeca(q, sel) {
   } else if (q.t === 'bot') {
     var mx = (a[0] + P[2][0]) / 2, my = (a[1] + b[1]) / 2; P.forEach(function (p) { h += '<path class="perna" d="M' + p + 'L' + (p[0] < mx ? mx - 30 : mx + 30) + ' ' + (p[1] < my ? my - 34 : my + 34) + '"/>'; });
     h += '<rect class="contorno" x="' + (mx - 38) + '" y="' + (my - 38) + '" width="76" height="76" rx="7" fill="#2b2f32" stroke="#0f1112"/><rect x="' + (mx - 32) + '" y="' + (my - 32) + '" width="64" height="64" rx="4" fill="#b9bfc3"/><g data-tecla="' + q.id + '" class="tecla' + (q.on ? ' ap' : '') + '"><circle cx="' + mx + '" cy="' + my + '" r="23" fill="#15181a"/><circle cx="' + mx + '" cy="' + (my - (q.on ? 0 : 3)) + '" r="20" fill="' + (q.on ? '#4b5257' : '#33393d') + '"/></g>';
+  } else if (q.t === 'npn' || q.t === 'pnp') {
+    P.forEach(function (p) { h += '<path class="perna" d="M' + p + 'v-24"/>'; }); h += '<g class="contorno" transform="translate(' + P[1][0] + ' ' + (P[1][1] - 20) + ')">' + corpoTrans(q, 46, 50, 1) + '<g transform="translate(0 -26)">' + xis(q, 16) + '</g></g>';
+  } else if (q.t === 'rel') {
+    P.forEach(function (p, i) { h += '<path class="perna" d="M' + p + 'v' + (i < 2 ? -8 : 8) + '"/>'; }); h += corpoRele(a[0], (a[1] + P[2][1]) / 2);
   } else if (q.t === 'pot') {
     var up = furo(q.p[0]).lin > 'e', c = P[1], cy2 = c[1] + (up ? -42 : 42), an = (-135 + 270 * q.pos) * Math.PI / 180;
-    h += '<rect class="contorno" x="' + (c[0] - 82) + '" y="' + (cy2 - 32) + '" width="164" height="66" rx="6" fill="url(#gAzul)" stroke="#143461"/><circle cx="' + c[0] + '" cy="' + cy2 + '" r="27" fill="#e9e4d6" stroke="#8d8875"/><path d="M' + c[0] + ' ' + cy2 + 'L' + (c[0] + 23 * Math.sin(an)).toFixed(1) + ' ' + (cy2 - 23 * Math.cos(an)).toFixed(1) + '" stroke="#b3321c" stroke-width="5" stroke-linecap="round"/><text class="ptxt" x="' + (c[0] - 55) + '" y="' + (cy2 + 5) + '">' + (q.curva || 'B') + fOhm(q.v).replace(' ', '').replace('Ω', '').toUpperCase() + '</text>';
+    h += '<rect class="contorno" x="' + (c[0] - 82) + '" y="' + (cy2 - 32) + '" width="164" height="66" rx="6" fill="url(#gAzul)" stroke="#143461"/><circle cx="' + c[0] + '" cy="' + cy2 + '" r="27" fill="#e9e4d6" stroke="#8d8875"/><path d="M' + c[0] + ' ' + cy2 + 'L' + (c[0] + (q.vir ? -23 : 23) * Math.sin(an)).toFixed(1) + ' ' + (cy2 - 23 * Math.cos(an)).toFixed(1) + '" stroke="#b3321c" stroke-width="5" stroke-linecap="round"/><text class="ptxt" style="font-size:14px" x="' + (c[0] - 55) + '" y="' + (cy2 + 5) + '">' + (q.curva || 'B') + fOhm(q.v).replace(' ', '').replace('Ω', '').toUpperCase() + '</text>';
     P.forEach(function (p, i) { h += '<path class="perna" d="M' + p[0] + ' ' + p[1] + 'V' + (p[1] + (up ? -12 : 12)) + '"/>'; });
   } else {
-    var ddx = b[0] - a[0], ddy = b[1] - a[1], D = Math.hypot(ddx, ddy), ang = Math.atan2(ddy, ddx) * 180 / Math.PI, mxx = (a[0] + b[0]) / 2, myy = (a[1] + b[1]) / 2, off = q.t === 'res' ? 0 : 30, vert = Math.abs(ddy) > Math.abs(ddx), bx = mxx + (vert ? off : 0), by = myy - (vert ? 0 : off), w = q.t === 'res' ? 34 : 9, ux = ddx / D, uy = ddy / D;
+    var ddx = b[0] - a[0], ddy = b[1] - a[1], D = Math.hypot(ddx, ddy), ang = Math.atan2(ddy, ddx) * 180 / Math.PI, mxx = (a[0] + b[0]) / 2, myy = (a[1] + b[1]) / 2, reto = q.t === 'res' || q.t === 'dio', off = reto ? 0 : q.t === 'mot' ? 52 : 30, vert = Math.abs(ddy) > Math.abs(ddx), bx = mxx + (vert ? off : 0), by = myy - (vert ? 0 : off), w = reto ? 28 : q.t === 'mot' ? 20 : 9, ux = ddx / D, uy = ddy / D;
     h += '<path class="perna" d="M' + a + 'L' + (bx - ux * w) + ' ' + (by - uy * w) + 'M' + b + 'L' + (bx + ux * w) + ' ' + (by + uy * w) + '"/>';
     h += '<g class="contorno" transform="translate(' + bx + ' ' + by + ') rotate(' + ang.toFixed(1) + ')">' + corpo2(q) + '</g>';
     if (q.t === 'cap') h += '<text class="ptxt" x="' + bx + '" y="' + (by + 5) + '">' + capTxt(q.v) + '</text>';
-    if (q.t === 'led' || q.t === 'ele') h += '<text class="pol" x="' + (a[0] - ux * 13) + '" y="' + (a[1] - uy * 13 + 5) + '">+</text>';
+    if (q.t === 'ldr') h += '<text class="rldr" x="' + bx + '" y="' + (by - 24) + '"></text>';
+    if (q.t === 'mot' || q.t === 'led' || q.t === 'ele') h += '<text class="pol" x="' + (a[0] - ux * 13) + '" y="' + (a[1] - uy * 13 + 5) + '">+</text>';
   }
   P.forEach(function (p, i) { h += '<circle class="ponta" cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>'; });
   if (sel && TIPOS[q.t].pernas === 2) P.forEach(function (p, i) { h += '<circle class="alca" data-perna="' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="14"/>'; });
@@ -563,14 +749,63 @@ function zoomLed(o) { // {cor, v, r}
   return h + tx(804, 350, 'Com ' + fOhm(o.r) + ' passam', '') + tx(804, 402, fAmp(i), 'enorme') + tx(804, 444, q ? 'Acima de 30 mA: o LED queima' : i > .02 ? 'Acima dos 20 mA de um pino do Arduino' : i > .004 ? 'Corrente segura' : i > 0 ? 'Seguro, mas com brilho fraco' : 'Apagado');
 }
 
+/* ---------- semicondutores e relé ---------- */
+function seta(x, y, ang, c) { return '<path d="M0 0L-14 -7V7Z" transform="translate(' + x + ' ' + y + ') rotate(' + ang + ')" fill="' + (c || 'var(--text-primary)') + '"/>'; }
+function gnd(x, y) { return '<path class="lin" d="M' + (x - 18) + ' ' + y + 'H' + (x + 18) + 'M' + (x - 11) + ' ' + (y + 7) + 'H' + (x + 11) + 'M' + (x - 4) + ' ' + (y + 14) + 'H' + (x + 4) + '"/>'; }
+function zoomDiodo(o) { // {v, dir}
+  var d = DIODOS[o.v], on = o.dir === 'd', c = { pecas: [F('B+3', 'a5'), on ? Di(o.v, 'c5', 'c9') : Di(o.v, 'c9', 'c5'), Rs(330, 'd9', 'd14'), F('a14', 'B-12')].map(function (q, i) { q.id = i; return q; }), fonte: { on: true, v: 5 }, lux: 300, multi: { modo: 'off' } }, r = resolve(c), i = r.I[1], v = r.V(c.pecas[1].p[0]) - r.V(c.pecas[1].p[1]), h = '<path d="M50 170H170M390 170H510" class="fiog"/>';
+  h += '<g transform="translate(280 170) scale(' + (on ? 1 : -1) + ' 1)">' + (o.v === '1N4007' ? '<rect x="-118" y="-48" width="236" height="96" rx="12" fill="#26292b" stroke="#0c0d0e" stroke-width="3"/><rect x="56" y="-48" width="32" height="96" fill="#d8dde0"/>' : '<rect x="-100" y="-34" width="200" height="68" rx="30" fill="#d9793a" stroke="#8a4517" stroke-width="3"/><rect x="42" y="-34" width="26" height="68" fill="#1a1a1a"/>') + '</g><text class="claro g2" x="' + (on ? 252 : 308) + '" y="178">' + o.v + '</text>';
+  h += tx(on ? 100 : 460, 220, 'anodo', 'forte') + tx(on ? 460 : 100, 220, 'catodo', 'forte') + tx(on ? 460 : 100, 244, 'lado da faixa', 'peq') + tx(100, 120, '+5 V', 'forte') + tx(460, 120, '330 Ω e GND', 'forte');
+  h += '<g transform="translate(280 350) scale(' + (on ? 1 : -1) + ' 1)"><path class="lin" d="M-170 0H-40M40 0H170M40 -40V40" stroke-width="4"/><path d="M-40-40V40L40 0Z" class="' + (on ? 'conduz' : 'lin cxr') + '"/></g>' + tx(280, 430, 'símbolo: a seta mostra o sentido em que conduz', 'peq');
+  h += tx(280, 500, on ? 'Conduz ' + fAmp(i) : 'Bloqueia', 'enorme') + tx(280, 540, on ? 'queda de ' + br(v) + ' V no diodo' : 'os ' + br(-v, 1) + ' V ficam sobre o diodo, e a corrente é zero');
+  var X = function (u) { return 700 + u * 270; }, Y = function (a) { return 380 - a * 2800; }, p = ''; for (var u = -.4; u <= 1.1; u += .01) { var a = junta(u, d.vf, d.rd, NV)[0]; if (a > .105) break; p += (p ? 'L' : 'M') + X(u).toFixed(1) + ' ' + Y(a).toFixed(1); }
+  h += tx(830, 50, 'Corrente × tensão', 'forte') + '<path class="eixo" d="M590 380H1010M700 80V400"/>'; [.25, .5, .75, 1].forEach(function (k) { h += tx(X(k), 404, String(k).replace('.', ','), 'peq'); }); [.05, .1].forEach(function (k) { h += '<path class="grade" d="M700 ' + Y(k) + 'H1010"/>' + tx(690, Y(k) + 5, k * 1000 + ' mA', 'peq', 'end'); });
+  h += '<path class="curva" d="' + p + '"/>' + (on ? '<circle class="marca" cx="' + X(v) + '" cy="' + Y(i) + '" r="9"/>' : '<circle class="marca" cx="598" cy="380" r="9"/>') + tx(1010, 430, 'volts no diodo', 'peq', 'end');
+  return h + '<rect x="560" y="460" width="518" height="110" rx="10" class="fundo"/>' + tx(819, 504, o.v + ': até ' + fAmp(d.imax), 'grande') + tx(819, 540, d.uso.split(',')[0]);
+}
+function estudoTrans(o) { // resolve o circuito da aba Transistor com o mesmo motor da bancada
+  var m = TRANS[o.v], np = m.t === 'npn', a = np ? 'B+' : 'B-', e = np ? 'B-' : 'B+', car = CARGAS[o.carga], ps = [F(a + '2', 'a3'), Rs(car.r, 'c3', 'c8'), Q(o.v, 'e9'), F('a11', e + '9'), Rs(o.rb, 'c10', 'c15')];
+  ps.push(car.led ? (np ? L('vermelho', 'b8', 'b9') : L('vermelho', 'b9', 'b8')) : F('b8', 'b9')); if (o.on) ps.push(F('a15', a + '14')); ps.forEach(function (q, i) { q.id = i; });
+  var r = resolve({ pecas: ps, fonte: { on: true, v: 5 }, lux: 300, multi: { modo: 'off' } }), vce = Math.abs(r.V('a9') - r.V('a11')), ic = Math.abs(r.I[2]), ib = Math.abs(r.I['2b']);
+  return { ic: ic, ib: ib, vce: vce, p: potencia(ps[2], r), q: ps[2], mal: excesso(ps[2], r), est: ic < 2e-5 ? 'corte' : vce < .3 ? 'saturado' : 'ativa', imax: car.i };
+}
+var CARGAS = { led: { n: 'LED', r: 330, i: .0094, led: 1 }, rele: { n: 'relé', r: 70, i: .0714 }, motor: { n: 'motor', r: 50, i: .1 } };
+function zoomTrans(o) {
+  var z = estudoTrans(o), m = TRANS[o.v], np = m.t === 'npn', car = CARGAS[o.carga], on = z.est !== 'corte', cor = on ? 'var(--laranja)' : '', h = '';
+  h += '<path d="M140 330V470M240 330V470M340 330V470" stroke="#b4babd" stroke-width="10"/><g transform="translate(240 340)">' + corpoTrans({ t: m.t, v: o.v }, 150, 230, 3.1) + '</g>' + tx(140, 500, 'coletor', 'forte') + tx(240, 500, 'base', 'forte') + tx(340, 500, 'emissor', 'forte') + tx(240, 70, 'Visto pela face plana', 'peq');
+  h += tx(240, 566, z.mal ? 'Queima' : { corte: 'Em corte', saturado: 'Saturado', ativa: 'Região ativa' }[z.est], 'enorme') + tx(240, 600, z.mal === 'corrente' ? 'corrente do coletor acima do limite' : z.mal === 'calor' ? 'dissipa potência demais' : z.mal === 'base' ? 'corrente de base alta demais' : { corte: 'chave aberta', saturado: 'chave fechada', ativa: 'conduz só em parte e esquenta' }[z.est]);
+  function cx2(y, n, v) { return '<rect class="lin cxr" x="846" y="' + y + '" width="28" height="84"/>' + tx(888, y + 38, n, '', 'start') + tx(888, y + 62, v, 'forte', 'start'); }
+  var carga = car.led ? ['LED + 330 Ω', ''] : [car.n, fOhm(car.r)], yb = 320, fio = '<path class="lin" ' + (on ? 'style="stroke:' + cor + ';stroke-width:5"' : '') + ' d="';
+  h += tx(860, 44, '+5 V', 'forte') + '<path class="lin" d="M842 54H878"/>' + gnd(860, 566);
+  if (np) h += fio + 'M860 54V90M860 174V276M860 364V566"/>' + cx2(90, carga[0], carga[1]); else h += fio + 'M860 54V276M860 364V440M860 524V566"/>' + cx2(440, carga[0], carga[1]);
+  h += '<circle cx="838" cy="320" r="62" class="lin cxr"/><path class="lin" style="stroke-width:6" d="M816 286V354"/>' + '<path class="lin" d="M860 276V290L816 310M816 330L860 350V364"/>' + (np ? seta(856, 348, 25) : seta(822, 307, 156)); // seta do emissor: sai no NPN, entra no PNP
+  h += '<path class="lin" ' + (o.on && z.ib > 1e-6 ? 'style="stroke:' + cor + ';stroke-width:4"' : '') + ' d="M816 320H740M646 320H590"/><rect class="lin cxr" x="646" y="306" width="94" height="28"/>' + tx(693, 290, 'Rb', '') + tx(693, 362, fOhm(o.rb), 'forte') + tx(580, 326, o.on ? (np ? '5 V' : '0 V') : 'solto', 'grande', 'end') + tx(580, 352, 'comando', 'peq', 'end');
+  h += tx(914, np ? 284 : 372, 'C', 'forte') + tx(914, np ? 372 : 284, 'E', 'forte') + tx(800, 306, 'B', 'forte', 'end') + tx(930, 326, 'Vce = ' + br(z.vce) + ' V', 'forte', 'start');
+  return h + tx(470, 470, 'Ib = ' + fAmp(z.ib), 'grande', 'start') + tx(470, 510, 'Ic = ' + fAmp(z.ic), 'grande', 'start') + tx(470, 550, 'calor: ' + Math.round(z.p * 1000) + ' mW', '', 'start');
+}
+function zoomRele(o) { // {on, dio}
+  var on = o.on, c = on ? 'style="stroke:var(--laranja);stroke-width:5"' : '', k = on ? '' : 'style="stroke:var(--laranja);stroke-width:5"', h = '';
+  h += tx(250, 46, 'Comando', 'grande') + tx(800, 46, 'Carga', 'grande') + '<path class="grade" d="M500 30V560"/>' + tx(500, 590, 'entre a bobina e os contatos não há ligação elétrica', 'peq');
+  h += tx(250, 92, '+5 V', 'forte') + '<path class="lin" d="M232 102H268"/><path class="lin" ' + c + ' d="M250 102V180M250 340V470"/><rect x="238" y="180" width="24" height="160" fill="#8f989d"/>'; for (var i = 0; i < 8; i++) h += '<path class="lin" ' + c + ' d="M226 ' + (190 + i * 20) + 'C226 ' + (180 + i * 20) + ' 274 ' + (184 + i * 20) + ' 274 ' + (196 + i * 20) + '"/>';
+  h += '<path class="lin" d="M250 180V186M250 336V340"/>' + tx(296, 256, 'bobina', '', 'start') + tx(296, 280, '70 Ω', 'forte', 'start') + tx(296, 198, 'A2', 'forte', 'start') + tx(296, 340, 'A1', 'forte', 'start');
+  if (o.dio) h += '<path class="lin" d="M250 150H130V230M130 290V370H250M104 230H156"/><path class="lin cxr" d="M104 290H156L130 232Z"/>' + tx(90, 268, 'diodo', '', 'end'); else h += tx(122, 250, 'sem diodo', 'peq') + tx(122, 274, 'de roda livre', 'peq');
+  h += '<rect class="lin cxr" x="180" y="400" width="140" height="70"/>' + tx(250, 432, 'transistor') + tx(250, 456, on ? 'conduzindo' : 'aberto', 'forte') + '<path class="lin" d="M250 470V500"/>' + gnd(250, 500);
+  h += '<path class="lin" ' + 'stroke-dasharray="7 7" d="M372 262H' + (on ? 704 : 640) + '"/>';
+  h += '<path class="lin" d="M680 380V330" style="stroke:var(--laranja);stroke-width:5"/><path class="lin" style="stroke:var(--laranja);stroke-width:7" d="M680 330L' + (on ? '742 190' : '618 190') + '"/><circle cx="680" cy="330" r="8" class="no"/><circle cx="742" cy="186" r="8" class="no"/><circle cx="618" cy="186" r="8" class="no"/>';
+  h += tx(664, 372, 'COM', 'forte', 'end') + tx(618, 222 - 60, 'NF', 'forte') + tx(742, 162, 'NA', 'forte') + tx(600, 120, 'normalmente', 'peq') + tx(600, 140, 'fechado', 'peq') + tx(760, 120, 'normalmente', 'peq') + tx(760, 140, 'aberto', 'peq');
+  h += '<path class="lin" ' + c + ' d="M750 186H920V236M920 316V420H870M790 420H680"/><path class="lin" ' + c + ' d="M680 422V378"/><circle cx="920" cy="276" r="40" fill="' + (on ? '#ffc531' : 'var(--bg-secondary)') + '" class="lampada"/><path class="lin" d="M892 248L948 304M948 248L892 304"/>' + tx(976, 282, on ? 'ligada' : 'apagada', 'forte', 'start') + '<path class="lin" d="M870 396V444M852 406V434M834 396V444M816 406V434"/><path class="lin" d="M816 420H790"/>' + tx(842, 474, 'alimentação da carga', 'peq');
+  h += tx(800, 530, on ? 'Acionado: COM encosta em NA' : 'Repouso: COM encosta em NF', 'grande');
+  return h;
+}
+
 /* Tela */
 (function () {
   var $ = function (i) { return document.getElementById(i); }, painel = $('painel'), placa = $('placa'), zoom = $('zoom');
   placa.innerHTML = desenhaPlaca();
-  var ABASP = [['furos', 'Furos ligados'], ['montar', 'Montar passo a passo'], ['conserte', 'Consertar'], ['bancada', 'Bancada livre']], ABASC = [['resistor', 'Resistor'], ['potenciometro', 'Potenciômetro'], ['ldr', 'LDR'], ['capacitor', 'Capacitor'], ['led', 'LED'], ['desafios', 'Desafios']];
-  function nova(on) { return { pecas: [], fonte: { on: !!on, v: 5 }, partido: false, lux: 300, multi: { modo: 'off', r: null, p: null }, hist: [] }; }
+  var ABASP = [['furos', 'Furos ligados'], ['montar', 'Montar passo a passo'], ['conserte', 'Consertar'], ['bancada', 'Bancada livre']], ABASC = [['resistor', 'Resistor'], ['potenciometro', 'Potenciômetro'], ['ldr', 'LDR'], ['capacitor', 'Capacitor'], ['led', 'LED'], ['diodo', 'Diodo'], ['transistor', 'Transistor'], ['rele', 'Relé'], ['desafios', 'Desafios']];
+  function nova(on) { return { pecas: [], fonte: { on: !!on, v: 5 }, partido: false, lux: 300, multi: { modo: 'off', r: null, p: null }, hist: [], fut: [] }; }
   var S = { aba: 'montar', C: { furos: nova(), montar: nova(), conserte: nova(true), bancada: nova() }, tool: null, manual: false, sel: null, vis: 'normal', marca: [], mont: 'led', def: 0, dica: 0, feitos: {}, ci: false, msg: '',
-    res: { f: [4, 7, 2, 10], sel: 0, txt: '' }, ldr: { lux: 300, rf: 10000, pos: 'a', v: 5 }, pot: { v: 10000, pos: .35, curva: 'B', uso: 'div' }, cap: { tipo: 'cer', cod: '104', uF: 100, vmax: 25, R: 10000 }, led: { cor: 'vermelho', v: 5, r: 330 }, qz: null };
+    res: { f: [4, 7, 2, 10], sel: 0, txt: '' }, ldr: { lux: 300, rf: 10000, pos: 'a', v: 5 }, pot: { v: 10000, pos: .35, curva: 'B', uso: 'div' }, cap: { tipo: 'cer', cod: '104', uF: 100, vmax: 25, R: 10000 }, led: { cor: 'vermelho', v: 5, r: 330 }, dio: { v: '1N4007', dir: 'd' }, tra: { v: 'BC337', carga: 'rele', rb: 1000, on: true }, rel: { on: false, dio: true }, qz: null };
   var C = S.C.montar, R = null, seq = 1, arr = null, rot = 0, qMarcas = null;
   function ehPlaca() { return !!S.C[S.aba]; }
   function peca(id) { return C.pecas.filter(function (q) { return q.id === id; })[0]; }
@@ -584,30 +819,40 @@ function zoomLed(o) { // {cor, v, r}
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function real(q) { if (q.t === 'res') q.f = 1 + (Math.random() * 2 - 1) * .035; return q; } // valor real dentro de ±5%
   function copia(s) { return real(Object.assign({ id: 'p' + seq++ }, JSON.parse(JSON.stringify(s)))); }
-  function guarda() { C.hist.push(JSON.stringify(C.pecas)); if (C.hist.length > 60) C.hist.shift(); }
+  function guarda(snap) { C.hist.push(snap || JSON.stringify(C.pecas)); C.fut = []; if (C.hist.length > 60) C.hist.shift(); }
+  function rigida(t) { return TIPOS[t].pernas === 1; }
+  function temLdr() { return C.pecas.some(function (q) { return q.t === 'ldr'; }); }
 
   /* ---------- placa ---------- */
   function desenha() {
     $('gLam').innerHTML = S.vis === 'normal' ? '' : laminas(C.partido).map(function (l) { return '<rect class="lam" data-tira="' + l[0] + '" x="' + l[1] + '" y="' + l[2] + '" width="' + l[3] + '" height="' + l[4] + '" rx="4"/>'; }).join('');
     placa.classList.toggle('raiox', S.vis !== 'normal'); placa.classList.toggle('partido', C.partido); placa.classList.toggle('ferramenta', !!S.tool);
     $('gPecas').innerHTML = C.pecas.slice().sort(function (a, b) { return (a.t === 'fio') - (b.t === 'fio'); }).map(function (q) { return desenhaPeca(q, q.id === S.sel); }).join('');
-    marcas(); aparelhos(); mostra();
+    fantasma(null); marcas(); aparelhos(); $('cLuz').classList.toggle('sem', !temLdr()); $('bL').disabled = !temLdr(); mostra();
   }
   function marcas() {
     var h = '', cls = ['m1', 'm2'];
-    if (S.ci && S.aba === 'furos') { h += '<g class="ci">'; [13, 14, 15, 16].forEach(function (c) { var x = posFuro('e' + c)[0]; h += '<path class="perna" d="M' + x + ' 262V358"/>'; }); h += '<rect x="' + (posFuro('e13')[0] - 18) + '" y="276" width="' + (3 * 32 + 36) + '" height="68" rx="4" fill="#1b1e20"/><circle cx="' + (posFuro('e13')[0] - 6) + '" cy="332" r="5" fill="#59616"/><text class="claro" x="' + (posFuro('e14')[0] + 16) + '" y="315">CI</text></g>'; }
+    if (S.ci && S.aba === 'furos') { h += '<g class="ci">'; [13, 14, 15, 16].forEach(function (c) { var x = posFuro('e' + c)[0]; h += '<path class="perna" d="M' + x + ' 262V358"/>'; }); h += '<rect x="' + (posFuro('e13')[0] - 18) + '" y="276" width="' + (3 * 32 + 36) + '" height="68" rx="4" fill="#1b1e20"/><circle cx="' + (posFuro('e13')[0] - 6) + '" cy="332" r="5" fill="#596166"/><text class="claro" x="' + (posFuro('e14')[0] + 16) + '" y="315">CI</text></g>'; }
     (qMarcas || S.marca).forEach(function (f, i) {
       if (!qMarcas) { var r = redes(C), k = r(f); TODOS.forEach(function (x) { if (r(x) === k) { var p = posFuro(x); h += '<rect class="viz ' + cls[i] + '" x="' + (p[0] - 11) + '" y="' + (p[1] - 11) + '" width="22" height="22" rx="4"/>'; } }); }
       var p = posFuro(f); h += '<circle class="alvo ' + cls[i] + '" cx="' + p[0] + '" cy="' + p[1] + '" r="15"/>';
     });
     $('gMarca').innerHTML = h; h = '';
-    var s = S.aba === 'montar' && passoAtual(); if (s) s[0].p.forEach(function (f, i) { if (s[0].t === 'pot' && i || s[0].t === 'bot' && i || S.tool && S.tool.p && S.tool.p.length && !i) return; var p = posFuro(f), o = s[0].p[1 - i], ex = TIPOS[s[0].t].pernas === 2 && o && Math.abs(posFuro(o)[0] - p[0]) < 60 && Math.abs(posFuro(o)[1] - p[1]) < 30 ? (posFuro(o)[0] > p[0] ? -20 : 20) : 0; h += '<circle class="guia" cx="' + p[0] + '" cy="' + p[1] + '" r="16"/><g class="etq"><rect x="' + (p[0] - 25 + ex) + '" y="' + (p[1] - 45) + '" width="50" height="24" rx="5"/><text x="' + (p[0] + ex) + '" y="' + (p[1] - 28) + '">' + (furo(f).tri ? (f[1] === '+' ? '+' : '−') : f) + '</text></g>'; });
+    var s = S.aba === 'montar' && passoAtual(); if (s) s[0].p.forEach(function (f, i) { if (rigida(s[0].t) && i || S.tool && S.tool.p && S.tool.p.length && !i) return; var p = posFuro(f), o = s[0].p[1 - i], ex = TIPOS[s[0].t].pernas === 2 && o && Math.abs(posFuro(o)[0] - p[0]) < 60 && Math.abs(posFuro(o)[1] - p[1]) < 30 ? (posFuro(o)[0] > p[0] ? -20 : 20) : 0; h += '<circle class="guia" cx="' + p[0] + '" cy="' + p[1] + '" r="16"/><g class="etq"><rect x="' + (p[0] - 25 + ex) + '" y="' + (p[1] - 45) + '" width="50" height="24" rx="5"/><text x="' + (p[0] + ex) + '" y="' + (p[1] - 28) + '">' + (furo(f).tri ? (f[1] === '+' ? '+' : '−') : f) + '</text></g>'; });
     if (S.tool && S.tool.p && S.tool.p.length) { p = posFuro(S.tool.p[0]); h += '<circle class="alvo m1" cx="' + p[0] + '" cy="' + p[1] + '" r="14"/>'; }
     $('gTopo').innerHTML = h;
   }
+  function fantasma(f) { // mostra onde as pernas vão cair antes do clique
+    var t = S.tool, h = ''; if (f && t && t.t !== 'ponta' && ehPlaca()) {
+      var p = rigida(t.t) ? expande(t.t, f, t.vir) : t.p.length ? [t.p[0], f] : [f], e = !p ? '' : p.length > 1 ? valida(C.pecas, t.t, p) : ocupado(C.pecas, f), nm = NOMES[t.t] || (POLAR[t.t] ? ['+', '−'] : null); if (t.t === 'dio') nm = ['A', 'K'];
+      if (!p) { p = [f]; e = 1; nm = null; } if (p.length === 2) h += '<path class="fant-l' + (e ? ' nao' : '') + '" d="M' + posFuro(p[0]) + 'L' + posFuro(p[1]) + '"/>';
+      p.forEach(function (x, i) { var q = posFuro(x); h += '<circle class="fant' + (e ? ' nao' : '') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="12"/>' + (nm ? '<text class="fant-t" x="' + q[0] + '" y="' + (q[1] + (t.t === 'rel' && i > 1 ? -18 : 30)) + '">' + nm[i] + '</text>' : ''); });
+    } $('gFant').innerHTML = h;
+  }
+  var ANG = { off: -120, V: -72, ohm: -24, bip: 24, dio: 72, A: 120 };
   function aparelhos() {
     var f = C.fonte, M = C.multi, h = '<path class="cabo" d="M70 640C50 610 60 560 106 538" stroke="#d93a2b"/><path class="cabo" d="M96 640C90 620 96 600 106 570" stroke="#3c4144"/><circle cx="106" cy="538" r="6" fill="#d93a2b"/><circle cx="106" cy="570" r="6" fill="#222"/><rect x="46" y="636" width="250" height="148" rx="10" class="ap"/><text class="ap-t" x="171" y="662">FONTE</text><rect x="66" y="674" width="130" height="56" rx="6" fill="#0b1210"/><text id="dFonte" class="visor" x="186" y="712"></text><circle id="lFonte" cx="244" cy="702" r="13"/><text id="dCor" class="ap-t" x="171" y="762"></text>';
-    h += '<rect x="640" y="636" width="412" height="148" rx="10" fill="#e8b320" stroke="#8f6b08" stroke-width="2"/><rect x="656" y="652" width="262" height="84" rx="6" fill="#c9d4bf"/><text id="dMulti" class="visor esc" x="904" y="710"></text><text class="ap-e" x="787" y="766">' + { off: 'desligado', V: 'tensão (V⎓)', ohm: 'resistência (Ω)', bip: 'continuidade', A: 'corrente (A⎓)' }[M.modo] + '</text><circle cx="984" cy="700" r="40" fill="#23282b"/><path d="M984 700L' + (984 + 32 * Math.sin(({ off: -120, V: -60, ohm: 0, bip: 60, A: 120 })[M.modo] * Math.PI / 180)).toFixed(1) + ' ' + (700 - 32 * Math.cos(({ off: -120, V: -60, ohm: 0, bip: 60, A: 120 })[M.modo] * Math.PI / 180)).toFixed(1) + '" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
+    h += '<rect x="640" y="636" width="412" height="148" rx="10" fill="#e8b320" stroke="#8f6b08" stroke-width="2"/><rect x="656" y="652" width="262" height="84" rx="6" fill="#c9d4bf"/><text id="dMulti" class="visor esc" x="904" y="710"></text><text class="ap-e" x="787" y="766">' + { off: 'desligado', V: 'tensão (V⎓)', ohm: 'resistência (Ω)', bip: 'continuidade', dio: 'teste de diodo', A: 'corrente (A⎓)' }[M.modo] + '</text><circle cx="984" cy="700" r="40" fill="#23282b"/><path d="M984 700L' + (984 + 32 * Math.sin(ANG[M.modo] * Math.PI / 180)).toFixed(1) + ' ' + (700 - 32 * Math.cos(ANG[M.modo] * Math.PI / 180)).toFixed(1) + '" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
     h += '<text class="info" x="428" y="664" id="i1"></text><text class="info f" x="428" y="690" id="i2"></text><text class="info" x="428" y="716" id="i3"></text>'; $('gAparelhos').innerHTML = h; pontas();
   }
   function posPonta(k) { return arr && arr.ponta === k ? arr.xy : C.multi[k] ? posFuro(C.multi[k]) : [k === 'r' ? 606 : 566, 700]; }
@@ -617,10 +862,14 @@ function zoomLed(o) { // {cor, v, r}
   }
   var ultDiag = '';
   function mostra() {
-    if (!ehPlaca()) return; R = resolve(C); pinta();
+    if (!ehPlaca()) return; R = resolve(C, C.pecas.some(function (q) { return q.t === 'cap' || q.t === 'ele'; }) ? 1e-5 : null); pinta();
   }
   function pinta() {
     C.pecas.forEach(function (q) { if (q.t !== 'led') return; var g = placa.querySelector('[data-peca="' + q.id + '"]'); if (!g) return; var i = q.queimado || R.curto ? 0 : Math.max(0, R.I[q.id] || 0), b = i < 2e-5 ? 0 : Math.min(1, Math.sqrt(i / .015)); g.querySelector('.halo').style.opacity = b * .6; g.querySelector('.brilho').style.opacity = .12 + b * .8; });
+    var ldr = false, kl = Math.log(C.lux) / Math.LN10; C.pecas.forEach(function (q) {
+      if (q.t !== 'ldr' && q.t !== 'rel' && q.t !== 'mot') return; var g = placa.querySelector('[data-peca="' + q.id + '"]'); if (!g) return;
+      if (q.t === 'ldr') { ldr = true; g.querySelector('.rldr').textContent = fOhm(rLdr(C.lux)); g.querySelector('.luzldr').style.opacity = Math.max(0, (kl - 1) / 3 * .75); } else if (q.t === 'rel') g.querySelector('.armadura').classList.toggle('on', !!q.on); else g.querySelector('.rotor').setAttribute('transform', 'rotate(' + Math.round(q.ang || 0) + ')');
+    }); $('sombra').style.opacity = ldr ? Math.max(0, .55 * (1 - kl / 2.2)) : 0;
     if (S.vis === 'volt') { var uso = { 'B+': 1, 'B-': 1 }; C.pecas.forEach(function (q) { q.p.forEach(function (f) { uso[tira(f, C.partido)] = 1; }); }); placa.querySelectorAll('.lam').forEach(function (l) { l.style.fill = uso[l.dataset.tira] ? corTensao(R.V(l.dataset.tira), C.fonte.v) : '#b5b2a8'; }); } else placa.querySelectorAll('.lam').forEach(function (l) { l.style.fill = ''; });
     $('dFonte').textContent = C.fonte.on ? (R.curto ? 'CURTO' : br(C.fonte.v, 1) + ' V') : '- - -'; $('dFonte').setAttribute('class', 'visor' + (R.curto ? ' ruim' : '')); $('lFonte').setAttribute('fill', R.curto ? '#ff4130' : C.fonte.on ? '#37d862' : '#59605f');
     $('dCor').textContent = R.lig ? 'saindo ' + fAmp(Math.max(0, R.iF)) : C.fonte.on ? 'proteção ativa' : 'desligada';
@@ -629,28 +878,32 @@ function zoomLed(o) { // {cor, v, r}
     a.forEach(function (t, i) { $('i' + (i + 1)).textContent = t; });
     var h = '', d = S.aba === 'furos' ? [] : diagnostico(C, R);
     if (S.msg) h += cx('av', S.msg); if (R.leitura && R.leitura.erro) h += cx('av', '<b>Multímetro:</b> ' + R.leitura.erro);
-    if (C.multi.modo !== 'off' && (!C.multi.r || !C.multi.p)) h += cx('', 'Arraste as pontas vermelha e preta do multímetro até dois furos. Também dá para clicar na ponta e depois no furo.');
+    if (C.multi.modo === 'dio') h += cx('', '<b>Teste de diodo:</b> com a fonte desligada, o visor mostra a queda da junção: cerca de 0,7 V com a ponta vermelha no anodo, e O.L ao contrário. Em um transistor NPN, a base conduz para o coletor e para o emissor.'); if (C.multi.modo !== 'off' && (!C.multi.r || !C.multi.p)) h += cx('', 'Arraste as pontas vermelha e preta do multímetro até dois furos. Também dá para clicar na ponta e depois no furo.');
     if (S.aba === 'furos') h += cx('', 'Clique em um furo para ver todos os que estão ligados a ele.');
     else if (S.aba === 'conserte' && S.dica < 2 && !casa(C, montagem(DEFEITOS[S.def].alvo).rede)) h += cx('', '<b>Sintoma:</b> ' + DEFEITOS[S.def].sint);
     else if (!C.pecas.length) h += cx('', 'A fonte alimenta só os dois trilhos de baixo. Comece levando um fio do + até uma coluna.'); else h += d.length ? d.map(function (x) { return '<div class="cx ' + x.n + '"' + (x.ids.length ? ' data-ids="' + x.ids.join() + '"' : '') + '>' + x.t + '</div>'; }).join('') : cx('', C.fonte.on ? 'Nenhum erro comum encontrado.' : 'Nenhum erro comum encontrado. Ligue a fonte para testar.');
     if (h !== ultDiag) { ultDiag = h; $('diag').innerHTML = h; }
   }
   $('diag').addEventListener('click', function (e) { var d = e.target.closest('[data-ids]'); if (!d) return; S.sel = d.dataset.ids.split(',')[0]; soltaTool(); mudou(); });
+  var ANIMA = { cap: 1, ele: 1, led: 1, dio: 1, npn: 1, pnp: 1, rel: 1, mot: 1 }, parado = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function queimadas() { return C.pecas.filter(function (q) { return q.queimado; }).length; }
   var antes = 0; function quadro(t) {
     var dt = Math.min(2, (t - antes) / 1000 || .016); antes = t; requestAnimationFrame(quadro); if (!ehPlaca() || arr && arr.p) return;
-    var vivo = C.pecas.some(function (q) { return q.t === 'cap' || q.t === 'ele'; }), quente = R && R.lig && C.pecas.some(function (q) { return q.t === 'led' && !q.queimado && (R.I[q.id] || 0) > IMAX * 1.02; }); if (!vivo && !quente) return;
-    var n = C.pecas.filter(function (q) { return q.queimado; }).length; var k = Math.ceil(dt / .01); for (var i = 0; i < k; i++) R = passoTempo(C, dt / k); if (C.pecas.filter(function (q) { return q.queimado; }).length !== n) mudou(); else pinta();
+    if (!C.pecas.some(function (q) { return ANIMA[q.t]; })) return; // sem peça que muda com o tempo
+    var n = queimadas(), k = Math.ceil(dt / .01); for (var i = 0; i < k; i++) R = passoTempo(C, dt / k);
+    C.pecas.forEach(function (q) { if (q.t === 'mot') { var w = (R.V(q.p[0]) - R.V(q.p[1])) / MOTOR.v; q.vel = (q.vel || 0) + (w - (q.vel || 0)) * Math.min(1, dt * 4); if (!parado) q.ang = ((q.ang || 0) + q.vel * dt * 540) % 360; } });
+    if (queimadas() !== n) mudou(); else pinta();
   }
   requestAnimationFrame(quadro);
-  function mudou() { desenha(); if (ehPlaca()) T[S.aba](); }
+  function mudou() { desenha(); if (ehPlaca()) T[S.aba](); if (S.aba === 'bancada') salva(); }
 
   /* ---------- interação na placa ---------- */
   function xy(e) { var m = placa.getScreenCTM().inverse(); return [e.clientX * m.a + m.e, e.clientY * m.d + m.f]; }
   function perto(p, raio) { var m = null, d = raio || 19; TODOS.forEach(function (f) { var q = posFuro(f), x = Math.hypot(q[0] - p[0], q[1] - p[1]); if (x < d) { d = x; m = f; } }); return m; }
   function soltaTool() { S.tool = null; S.manual = true; }
   function poe(t, p) { // tenta colocar a peça da ferramenta
-    var e = valida(C.pecas, t.t, p); if (e) { S.msg = e; return false; }
-    guarda(); var q = { id: 'p' + seq++, t: t.t, p: p }; if (t.v) q.v = t.v; if (t.t === 'fio') q.cor = t.cor || (p.some(function (f) { return /\+/.test(f); }) ? VM : p.some(function (f) { return /-/.test(f); }) ? PR : [AZ, VD, AM][rot++ % 3]); if (t.t === 'led') q.cor = t.cor || 'vermelho'; if (t.t === 'ele') q.vmax = 25; if (t.t === 'pot') { q.pos = .5; q.curva = 'B'; }
+    var e = p ? valida(C.pecas, t.t, p) : 'Não cabe aí: faltam furos. ' + (t.t === 'bot' || t.t === 'rel' ? 'Clique em uma coluna mais à esquerda.' : 'Clique em uma coluna, mais à esquerda.'); if (e) { S.msg = e; return false; }
+    guarda(); var q = { id: 'p' + seq++, t: t.t, p: p }; if (t.v) q.v = t.v; if (t.t === 'fio') q.cor = t.cor || (p.some(function (f) { return /\+/.test(f); }) ? VM : p.some(function (f) { return /-/.test(f); }) ? PR : [AZ, VD, AM][rot++ % 3]); if (t.t === 'led') q.cor = t.cor || 'vermelho'; if (t.t === 'ele') q.vmax = 25; if (t.t === 'pot') { q.pos = .5; q.curva = t.curva || 'B'; } if (t.vir) q.vir = true;
     C.pecas.push(real(q)); S.msg = ''; S.sel = null; return true;
   }
   function clicaFuro(f) {
@@ -658,8 +911,8 @@ function zoomLed(o) { // {cor, v, r}
     if (qMarcas) return;
     if (t && t.t === 'ponta') { C.multi[t.k] = f; S.tool = null; mudou(); return; }
     if (!t) { if (S.aba === 'furos') S.marca = S.marca.length === 1 && S.marca[0] !== f ? [S.marca[0], f] : [f]; else { S.marca = S.marca[0] === f ? [] : [f]; S.sel = null; } mudou(); return; }
-    if (TIPOS[t.t].pernas === 1) { if (t.t === 'bot' && furo(f).tri) S.msg = 'O botão fica sobre a vala: clique em uma coluna.'; else if (poe(t, expande(t.t, f))) fim(); }
-    else if (!t.p.length) { var oc = C.pecas.filter(function (q) { return q.p.indexOf(f) >= 0; }).length; if (oc || f === 'B+1' || f === 'B-1') S.msg = valida(C.pecas, 'fio', [f, f === 'a1' ? 'a2' : 'a1']) || 'Furo ocupado.'; else t.p = [f]; }
+    if (rigida(t.t)) { if (furo(f).tri) S.msg = 'Esta peça não vai nos trilhos: clique em uma coluna.'; else if (poe(t, expande(t.t, f, t.vir))) fim(); }
+    else if (!t.p.length) { S.msg = ocupado(C.pecas, f); if (!S.msg) t.p = [f]; }
     else if (poe(t, [t.p[0], f])) fim(); else if (t.p[0] === f) { t.p = []; S.msg = ''; }
     mudou();
     function fim() { if (S.aba === 'montar') { S.tool = null; S.manual = false; } else t.p = []; if (S.aba !== 'montar' && t.t !== 'fio') S.tool = null; }
@@ -669,80 +922,93 @@ function zoomLed(o) { // {cor, v, r}
     var p = xy(e), alvo = e.target, k;
     if (k = alvo.closest('[data-ponta]')) { arr = { ponta: k.dataset.ponta, xy: p, ini: p }; placa.setPointerCapture(e.pointerId); e.preventDefault(); return; }
     var f = perto(p), pc = alvo.closest('[data-peca]');
-    if (S.tool) { var ocup = f && C.pecas.some(function (q) { return q.p.indexOf(f) >= 0; }); if (f && (!ocup || S.tool.t === 'ponta')) { clicaFuro(f); return; } if (f && ocup && !pc) { clicaFuro(f); return; } if (pc) soltaTool(); else return; }
+    if (S.tool) { var ocup = f && C.pecas.some(function (q) { return q.p.indexOf(f) >= 0; }); if (f && (!ocup || S.tool.t === 'ponta')) { clicaFuro(f); return; } if (f && ocup && (!pc || perto(p, 11) === f)) { clicaFuro(f); return; } if (pc) soltaTool(); else return; }
     if (k = alvo.closest('[data-tecla]')) { var b = peca(k.dataset.tecla); S.sel = b.id; if (!b.trava) { b.on = true; arr = { tecla: b }; } placa.setPointerCapture(e.pointerId); mudou(); return; }
     if (k = alvo.closest('[data-perna]')) { var q = peca(S.sel); arr = { id: q.id, perna: +k.dataset.perna, p: q.p.slice(), ini: p, snap: JSON.stringify(C.pecas) }; placa.setPointerCapture(e.pointerId); e.preventDefault(); return; }
     if (pc) { q = peca(pc.dataset.peca); S.sel = q.id; S.msg = ''; arr = { id: q.id, p: q.p.slice(), ini: p, snap: JSON.stringify(C.pecas) }; placa.setPointerCapture(e.pointerId); mudou(); return; }
     if (f) clicaFuro(f); else if (S.sel) { S.sel = null; mudou(); }
   });
   placa.addEventListener('pointermove', function (e) {
-    if (!arr) return; var p = xy(e), dx, dy; if (arr.ponta) { arr.xy = p; pontas(); return; } if (!arr.p) return;
+    if (!arr) { if (S.tool) fantasma(perto(xy(e))); return; } var p = xy(e), dx, dy; if (arr.ponta) { arr.xy = p; pontas(); return; } if (!arr.p) return;
     dx = p[0] - arr.ini[0]; dy = p[1] - arr.ini[1]; if (Math.hypot(dx, dy) < 10 && !arr.mexeu) return;
     var q = peca(arr.id), n; function anda(f) { var a = posFuro(f); return perto([a[0] + dx, a[1] + dy], 24); }
-    if (arr.perna != null) { n = arr.p.slice(); n[arr.perna] = perto(p, 24); } else if (TIPOS[q.t].pernas === 1) { var f0 = anda(arr.p[0]); n = f0 && expande(q.t, f0); } else n = arr.p.map(anda);
+    if (arr.perna != null) { n = arr.p.slice(); n[arr.perna] = perto(p, 24); } else if (rigida(q.t)) { var f0 = anda(arr.p[q.vir ? arr.p.length - 1 : 0]); n = f0 && expande(q.t, f0, q.vir); } else n = arr.p.map(anda);
     if (!n || n.indexOf(null) >= 0 || n.join() === q.p.join()) return; var er = valida(C.pecas, q.t, n, q.id); S.msg = er; if (!er) { q.p = n; arr.mexeu = true; } desenha();
   });
   function solta() {
     if (!arr) return; var a = arr; arr = null;
     if (a.tecla) { a.tecla.on = false; mudou(); return; }
     if (a.ponta) { if (Math.hypot(a.xy[0] - a.ini[0], a.xy[1] - a.ini[1]) < 6) S.tool = { t: 'ponta', k: a.ponta }; else C.multi[a.ponta] = perto(a.xy, 24); mudou(); return; }
-    if (a.mexeu) { C.hist.push(a.snap); S.msg = ''; mudou(); }
+    if (a.mexeu) { guarda(a.snap); S.msg = ''; mudou(); }
   }
-  placa.addEventListener('pointerup', solta); placa.addEventListener('pointercancel', solta);
+  placa.addEventListener('pointerup', solta); placa.addEventListener('pointercancel', solta); placa.addEventListener('pointerleave', function () { fantasma(null); });
   document.addEventListener('keydown', function (e) {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' || !ehPlaca()) return;
-    if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel) { e.preventDefault(); apaga(); } else if (e.key === 'Escape') { soltaTool(); S.sel = null; S.marca = []; mudou(); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); desfaz(); }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel) { e.preventDefault(); apaga(); } else if (e.key === 'Escape') { soltaTool(); S.sel = null; S.marca = []; mudou(); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) refaz(); else desfaz(); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); refaz(); }
   });
   function apaga() { guarda(); C.pecas = C.pecas.filter(function (q) { return q.id !== S.sel; }); S.sel = null; S.msg = ''; mudou(); }
-  function desfaz() { if (!C.hist.length) return; C.pecas = JSON.parse(C.hist.pop()); if (!peca(S.sel)) S.sel = null; S.msg = ''; mudou(); }
+  function troca(de, para) { if (!de.length) return; para.push(JSON.stringify(C.pecas)); C.pecas = JSON.parse(de.pop()); if (!peca(S.sel)) S.sel = null; S.msg = ''; mudou(); }
+  function desfaz() { troca(C.hist, C.fut); } function refaz() { troca(C.fut, C.hist); }
 
   /* ---------- barra da bancada ---------- */
   function barra() {
     var M = C.multi; $('barra').innerHTML = '<div class="ctl"><span>Fonte</span><button id="bF" aria-pressed="' + C.fonte.on + '" class="' + (C.fonte.on ? 'on' : '') + '">' + (C.fonte.on ? 'Ligada' : 'Desligada') + '</button><select id="bV" aria-label="Tensão da fonte">' + ops([3.3, 5, 9], C.fonte.v, function (v) { return enxuto(v) + ' V'; }) + '</select></div>' +
-      '<div class="ctl"><label for="bM">Multímetro</label><select id="bM">' + [['off', 'desligado'], ['V', 'tensão'], ['ohm', 'resistência'], ['bip', 'continuidade'], ['A', 'corrente']].map(function (o) { return '<option value="' + o[0] + '"' + (M.modo === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="ctl"><label for="bM">Multímetro</label><select id="bM">' + [['off', 'desligado'], ['V', 'tensão'], ['ohm', 'resistência'], ['bip', 'continuidade'], ['dio', 'teste de diodo'], ['A', 'corrente']].map(function (o) { return '<option value="' + o[0] + '"' + (M.modo === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="ctl"><label for="bW">Visão</label><select id="bW">' + [['normal', 'normal'], ['lam', 'por dentro'], ['volt', 'tensões']].map(function (o) { return '<option value="' + o[0] + '"' + (S.vis === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div class="ctl"><label for="bL">Luz</label><input type="range" id="bL" min="0" max="4" step="0.05" value="' + Math.log(C.lux) / Math.LN10 + '"><output id="bLO"></output></div>';
-    function lux() { $('bLO').textContent = Math.round(C.lux).toLocaleString('pt-BR') + ' lux'; } lux();
+      '<div class="ctl" id="cLuz"><label for="bL">☀ Luz no LDR</label><input type="range" id="bL" min="0" max="4" step="0.05" value="' + Math.log(C.lux) / Math.LN10 + '"><output id="bLO"></output></div>';
+    $('bLO').textContent = luxTxt(); $('cLuz').classList.toggle('sem', !temLdr()); $('bL').disabled = !temLdr();
     $('bF').onclick = function () { C.fonte.on = !C.fonte.on; barra(); mudou(); }; $('bV').onchange = function () { C.fonte.v = +this.value; mudou(); };
-    $('bM').onchange = function () { M.modo = this.value; mudou(); }; $('bW').onchange = function () { S.vis = this.value; desenha(); }; $('bL').oninput = function () { C.lux = Math.pow(10, +this.value); lux(); mostra(); };
+    $('bM').onchange = function () { M.modo = this.value; mudou(); }; $('bW').onchange = function () { S.vis = this.value; desenha(); }; $('bL').oninput = function () { poeLux(Math.pow(10, +this.value)); };
   }
+  var LUZES = [[1, 'Noite'], [50, 'Corredor'], [300, 'Sala'], [1000, 'Janela'], [10000, 'Sol indireto']];
+  function luxTxt() { return Math.round(C.lux).toLocaleString('pt-BR') + ' lux'; }
+  function poeLux(l) { C.lux = l; var k = Math.log(l) / Math.LN10; $('bL').value = k; $('bLO').textContent = luxTxt(); if ($('vL')) { $('vL').value = k; $('vLO').textContent = luxTxt(); $('vLR').textContent = fOhm(rLdr(l)); painel.querySelectorAll('[data-lz]').forEach(function (b) { var on = Math.abs(b.dataset.lz - l) < l * .02; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); } mostra(); if (S.aba === 'bancada') salva(); }
 
   /* ---------- paleta e peça selecionada ---------- */
-  var PAL = ['fio', 'res', 'led', 'bot', 'pot', 'ldr', 'cap', 'ele'], ULT = { res: 330, pot: 10000, cap: 1e-7, ele: 1e-4, led: 'vermelho' };
-  function pega(t, v, cor) { S.tool = { t: t, p: [], v: v || (t !== 'led' ? ULT[t] : undefined), cor: t === 'led' ? cor || ULT.led : cor }; S.sel = null; S.msg = ''; }
-  function fv(t, v) { return t === 'res' || t === 'pot' ? fOhm(v) : fCap(v); }
-  function seletorV(id, t, v) { if (VALORES[t]) { var l = VALORES[t].slice(); if (l.indexOf(v) < 0) l.push(v); return '<select id="' + id + '" aria-label="Valor">' + ops(l.sort(function (a, b) { return a - b; }), v, function (x) { return fv(t, x); }) + '</select>'; } if (t === 'led') return '<select id="' + id + '" aria-label="Cor do LED">' + ops(Object.keys(LEDS), v) + '</select>'; return ''; }
-  var INST = { fio: 'Clique no furo de uma ponta e depois no da outra.', res: 'Clique em dois furos, um para cada perna. Tanto faz o lado.', led: '1º clique: perna longa (anodo, lado do +). 2º clique: perna curta.', bot: 'Clique na coluna da esquerda. Ele se encaixa sobre a vala.', pot: 'Clique no furo da primeira perna. As outras ficam duas e quatro colunas à direita.', ldr: 'Clique em dois furos. Tanto faz o lado.', cap: 'Clique em dois furos. Tanto faz o lado.', ele: '1º clique: perna do +. 2º clique: lado da faixa, −.', ponta: 'Agora clique no furo que quer medir.' };
-  function paleta() {
-    var t = S.tool, h = '<h4>Peças</h4><div class="paleta">' + PAL.map(function (k) { return bt('t', k, TIPOS[k].n.replace('Capacitor c', 'C').replace('Capacitor e', 'E'), t && t.t === k); }).join('') + '</div><div class="instr">';
-    var q = S.sel && peca(S.sel);
-    if (t) h += (t.t !== 'ponta' && seletorV('tv', t.t, t.t === 'led' ? t.cor : t.v) ? '<div class="btn-row">' + seletorV('tv', t.t, t.t === 'led' ? t.cor : t.v) + '<button id="tx">Largar</button></div>' : '') + '<p>' + (t.p && t.p.length ? 'Primeira perna em <b>' + nomeFuro(t.p[0]) + '</b>. Clique no furo da outra.' : INST[t.t]) + '</p>' + (t.t !== 'ponta' ? '<form class="btn-row" id="tf"><label class="sub" for="t1">Ou digite:</label><input id="t1" size="4" placeholder="a5" autocomplete="off">' + (TIPOS[t.t].pernas === 2 ? '<input id="t2" size="4" placeholder="+3" aria-label="Segundo furo" autocomplete="off">' : '') + '<button>Colocar</button></form>' : '');
-    else if (q) {
-      h += '<p><b>' + TIPOS[q.t].n + (q.v ? ' de ' + fv(q.t, q.v) : q.t === 'led' ? ' ' + q.cor : '') + '</b> <span class="sub">em ' + (q.t === 'bot' ? 'colunas ' + furo(q.p[0]).col + ' e ' + furo(q.p[2]).col : q.p.map(nomeFuro).join(' · ')) + '</span></p>';
-      if (q.t === 'res') { var fx = faixasDe(q.v, 4, 10) || faixasDe(q.v, 5, 1); h += '<p class="sub">Cores: ' + fx.map(function (c) { return CORES[c][0]; }).join(', ') + '.</p>'; } if (q.t === 'cap') h += '<p class="sub">Código impresso: ' + capTxt(q.v) + '.</p>';
-      h += '<div class="btn-row">' + seletorV('sv', q.t, q.t === 'led' ? q.cor : q.v) + (q.queimado ? '<button class="pri" id="sN">Trocar por um novo</button>' : '') + (TIPOS[q.t].pernas === 2 && q.t !== 'fio' ? '<button id="sI">Inverter</button>' : '') + '<button id="sA">Retirar</button>' + (q.t === 'fio' ? '<span class="sub">Arraste uma ponta para mudar de furo.</span>' : '') + '</div>';
-      if (q.t === 'pot') h += faixa('sP', 'Girar', 0, 1, .01, q.pos); if (q.t === 'bot') h += '<label class="chk"><input type="checkbox" id="sT"' + (q.trava ? ' checked' : '') + '><span>Manter apertado</span></label>';
-    } else h += '<p class="sub">Escolha uma peça acima ou clique em uma já colocada. Arraste para mudar de lugar.</p>';
-    return h + '</div><div class="btn-row"><button id="pD"' + (C.hist.length ? '' : ' disabled') + '>Desfazer</button><button id="pL"' + (C.pecas.length ? '' : ' disabled') + '>' + (S.aba === 'conserte' ? 'Voltar ao defeito' : 'Limpar placa') + '</button></div>';
+  var PAL = [['Básicas', ['fio', 'res', 'bot', 'pot', 'ldr', 'cap', 'ele']], ['Semicondutores', ['led', 'dio', 'npn', 'pnp']], ['Acionamento', ['rel', 'mot']]], ULT = { res: 330, pot: 10000, cap: 1e-7, ele: 1e-4, led: 'vermelho', dio: '1N4007', npn: 'BC337', pnp: 'BC327' }, CFIO = [['', 'automática'], [VM, 'vermelho'], [PR, 'preto'], [AZ, 'azul'], [VD, 'verde'], [AM, 'amarelo']], corFio = '';
+  function pega(t, v, cor) { S.tool = { t: t, p: [], v: v || (t !== 'led' ? ULT[t] : undefined), cor: t === 'led' ? cor || ULT.led : cor || (t === 'fio' && S.aba === 'bancada' ? corFio : '') }; S.sel = null; S.msg = ''; }
+  function fv(t, v) { return t === 'res' || t === 'pot' ? fOhm(v) : typeof v === 'string' ? v : fCap(v); }
+  var MODELOS = { dio: Object.keys(DIODOS), npn: ['BC337', 'BC547'], pnp: ['BC327', 'BC557'] };
+  function seletorV(id, t, v) { if (VALORES[t]) { var l = VALORES[t].slice(); if (l.indexOf(v) < 0) l.push(v); return '<select id="' + id + '" aria-label="Valor">' + ops(l.sort(function (a, b) { return a - b; }), v, function (x) { return fv(t, x); }) + '</select><input id="' + id + 'x" size="6" placeholder="' + (t === 'res' || t === 'pot' ? 'ou 6k8' : t === 'ele' ? 'ou 220u' : 'ou 22n') + '" aria-label="Digitar outro valor" autocomplete="off">'; } if (MODELOS[t]) return '<select id="' + id + '" aria-label="Modelo">' + ops(MODELOS[t], v) + '</select>'; if (t === 'fio') return '<select id="' + id + '" aria-label="Cor do fio">' + CFIO.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === (v || '') ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'; if (t === 'led') return '<select id="' + id + '" aria-label="Cor do LED">' + ops(Object.keys(LEDS), v) + '</select>'; return ''; }
+  function digitado(t, txt) { // valor digitado: devolve número ou texto de erro
+    var v = t === 'res' || t === 'pot' ? leOhm(txt) : leFarad(txt), l = LIMV[t]; if (!v) return t === 'res' || t === 'pot' ? 'Escreva um valor como 330, 6k8, 10k ou 1M.' : 'Escreva um valor como 22n, 4,7u ou o código, como 104.';
+    if (v < l[0] * .999 || v > l[1] * 1.001) return 'Use um valor entre ' + fv(t, l[0]) + ' e ' + fv(t, l[1]) + '.'; if (t === 'res' && !faixasDe(v, 4, 10) && !faixasDe(v, 5, 1)) return 'O código de cores só tem 3 dígitos. Arredonde o valor.'; return v;
   }
+  function dados(q) { return q.t === 'dio' ? 'Para ' + DIODOS[q.v].uso + '. A faixa marca o catodo (K).' : q.t === 'npn' || q.t === 'pnp' ? 'Ganho típico ' + TRANS[q.v].b + ', até ' + fAmp(TRANS[q.v].ic) + ' no coletor e ' + enxuto(TRANS[q.v].p) + ' W. De frente: C, B, E.' : q.t === 'rel' ? 'Bobina de 5 V e 70 Ω: ' + fAmp(RELE.v / RELE.r) + '. Em repouso, COM encosta em NF.' : q.t === 'mot' ? 'Motor de 5 V que consome 100 mA. Invertido, gira ao contrário.' : q.t === 'ldr' ? 'Varie a luz no controle acima e veja o valor mudar no desenho.' : ''; }
+  var INST = { dio: '1º clique: anodo. 2º clique: catodo, o lado da faixa.', npn: 'Clique no furo da primeira perna. As outras caem nas duas colunas à direita, na ordem C, B, E.', pnp: 'Clique no furo da primeira perna. As outras caem nas duas colunas à direita, na ordem C, B, E.', rel: 'Clique na coluna do terminal A1. Ele se encaixa sobre a vala e ocupa 5 colunas.', mot: '1º clique: fio do +. 2º clique: fio do −.', fio: 'Clique no furo de uma ponta e depois no da outra.', res: 'Clique em dois furos, um para cada perna. Tanto faz o lado.', led: '1º clique: perna longa (anodo, lado do +). 2º clique: perna curta.', bot: 'Clique na coluna da esquerda. Ele se encaixa sobre a vala.', pot: 'Clique no furo da primeira perna. As outras ficam duas e quatro colunas à direita.', ldr: 'Clique em dois furos. Tanto faz o lado.', cap: 'Clique em dois furos. Tanto faz o lado.', ele: '1º clique: perna do +. 2º clique: lado da faixa, −.', ponta: 'Agora clique no furo que quer medir.' };
+  function paleta() {
+    var GIRA = { npn: 1, pnp: 1, pot: 1 }, t = S.tool, h = '<h4>Peças</h4>' + PAL.map(function (g) { return '<div class="grp">' + g[0] + '</div><div class="paleta">' + g[1].map(function (k) { return bt('t', k, TIPOS[k].n.replace('Capacitor c', 'C').replace('Capacitor e', 'E'), t && t.t === k); }).join('') + '</div>'; }).join('') + '<div class="instr">';
+    var q = S.sel && peca(S.sel);
+    if (t) h += (t.t !== 'ponta' ? '<div class="btn-row">' + seletorV('tv', t.t, t.t === 'led' || t.t === 'fio' ? t.cor : t.v) + (GIRA[t.t] ? '<button id="tG" class="' + (t.vir ? 'on' : '') + '">' + (t.vir ? 'Girada' : 'Girar') + '</button>' : '') + '<button id="tx">Largar</button></div>' : '') + '<p>' + (t.p && t.p.length ? 'Primeira perna em <b>' + nomeFuro(t.p[0]) + '</b>. Clique no furo da outra.' : t.vir ? INST[t.t].replace('C, B, E', 'E, B, C') : INST[t.t]) + '</p>' + (t.t !== 'ponta' ? '<form class="btn-row" id="tf"><label class="sub" for="t1">Ou digite:</label><input id="t1" size="4" placeholder="a5" autocomplete="off">' + (TIPOS[t.t].pernas === 2 ? '<input id="t2" size="4" placeholder="+3" aria-label="Segundo furo" autocomplete="off">' : '') + '<button>Colocar</button></form>' : '');
+    else if (q) {
+      h += '<p><b>' + TIPOS[q.t].n + (q.v ? (MODELOS[q.t] ? ' ' : ' de ') + fv(q.t, q.v) : q.t === 'led' ? ' ' + q.cor : '') + '</b> <span class="sub">em ' + (q.t === 'rel' ? 'colunas ' + furo(q.p[0]).col + ' a ' + furo(q.p[1]).col : NOMES[q.t] ? q.p.map(function (f, i) { return NOMES[q.t][i] + ': ' + f; }).join(' · ') : q.t === 'bot' ? 'colunas ' + furo(q.p[0]).col + ' e ' + furo(q.p[2]).col : q.p.map(nomeFuro).join(' · ')) + '</span></p>';
+      if (q.t === 'res') { var fx = faixasDe(q.v, 4, 10) || faixasDe(q.v, 5, 1); h += '<p class="sub">Cores: ' + fx.map(function (c) { return CORES[c][0]; }).join(', ') + '.</p>'; } if (dados(q)) h += '<p class="sub">' + dados(q) + '</p>'; if (q.t === 'cap') h += '<p class="sub">Código impresso: ' + capTxt(q.v) + '.</p>';
+      h += '<div class="btn-row">' + seletorV('sv', q.t, q.t === 'led' || q.t === 'fio' ? q.cor : q.v) + (q.t === 'pot' ? '<select id="sC" aria-label="Curva">' + ops(['B', 'A'], q.curva || 'B', function (x) { return x === 'A' ? 'A logarítmica' : 'B linear'; }) + '</select>' : '') + (GIRA[q.t] ? '<button id="sG">Girar</button>' : '') + (q.queimado ? '<button class="pri" id="sN">Trocar por um novo</button>' : '') + (TIPOS[q.t].pernas === 2 && q.t !== 'fio' ? '<button id="sI">Inverter</button>' : '') + '<button id="sA">Retirar</button>' + (q.t === 'fio' ? '<span class="sub">Arraste uma ponta para mudar de furo.</span>' : '') + '</div>';
+      if (q.t === 'bot') h += '<label class="chk"><input type="checkbox" id="sT"' + (q.trava ? ' checked' : '') + '><span>Manter apertado</span></label>';
+    } else h += '<p class="sub">Escolha uma peça acima ou clique em uma já colocada. Arraste para mudar de lugar.</p>';
+    return h + '</div><div class="btn-row"><button id="pD"' + (C.hist.length ? '' : ' disabled') + '>Desfazer</button><button id="pR"' + (C.fut.length ? '' : ' disabled') + '>Refazer</button><button id="pL"' + (C.pecas.length ? '' : ' disabled') + '>' + (S.aba === 'conserte' ? 'Voltar ao defeito' : 'Limpar placa') + '</button></div>';
+  }
+  function novaPeca(q) { q.queimado = false; q.calor = 0; q.picos = 0; }
   function ligaPaleta() {
     cada('[data-t]', function (d) { if (S.tool && S.tool.t === d.t) soltaTool(); else { pega(d.t); S.manual = true; } mudou(); });
-    liga('tx', 'click', function () { soltaTool(); mudou(); }); liga('tv', 'change', function () { if (S.tool.t === 'led') S.tool.cor = ULT.led = this.value; else S.tool.v = ULT[S.tool.t] = +this.value; mudou(); });
+    liga('tx', 'click', function () { soltaTool(); mudou(); }); liga('tv', 'change', function () { var t = S.tool; if (t.t === 'led') t.cor = ULT.led = this.value; else if (t.t === 'fio') t.cor = corFio = this.value; else t.v = ULT[t.t] = MODELOS[t.t] ? this.value : +this.value; mudou(); });
+    liga('tvx', 'change', function () { var v = digitado(S.tool.t, this.value); if (typeof v === 'string') S.msg = v; else { S.tool.v = ULT[S.tool.t] = v; S.msg = ''; } mudou(); }); liga('tG', 'click', function () { S.tool.vir = !S.tool.vir; mudou(); });
     liga('tf', 'submit', function (e) {
       e.preventDefault(); var t = S.tool, l = [$('t1')].concat($('t2') || []).map(function (i) { var x = i.value.trim().replace('−', '-'); return /^[+-]/.test(x) ? 'B' + x : /^[tb][+-]/i.test(x) ? x.toUpperCase() : x.toLowerCase(); });
       if (l.some(function (x) { return !furo(x); })) { S.msg = 'Use letra e número, como a5. Para os trilhos de baixo, +3 ou -3; para os de cima, T+3 ou T-3.'; mudou(); return; }
-      if (poe(t, TIPOS[t.t].pernas === 1 ? expande(t.t, l[0]) : l)) { S.tool = null; S.manual = false; } mudou(); if ($('t1')) $('t1').focus();
+      if (poe(t, rigida(t.t) ? expande(t.t, l[0], t.vir) : l)) { S.tool = null; S.manual = false; } mudou(); if ($('t1')) $('t1').focus();
     });
     var q = S.sel && peca(S.sel);
-    liga('sv', 'change', function () { guarda(); if (q.t === 'led') q.cor = this.value; else q.v = +this.value; real(q); mudou(); }); liga('sN', 'click', function () { guarda(); q.queimado = false; q.calor = 0; mudou(); }); liga('sI', 'click', function () { guarda(); q.p.reverse(); q.vc = -(q.vc || 0); mudou(); }); liga('sA', 'click', apaga);
-    if (q && q.t === 'pot') $('sPO').textContent = Math.round(q.pos * 100) + '%'; liga('sP', 'input', function () { q.pos = +this.value; $('sPO').textContent = Math.round(q.pos * 100) + '%'; desenha(); }); liga('sT', 'change', function () { q.trava = q.on = this.checked; mudou(); });
-    liga('pD', 'click', desfaz); liga('pL', 'click', function () { guarda(); if (S.aba === 'conserte') { carregaDefeito(S.def); return; } C.pecas = []; S.sel = null; S.manual = false; S.tool = null; S.msg = ''; mudou(); });
+    liga('sv', 'change', function () { guarda(); if (q.t === 'led') q.cor = this.value; else if (q.t === 'fio') q.cor = this.value || AZ; else { q.v = MODELOS[q.t] ? this.value : +this.value; novaPeca(q); } real(q); mudou(); });
+    liga('svx', 'change', function () { var v = digitado(q.t, this.value); if (typeof v === 'string') S.msg = v; else { guarda(); q.v = v; real(q); S.msg = ''; } mudou(); }); liga('sC', 'change', function () { guarda(); q.curva = this.value; mudou(); }); liga('sG', 'click', function () { guarda(); q.p.reverse(); q.vir = !q.vir; mudou(); }); liga('sN', 'click', function () { guarda(); novaPeca(q); mudou(); }); liga('sI', 'click', function () { guarda(); q.p.reverse(); q.vc = -(q.vc || 0); mudou(); }); liga('sA', 'click', apaga);
+    liga('sT', 'change', function () { q.trava = q.on = this.checked; mudou(); });
+    liga('pD', 'click', desfaz); liga('pR', 'click', refaz); liga('pL', 'click', function () { guarda(); if (S.aba === 'conserte') { carregaDefeito(S.def); return; } C.pecas = []; S.sel = null; S.manual = false; S.tool = null; S.msg = ''; mudou(); });
   }
   function escreve(h) { var s = painel.scrollTop; painel.innerHTML = h; painel.scrollTop = s; }
 
   /* ---------- abas da protoboard ---------- */
   function zeros(n) { return +n === 0 ? 'nenhum zero' : n + (+n === 1 ? ' zero' : ' zeros'); }
-  var T = {};
+  var T = {}, GRUPOS = [[function (m) { return !m.g; }, 'Primeiros circuitos'], [function (m) { return m.g; }, 'Transistor, relé e motor']];
   T.furos = function () {
     var a = S.marca[0], b = S.marca[1], h = '<h3>Quais furos são ligados?</h3><p>Debaixo do plástico há lâminas de metal. Cada coluna tem <b>dois grupos de 5 furos</b>, e cada trilho é uma lâmina comprida.</p>';
     if (a && b) { var r = redes(C), ig = r(a) === r(b), fa = furo(a), fb = furo(b); h += cx(ig ? 'ok' : 'av', '<b>' + nomeFuro(a) + ' e ' + nomeFuro(b) + (ig ? ': ligados.' : ': não são ligados.') + '</b> ' + (ig ? 'A mesma lâmina passa pelos dois.' : fa.tri && fb.tri ? (a[1] === b[1] && a[0] === b[0] ? 'Nesta placa, o trilho é interrompido no meio.' : 'Cada trilho é uma lâmina separada, mesmo que o sinal seja igual.') : fa.tri || fb.tri ? 'Trilho e coluna só se encontram se você puser um fio.' : fa.col === fb.col ? 'Estão na mesma coluna, mas a vala separa as metades a–e e f–j.' : fa.lin === fb.lin ? 'Estão na mesma linha, mas a ligação interna vai pela coluna, não pela linha.' : 'Estão em colunas diferentes.')); }
@@ -758,7 +1024,7 @@ function zoomLed(o) { // {cor, v, r}
   T.montar = function () {
     var m = montagem(S.mont), ok = casa(C, m.rede), s = passoAtual(); if (ok && !S.feitos[m.id]) { S.feitos[m.id] = 1; S.tool = null; S.manual = false; }
     if (s && !S.manual && !S.tool && !S.sel) { pega(s[0].t, s[0].v, s[0].cor); marcas(); placa.classList.add('ferramenta'); }
-    var h = '<div class="btn-row"><label class="sub" for="mS">Circuito</label><select id="mS">' + MONTAGENS.map(function (x) { return '<option value="' + x.id + '"' + (x.id === S.mont ? ' selected' : '') + '>' + x.n + (S.feitos[x.id] ? ' ✓' : '') + '</option>'; }).join('') + '</select></div><p>' + m.obj + '</p>';
+    var h = '<div class="btn-row"><label class="sub" for="mS">Circuito</label><select id="mS">' + GRUPOS.map(function (g) { return '<optgroup label="' + g[1] + '">' + MONTAGENS.filter(g[0]).map(function (x) { return '<option value="' + x.id + '"' + (x.id === S.mont ? ' selected' : '') + '>' + x.n + (S.feitos[x.id] ? ' ✓' : '') + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></div><p>' + m.obj + '</p>';
     h += '<ol class="passos">' + m.passos.map(function (x, i) { var f = passoFeito(C, x[0]); return '<li class="' + (f || ok ? 'feito' : x === s ? 'agora' : '') + '">' + (f || ok ? '✓ ' : i + 1 + '. ') + x[1] + '</li>'; }).join('') + '<li class="' + (ok && C.fonte.on ? 'feito' : ok ? 'agora' : '') + '">' + (ok && C.fonte.on ? '✓ ' : m.passos.length + 1 + '. ') + 'Confira e ligue a fonte.</li></ol>';
     h += '<div class="btn-row" style="margin-top:10px">' + (s ? (S.tool && S.tool.t === s[0].t ? '' : '<button id="mP">Pegar a peça do passo</button>') + '<button id="mC">Colocar para mim</button>' : '') + (ok && !C.fonte.on ? '<button class="pri" id="mF">Ligar a fonte</button>' : '') + (ok ? '<button id="mM">Medir: ' + m.medir[3].charAt(0).toLowerCase() + m.medir[3].slice(1) + '</button>' : '') + '</div>';
     if (ok) h += cx('ok', '<b>Montagem correta.</b> ' + m.fim);
@@ -768,21 +1034,51 @@ function zoomLed(o) { // {cor, v, r}
     liga('mC', 'click', function () { var e = valida(C.pecas, s[0].t, s[0].p); if (e) S.msg = e + ' Retire a peça que está no caminho.'; else { guarda(); C.pecas.push(copia(s[0])); S.msg = ''; } S.tool = null; S.manual = false; S.sel = null; mudou(); });
     if (s && !arr) { var li = painel.querySelector('.agora'); if (li && S.rolou !== s) { S.rolou = s; painel.scrollTop = Math.max(0, li.offsetTop - painel.offsetTop - 130); } }
   };
-  function controlesVivos() { var p = S.sel ? null : C.pecas.filter(function (q) { return q.t === 'pot'; })[0]; return p ? faixa('vP', 'Girar o potenciômetro', 0, 1, .01, p.pos) : ''; }
-  function ligaVivos() { var p = C.pecas.filter(function (q) { return q.t === 'pot'; })[0]; if (!$('vP')) return; $('vPO').textContent = Math.round(p.pos * 100) + '%'; $('vP').oninput = function () { p.pos = +this.value; $('vPO').textContent = Math.round(p.pos * 100) + '%'; desenha(); }; }
+  function pots() { return C.pecas.filter(function (q) { return q.t === 'pot'; }); }
+  function controlesVivos() { // o que muda com o circuito ligado: luz nos LDRs e giro dos potenciômetros
+    var l = temLdr(), ps = pots(); if (!l && !ps.length) return '';
+    return '<div class="vivos">' + (l ? faixa('vL', '☀ Luz no LDR', 0, 4, .02, Math.log(C.lux) / Math.LN10) + '<div class="btn-row">' + LUZES.map(function (x) { return bt('lz', x[0], x[1], Math.abs(C.lux - x[0]) < x[0] * .02); }).join('') + '</div><p class="sub">Com essa luz, o LDR tem <b id="vLR">' + fOhm(rLdr(C.lux)) + '</b>.</p>' : '') + ps.map(function (q, i) { return faixa('vP' + i, ps.length > 1 ? 'Girar pot. ' + (i + 1) + (q.id === S.sel ? ' ◂' : '') : 'Girar o potenciômetro', 0, 1, .01, q.pos); }).join('') + '</div>';
+  }
+  function ligaVivos() {
+    if ($('vL')) { $('vLO').textContent = luxTxt(); $('vL').oninput = function () { poeLux(Math.pow(10, +this.value)); }; cada('[data-lz]', function (d) { poeLux(+d.lz); }); }
+    pots().forEach(function (p, i) { function m() { $('vP' + i + 'O').textContent = Math.round(p.pos * 100) + '%'; } m(); $('vP' + i).oninput = function () { p.pos = +this.value; m(); desenha(); if (S.aba === 'bancada') salva(); }; });
+  }
   function trocaMont(id) { S.mont = id; S.C.montar = C = nova(); S.tool = null; S.manual = false; S.sel = null; S.marca = []; S.msg = ''; painel.scrollTop = 0; barra(); mudou(); }
   function carregaDefeito(i) { S.def = i; S.dica = 0; S.C.conserte = C = nova(true); C.pecas = DEFEITOS[i].pecas.map(copia); S.tool = null; S.sel = null; S.marca = []; S.msg = ''; painel.scrollTop = 0; barra(); mudou(); }
   T.conserte = function () {
     var d = DEFEITOS[S.def], ok = casa(C, montagem(d.alvo).rede); if (ok) S.feitos['d' + S.def] = 1;
-    var h = '<h3>Ache o defeito</h3><div class="btn-row" style="margin-top:10px">' + DEFEITOS.map(function (x, i) { return '<button data-def="' + i + '" class="' + (i === S.def ? 'on' : '') + '" aria-pressed="' + (i === S.def) + '" aria-label="Defeito ' + (i + 1) + (S.feitos['d' + i] ? ', resolvido' : '') + '">' + (i + 1) + (S.feitos['d' + i] ? ' ✓' : '') + '</button>'; }).join('') + '</div><h4>' + d.n + '</h4><p>' + d.sint + '</p><p class="sub">Objetivo: ' + montagem(d.alvo).n.charAt(0).toLowerCase() + montagem(d.alvo).n.slice(1) + '. Use o multímetro e a visão “por dentro” para investigar.</p>';
+    var h = '<h3>Ache o defeito</h3><div class="btn-row" style="margin-top:10px">' + DEFEITOS.map(function (x, i) { return '<button data-def="' + i + '" class="' + (i === S.def ? 'on' : '') + '" aria-pressed="' + (i === S.def) + '" aria-label="Defeito ' + (i + 1) + (S.feitos['d' + i] ? ', resolvido' : '') + '">' + (i + 1) + (S.feitos['d' + i] ? ' ✓' : '') + '</button>'; }).join('') + '</div><h4>' + d.n + '</h4><p>' + d.sint + '</p><p class="sub">Objetivo: ' + montagem(d.alvo).n.charAt(0).toLowerCase() + montagem(d.alvo).n.slice(1) + '. Use o multímetro e a visão “por dentro” para investigar.' + (d.botao ? ' Segure o botão para testar, ou selecione-o e marque “Manter apertado”.' : '') + '</p>';
     if (ok) h += cx('ok', '<b>Consertado.</b> ' + d.porque) + '<div class="btn-row" style="margin-top:10px">' + (S.def < DEFEITOS.length - 1 ? '<button class="pri" id="dN">Próximo defeito</button>' : '') + '</div>';
     else h += (S.dica ? cx('av', '<b>Dica:</b> ' + d.dica) : '') + '<div class="btn-row" style="margin-top:10px"><button id="dD"' + (S.dica ? ' disabled' : '') + '>Ver dica</button><button id="dG"' + (S.dica > 1 ? ' disabled' : '') + '>Mostrar diagnóstico</button></div>';
     h += controlesVivos() + paleta(); escreve(h); ligaPaleta(); ligaVivos(); cada('[data-def]', function (x) { carregaDefeito(+x.def); }); liga('dN', 'click', function () { carregaDefeito(S.def + 1); }); liga('dD', 'click', function () { S.dica = 1; mudou(); }); liga('dG', 'click', function () { S.dica = 2; mudou(); });
   };
   T.bancada = function () {
-    escreve('<h3>Bancada livre</h3><p>Monte o que quiser. O diagnóstico abaixo da placa aponta os erros mais comuns.</p>' + controlesVivos() + paleta() + '<h4>Começar de um circuito pronto</h4><div class="btn-row">' + MONTAGENS.map(function (m) { return bt('pronto', m.id, m.n); }).join('') + '</div>'); ligaPaleta(); ligaVivos();
+    escreve('<h3>Bancada livre</h3><p>Monte o circuito que quiser com todas as peças. O que está na placa fica guardado neste navegador.</p>' + controlesVivos() + paleta() + '<h4>Levar o circuito</h4><div class="btn-row"><button id="bLk"' + (C.pecas.length ? '' : ' disabled') + '>Copiar link</button><span class="sub" id="bLm">Quem abrir o link vê a mesma montagem.</span></div><div id="bLt"></div>' +
+      GRUPOS.map(function (g, i) { return '<h4>' + 'Prontos: ' + g[1].charAt(0).toLowerCase() + g[1].slice(1) + '</h4><div class="btn-row">' + MONTAGENS.filter(g[0]).map(function (m) { return bt('pronto', m.id, m.n); }).join('') + '</div>'; }).join('')); ligaPaleta(); ligaVivos();
     cada('[data-pronto]', function (d) { var m = montagem(d.pronto); guarda(); C.pecas = m.passos.map(function (s) { return copia(s[0]); }); S.tool = null; S.sel = null; S.msg = ''; usaMedida(m); });
+    liga('bLk', 'click', function () {
+      var u = location.href.split('#')[0] + '#circuito=' + codigo(); function mao() { if (!$('bLt')) return; $('bLt').innerHTML = '<input class="link" readonly aria-label="Link do circuito">'; var i = $('bLt').firstChild; i.value = u; i.select(); $('bLm').textContent = 'Copie o link abaixo.'; }
+      try { navigator.clipboard.writeText(u).then(function () { if ($('bLm')) $('bLm').textContent = 'Link copiado.'; }, mao); } catch (e) { mao(); }
+    });
   };
+  /* guardar e abrir circuitos */
+  var CHAVE = 'lab4bits-protoboard';
+  function pacote() { return JSON.stringify({ v: C.fonte.v, on: C.fonte.on ? 1 : 0, l: Math.round(C.lux * 100) / 100, p: C.pecas.map(function (q) { return [q.t, q.p.join(' '), q.v == null ? 0 : q.v, q.cor || 0, q.vir ? 1 : 0, q.pos == null ? 0 : q.pos, q.curva || 0, q.trava ? 1 : 0]; }) }); }
+  function codigo() { return btoa(pacote()).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function salva() { try { localStorage.setItem(CHAVE, pacote()); } catch (e) {} }
+  function leSalvo() { if (S.lido) return; S.lido = true; var g = null; try { g = localStorage.getItem(CHAVE); } catch (e) {} if (g && !S.C.bancada.pecas.length) abre(g); }
+  function abre(txt) { // só aceita peças, furos e valores conhecidos: o link pode vir de qualquer pessoa
+    var o; try { o = JSON.parse(txt); } catch (e) { return false; } if (!o || !Array.isArray(o.p)) return false; var N = nova(), dono = C; C = N;
+    o.p.slice(0, 200).forEach(function (a) {
+      if (!Array.isArray(a) || typeof a[0] !== 'string' || !Object.prototype.hasOwnProperty.call(TIPOS, a[0])) return; var t = a[0], p = String(a[1]).split(' '), q = { t: t, p: p }, v = a[2];
+      if (p.some(function (f) { return !furo(f); }) || p.length !== (TIPOS[t].pernas === 2 ? 2 : { bot: 4, rel: 5 }[t] || 3)) return;
+      if (rigida(t)) { if (a[4]) q.vir = true; var e = expande(t, p[q.vir ? p.length - 1 : 0], q.vir); if (!e || e.join() !== p.join()) return; } if (valida(N.pecas, t, p)) return;
+      if (LIMV[t]) { v = +v; if (!(v >= LIMV[t][0] * .99 && v <= LIMV[t][1] * 1.01) || t === 'res' && !faixasDe(v, 4, 10) && !faixasDe(v, 5, 1)) return; q.v = v; } if (MODELOS[t]) { if (MODELOS[t].indexOf(v) < 0) return; q.v = v; }
+      if (t === 'led') q.cor = Object.prototype.hasOwnProperty.call(LEDS, a[3]) ? a[3] : 'vermelho'; if (t === 'fio') q.cor = CFIO.some(function (c) { return c[0] && c[0] === a[3]; }) ? a[3] : AZ; if (t === 'ele') q.vmax = 25; if (t === 'pot') { q.pos = Math.max(0, Math.min(1, +a[5] || 0)); q.curva = a[6] === 'A' ? 'A' : 'B'; } if (t === 'bot' && a[7]) q.trava = q.on = true;
+      N.pecas.push(copia(q));
+    });
+    if ([3.3, 5, 9].indexOf(o.v) >= 0) N.fonte.v = o.v; N.fonte.on = !!o.on; N.lux = Math.max(1, Math.min(1e4, +o.l || 300)); C = dono; S.C.bancada = N; if (S.aba === 'bancada') C = N; return true;
+  }
 
   /* ---------- abas dos componentes ---------- */
   function naPlaca(t, v, cor) { vai('bancada'); pega(t, v, cor); mudou(); }
@@ -828,13 +1124,36 @@ function zoomLed(o) { // {cor, v, r}
     cada('[data-lc]', function (x) { o.cor = x.lc; T.led(); }); cada('[data-lv]', function (x) { o.v = +x.lv; T.led(); }); cada('[data-lr]', function (x) { o.r = +x.lr; T.led(); }); liga('eP', 'click', function () { vai('montar'); trocaMont('led'); });
   };
 
+  T.diodo = function () {
+    var o = S.dio; escreve('<h3>Diodo, a válvula de mão única</h3><p>Conduz do <b>anodo</b> para o <b>catodo</b>, que é o lado da faixa. No sentido contrário, bloqueia.</p><h4>Modelo</h4><div class="btn-row">' + MODELOS.dio.map(function (x) { return bt('dm', x, x, o.v === x); }).join('') + '</div><h4>Sentido</h4><div class="btn-row">' + bt('dd', 'd', 'Direto', o.dir === 'd') + bt('dd', 'r', 'Invertido', o.dir === 'r') + '</div>' +
+      cx('', '<b>Queda de tensão:</b> cerca de 0,7 V quando conduz, quase sem depender da corrente. Com 5 V na entrada, sobram perto de 4,3 V.') + cx('', '<b>Roda livre:</b> em paralelo com a bobina de um relé ou motor, com a faixa no +, ele fica bloqueado. Quando o transistor abre, a corrente da bobina circula pelo diodo, e o pico de tensão não aparece.') + cx('', '<b>Como testar:</b> no multímetro, use a função de diodo com a fonte desligada. De um lado aparece perto de 0,7 V, do outro, O.L.') + cx('av', '<b>Não limita corrente.</b> Direto entre + e −, ele fecha praticamente um curto.') +
+      '<div class="btn-row" style="margin-top:12px"><button id="xM">Montar passo a passo</button></div>'); zoom.innerHTML = zoomDiodo(o);
+    cada('[data-dm]', function (x) { o.v = x.dm; T.diodo(); }); cada('[data-dd]', function (x) { o.dir = x.dd; T.diodo(); }); liga('xM', 'click', function () { vai('montar'); trocaMont('diodo'); });
+  };
+  T.transistor = function () {
+    var o = S.tra, m = TRANS[o.v], np = m.t === 'npn', z = estudoTrans(o), car = CARGAS[o.carga], ideal = (5 - .8) / (car.i / 10), rec = E12.map(function (x) { return [x, x * 10, x * 100, x * 1e3]; }).reduce(function (a, b) { return a.concat(b); }).filter(function (x) { return x <= ideal; }).sort(function (a, b) { return b - a; })[0];
+    escreve('<h3>Transistor como chave</h3><p>Uma corrente pequena na <b>base</b> libera uma corrente grande entre <b>coletor</b> e <b>emissor</b>.</p><h4>Modelo</h4><div class="btn-row">' + ['BC337', 'BC547', 'BC327', 'BC557'].map(function (x) { return bt('tm', x, TRANS[x].t.toUpperCase() + ' ' + x, o.v === x); }).join('') + '</div><h4>Carga</h4><div class="btn-row">' + Object.keys(CARGAS).map(function (x) { return bt('tc', x, CARGAS[x].n + ', ' + fAmp(CARGAS[x].i), o.carga === x); }).join('') + '</div><h4>Resistor da base</h4><div class="btn-row">' + [220, 560, 1000, 4700, 10000, 47000, 100000].map(function (x) { return bt('tr', x, fOhm(x), o.rb === x); }).join('') + '</div><h4>Comando</h4><div class="btn-row">' + bt('to', 1, np ? 'Base em 5 V' : 'Base em 0 V', o.on) + bt('to', 0, 'Base solta', !o.on) + '</div>' +
+      cx('ok', '<b>Cálculo do resistor:</b> para saturar com folga, use na base 1/10 da corrente da carga. (5 − 0,8) ÷ ' + fAmp(car.i / 10) + ' = ' + fOhm(ideal) + '. Use ' + fOhm(rec) + ', o comercial logo abaixo.') + (o.on && z.est === 'ativa' && !z.mal ? cx('av', '<b>Não saturou.</b> Com ' + fAmp(z.ib) + ' na base e ganho ' + m.b + ', o coletor entrega no máximo ' + fAmp(z.ib * m.b) + '. O resto da tensão fica no transistor e vira calor.') : '') + (z.mal ? cx('er', z.mal === 'corrente' ? 'O ' + o.v + ' suporta ' + fAmp(m.ic) + '. Use um modelo para mais corrente.' : 'Nessa condição o transistor queima.') : '') +
+      cx('', np ? '<b>NPN:</b> emissor no −, carga entre o + e o coletor. Liga com a base em nível alto.' : '<b>PNP:</b> emissor no +, carga entre o coletor e o −. Liga com a base em nível baixo.') + cx('', '<b>Pinagem:</b> nestes quatro modelos, com a face plana para você, a ordem é C, B, E. Outros mudam, como o PN2222A (E, B, C). Confira o datasheet.') + (car.led ? '' : cx('av', '<b>Relé e motor são bobinas:</b> ponha um diodo em paralelo, com a faixa no lado do +.')) + '<div class="btn-row" style="margin-top:12px"><button id="xM">Montar passo a passo</button></div>'); zoom.innerHTML = zoomTrans(o);
+    cada('[data-tm]', function (x) { o.v = x.tm; T.transistor(); }); cada('[data-tc]', function (x) { o.carga = x.tc; T.transistor(); }); cada('[data-tr]', function (x) { o.rb = +x.tr; T.transistor(); }); cada('[data-to]', function (x) { o.on = x.to === '1'; T.transistor(); }); liga('xM', 'click', function () { vai('montar'); trocaMont(np ? (car.led ? 'npn' : o.carga === 'motor' ? 'motor' : 'rele') : car.led ? 'pnp' : 'drive'); });
+  };
+  T.rele = function () {
+    var o = S.rel; escreve('<h3>Relé, a chave movida por ímã</h3><p>A corrente na bobina atrai a armadura, e o contato muda de posição. O circuito da carga fica <b>separado</b> do comando.</p><h4>Bobina</h4><div class="btn-row">' + bt('ro', 1, 'Com corrente', o.on) + bt('ro', 0, 'Sem corrente', !o.on) + '</div><h4>Diodo de roda livre</h4><div class="btn-row">' + bt('rd', 1, 'Com diodo', o.dio) + bt('rd', 0, 'Sem diodo', !o.dio) + '</div>' +
+      cx('', '<b>Terminais:</b> A1 e A2 são a bobina. COM é o contato comum. NF fica ligado ao COM em repouso, e NA, só com o relé acionado.') + (o.dio ? cx('ok', '<b>Com o diodo:</b> ao desligar, a corrente da bobina circula por ele e se extingue. O pico fica perto de 1 V.') : cx('er', '<b>Sem o diodo:</b> ao desligar, a bobina gera um pico que pode passar de 100 V. O BC337 suporta 45 V.')) + cx('', '<b>Por que não ligar direto no Arduino?</b> A bobina pede 5 V ÷ 70 Ω = 71 mA. Um pino fornece 20 mA com segurança. Por isso o transistor.') + cx('av', '<b>Rede elétrica:</b> nunca ligue 127 V ou 220 V em uma protoboard.') + cx('', '<b>Pinagem:</b> a do simulador é própria para a protoboard. Os relés comuns, como o SRD-05VDC, têm outra posição de pinos: confira o datasheet ou use um módulo.') + '<div class="btn-row" style="margin-top:12px"><button id="xM">Montar passo a passo</button></div>'); zoom.innerHTML = zoomRele(o);
+    cada('[data-ro]', function (x) { o.on = x.ro === '1'; T.rele(); }); cada('[data-rd]', function (x) { o.dio = x.rd === '1'; T.rele(); }); liga('xM', 'click', function () { vai('montar'); trocaMont('rele'); });
+  };
+
   /* ---------- desafios ---------- */
   var sorte = function (l) { return l[Math.floor(Math.random() * l.length)]; }, NR = 10, recorde = 0; try { recorde = +localStorage.getItem('proto-quiz-best') || 0; } catch (e) {}
   function mistura(l) { for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } return l; }
   function opc(certa, outras) { var l = [certa]; outras.forEach(function (x) { if (l.indexOf(x) < 0 && l.length < 4) l.push(x); }); mistura(l); return { op: l, ok: l.indexOf(certa) }; }
   function vSorte() { return sorte(E12) * Math.pow(10, sorte([0, 1, 2, 3, 4])); }
   function fxTxt(v, n) { return faixasDe(v, n, n === 4 ? 10 : 1).map(function (c) { return CORES[c][0]; }); }
+  var fato = function (l) { var t = sorte(l); return Object.assign(opc(t[1], t[2]), { q: t[0], e: t[3] }); };
   var GER = {
+    trans: function () { return fato([['No NPN usado como chave, onde fica a carga?', 'Entre o + e o coletor', ['Entre o emissor e o −', 'Entre a base e o −', 'Entre o + e a base'], 'O emissor vai direto ao −, e a carga fica do lado do coletor.'], ['O que limita a corrente da base quando um pino de 5 V comanda o transistor?', 'O resistor da base', ['O próprio transistor', 'A carga do coletor', 'O diodo em paralelo com a carga'], 'A junção base–emissor se comporta como um diodo e não limita a corrente.'], ['Um transistor usado como chave fechada deve ficar em que estado?', 'Saturado, com Vce perto de zero', ['Em corte, com Vce perto de zero', 'Na região ativa', 'Saturado, com Vce igual à fonte'], 'Saturado, quase não há tensão sobre ele, e ele esquenta pouco.'], ['A carga consome 100 mA. Qual corrente de base garante a saturação com folga?', '10 mA, um décimo da carga', ['100 mA, igual à carga', '0,1 mA', '1 A, dez vezes a carga'], 'A regra prática é usar 1/10 da corrente do coletor.'], ['Como se liga um PNP cujo emissor está no +?', 'Levando a base para o −, com resistor', ['Levando a base para o +', 'Deixando a base solta', 'Invertendo a carga'], 'A corrente da base do PNP sai dela. Com a base em nível baixo, ele conduz.']]); },
+    rele: function () { return fato([['Em repouso, o COM do relé está ligado a qual terminal?', 'NF', ['NA', 'A1', 'A2'], 'NF é normalmente fechado. NA só fecha com a bobina energizada.'], ['Por que pôr um diodo em paralelo com a bobina do relé?', 'Para absorver o pico de tensão ao desligar', ['Para reduzir a corrente da bobina', 'Para o relé armar mais rápido', 'Para poder inverter a fonte'], 'A corrente da bobina continua circulando pelo diodo até se extinguir.'], ['Em que sentido fica o diodo em paralelo com a bobina?', 'Com a faixa (catodo) no lado do +', ['Com a faixa no lado do −', 'Tanto faz', 'Em série com a bobina'], 'Assim ele fica bloqueado enquanto a bobina está ligada.'], ['A bobina pede 71 mA, e o pino do Arduino fornece 20 mA. O que fazer?', 'Usar um transistor para acionar a bobina', ['Ligar a bobina direto no pino', 'Pôr um resistor em série com a bobina', 'Usar a saída NA do próprio relé'], 'O pino fornece só a corrente da base. A da bobina vem da fonte.']]); },
+    diodo: function () { return fato([['Um diodo de silício conduz em série com 5 V e um resistor. Quanta tensão chega ao resistor?', 'Cerca de 4,3 V', ['5 V', '0,7 V', 'Zero'], 'O diodo fica com cerca de 0,7 V.'], ['O que a faixa no corpo do diodo indica?', 'O catodo', ['O anodo', 'A tensão máxima', 'O lado que vai sempre ao +'], 'A corrente entra pelo anodo e sai pelo lado da faixa.'], ['No teste de diodo, o multímetro mostra O.L nos dois sentidos. O que isso indica?', 'O diodo está aberto, queimado', ['O diodo está bom', 'O diodo está em curto', 'A fonte está ligada'], 'Um diodo bom mostra cerca de 0,7 V em um sentido e O.L no outro.']]); },
     cores4: function () { var v = vSorte(), f = faixasDe(v, 4, 10); return Object.assign(opc(fOhm(v), [fOhm(v * 10), fOhm(v / 10), fOhm(v * 100), fOhm(v / 100)]), { q: 'Qual é o valor deste resistor?', z: f, e: f[0] + ' e ' + f[1] + ' são os dígitos, e ' + CORES[f[2]][0] + ' multiplica por ' + fMult(f[2]) + ': ' + fOhm(v) + '.' }); },
     cores5: function () { var v = vSorte() * 10, f = faixasDe(v, 5, 1); return Object.assign(opc(fOhm(v), [fOhm(v * 10), fOhm(v / 10), fOhm(v * 100), fOhm(v / 100)]), { q: 'Este resistor tem 5 faixas. Qual é o valor?', z: f, e: 'Com 5 faixas, as três primeiras são dígitos: ' + f.slice(0, 3).join('') + ' × ' + fMult(f[3]) + ' = ' + fOhm(v) + '.' }); },
     pegar: function () { var v = vSorte(), c = function (x) { return fxTxt(x, 4).slice(0, 3).join(', '); }, tr = faixasDe(v, 4, 10), y = sorte(E12.filter(function (x) { return x * 10 !== v; })); return Object.assign(opc(c(v), [c(v * 10), c(v / 10 >= 1 ? v / 10 : v * 100), c(y * Math.pow(10, expDe(tr[2])))]), { q: 'Você precisa de ' + fOhm(v) + '. Quais são as três primeiras faixas?', e: 'Os dígitos ' + tr[0] + ' e ' + tr[1] + ', e o multiplicador ' + CORES[tr[2]][0] + '.' }); },
@@ -872,11 +1191,12 @@ function zoomLed(o) { // {cor, v, r}
   function vai(a) {
     if (a === 'desafios' && S.aba !== a) S.qz = null; S.aba = a; qMarcas = null; arr = null; S.tool = null; S.manual = false; S.sel = null; S.marca = a === 'furos' ? ['c10'] : []; S.msg = ''; S.vis = a === 'furos' ? 'lam' : 'normal'; abas(); painel.scrollTop = 0;
     var b = ehPlaca(); $('barra').hidden = $('diag').hidden = !b; placa.style.display = b ? '' : 'none'; zoom.style.display = b ? 'none' : ''; document.body.classList.toggle('modo-zoom', !b);
-    if (b) { C = S.C[a]; if (a === 'conserte' && !C.pecas.length) { carregaDefeito(S.def); return; } barra(); mudou(); } else T[a]();
+    if (b) { if (a === 'bancada') leSalvo(); C = S.C[a]; if (a === 'conserte' && !C.pecas.length) { carregaDefeito(S.def); return; } barra(); mudou(); } else T[a]();
   }
   document.querySelector('.abas').addEventListener('click', function (e) { var b = e.target.closest('[data-aba]'); if (!b) return; vai(b.dataset.aba); try { history.replaceState(null, '', '#' + b.dataset.aba); } catch (x) {} });
   function doHash() {
-    var h = ''; try { h = decodeURIComponent(location.hash.slice(1)).replace(/^perfil=/, ''); } catch (e) {} var m = /^(montar|conserte|bancada)-(\w+)$/.exec(h);
+    var h = ''; try { h = decodeURIComponent(location.hash.slice(1)).replace(/^perfil=/, ''); } catch (e) {} var k = /^circuito=([\w-]+)$/.exec(h); if (k) { var j = ''; try { j = atob(k[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) {} leSalvo(); var tinha = S.C.bancada.pecas, bom = abre(j); if (bom && tinha.length) S.C.bancada.hist = [JSON.stringify(tinha)]; vai('bancada'); S.msg = !bom ? 'Não foi possível abrir o circuito deste link. Peça um novo a quem enviou.' : tinha.length ? 'Circuito do link aberto. Use Desfazer para voltar ao que você tinha na bancada.' : ''; mudou(); return true; }
+    var m = /^(montar|conserte|bancada)-(\w+)$/.exec(h);
     if (m && m[1] === 'montar' && montagem(m[2])) { vai('montar'); trocaMont(m[2]); return true; } if (m && m[1] === 'bancada' && montagem(m[2])) { vai('bancada'); painel.querySelector('[data-pronto="' + m[2] + '"]').click(); return true; } if (m && m[1] === 'conserte' && DEFEITOS[m[2] - 1]) { vai('conserte'); carregaDefeito(m[2] - 1); return true; }
     if (ABASP.concat(ABASC).some(function (a) { return a[0] === h; })) { vai(h); return true; } return false;
   }
@@ -885,6 +1205,6 @@ function zoomLed(o) { // {cor, v, r}
 })();
 
 </script>
-<footer class="bb-foot">Simulador · versão 1.0.2 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Lab4Bits</a><br>Arduino® é marca da Arduino S.r.l. Citação apenas descritiva: projeto educacional independente, sem vínculo com os titulares nem aprovação deles.</footer>
+<footer class="bb-foot">Simulador · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Lab4Bits</a><br>Arduino® é marca da Arduino S.r.l. Citação apenas descritiva: projeto educacional independente, sem vínculo com os titulares nem aprovação deles.</footer>
 </body>
 </html>
