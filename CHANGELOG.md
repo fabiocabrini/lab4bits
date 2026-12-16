@@ -3,6 +3,14 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.2.0] — 2026-12-16
+
+### Sistemas Embarcados
+- **Pinout, Componentes e Funções** — 1.2.0
+  - Corrigido: na aba Energia, os trajetos ligam os terminais certos dos reguladores de 5 V e de 3,3 V, do MOSFET da USB e do ATmega328P (VCC e AVCC), sem passar sobre o comparador.
+  - Os 3,3 V têm cor própria, há uma legenda, e o ATmega16U2 e o LED ON aparecem alimentados.
+  - Na aba Upload, apertar RESET à mão só fica disponível com a trilha RESET-EN cortada.
+
 ## [1.1.0] — 2026-12-16
 
 ### Sistemas Embarcados
