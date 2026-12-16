@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.0.2] — 2026-12-16
+
+### Sistemas Embarcados
+- **Pinout, Componentes e Funções** — 1.1.6: novo nome do simulador "Placa compatível com Arduino por dentro". O endereço não muda.
+
 ## [1.0.1] — 2026-12-16
 
 ### Sistemas Embarcados

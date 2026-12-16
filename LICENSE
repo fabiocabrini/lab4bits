@@ -8,8 +8,8 @@ Resumo: você pode copiar e redistribuir o material em qualquer meio ou formato,
 desde que dê o crédito ao autor (nome, título do simulador, versão e link),
 não use para fins comerciais e não distribua versões modificadas.
 
-Exceção: o desenho da placa do simulador "Placa compatível com Arduino por
-dentro" (embarcados/placa-compativel: o SVG gerado pela função desenhaPlaca,
+Exceção: o desenho da placa do simulador "Pinout, Componentes e
+Funções" (embarcados/placa-compativel: o SVG gerado pela função desenhaPlaca,
 inclusive como aparece em placa-compativel.png) não está sob a CC BY-NC-ND 4.0. Ele é uma
 adaptação do pinout oficial da Arduino, (c) Arduino, publicado sob a
 Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0),
