@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.2.3">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab4Bits Flux · Gêmeo digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE  ferramenta de aula, técnica e clara; segue o sistema visual dos simuladores do Lab4Bits
+   IDEA   a mesma instalação hidráulica desenhada duas vezes: a física (colorida, no edge) e a digital (planta azul, na aplicação)
+   PICTURE diagrama em três faixas, edge, cloud (FIWARE) e aplicação, com pacotes que viajam pelas setas
+   COLOUR fundo Lab4Bits; faixas areia (edge), azul-claro (cloud), verde-água (aplicação); planta azul-marinho com traço ciano
+   TYPE   Space Grotesk nos títulos, IBM Plex Sans no texto, JetBrains Mono nas mensagens
+   LAYOUT barra de controle, diagrama largo (rola de lado em telas estreitas), cartões de controle e depois dashboard, agente e mensagens */
+:root {
+  --bg: #e8ecf0; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #17202b; --muted: #5a6573;
+  --line: #d3d9e1; --line-strong: #8d98a7; --hi: #1f6fe0; --ok: #18794e; --err: #b42318; --err-bg: #fde8e6;
+  --warn: #b25e09; --warn-bg: #fff1dc; --btn: #17202b; --btn-ink: #ffffff;
+  --zE: #f4ecdd; --zC: #e2ebf8; --zA: #e0f0ec; --zEi: #8a6a35; --zCi: #2d5a9a; --zAi: #23766a;
+  --tel: #1f6fe0; --ntf: #0d9488; --qry: #7c5cc4; --cmd: #e0590b;
+  --water: #2f8fe0; --pipe-o: #7d8794; --pipe-i: #b7c0ca; --bp: #0d2744; --bp-ink: #7cc4ff; --bp-grid: rgba(124,196,255,.13);
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1318; --panel: #151c24; --panel-2: #1b242e; --ink: #e5eaf0; --muted: #94a0ae;
+    --line: #29343f; --line-strong: #5d6b7a; --hi: #4f9cff; --ok: #4cc38a; --err: #ff8a7f; --err-bg: #3b1a17;
+    --warn: #f0b03a; --warn-bg: #3a2b0e; --btn: #e5eaf0; --btn-ink: #0e1318;
+    --zE: #211c13; --zC: #121c2a; --zA: #10211e; --zEi: #d9b77a; --zCi: #8db8f5; --zAi: #6fd1c1;
+    --tel: #4f9cff; --ntf: #2dd4bf; --qry: #a78bfa; --cmd: #ff8a3d; --pipe-o: #5d6773; --pipe-i: #8994a1; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1318; --panel: #151c24; --panel-2: #1b242e; --ink: #e5eaf0; --muted: #94a0ae;
+  --line: #29343f; --line-strong: #5d6b7a; --hi: #4f9cff; --ok: #4cc38a; --err: #ff8a7f; --err-bg: #3b1a17;
+  --warn: #f0b03a; --warn-bg: #3a2b0e; --btn: #e5eaf0; --btn-ink: #0e1318;
+  --zE: #211c13; --zC: #121c2a; --zA: #10211e; --zEi: #d9b77a; --zCi: #8db8f5; --zAi: #6fd1c1;
+  --tel: #4f9cff; --ntf: #2dd4bf; --qry: #a78bfa; --cmd: #ff8a3d; --pipe-o: #5d6773; --pipe-i: #8994a1; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-body); overflow-x: clip; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+.top { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.brand { margin-right: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand h1 { font: 700 22px/1.1 var(--f-display); margin: 0; letter-spacing: -0.015em; }
+.brand > span { color: var(--muted); font-size: 13.5px; }
+.marca { display: inline-flex; align-items: center; gap: 9px; } .marca img { display: block; } .marca .lg-e { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .marca .lg-c { display: none; } :root:not([data-theme="light"]) .marca .lg-e { display: block; } }
+:root[data-theme="dark"] .marca .lg-c { display: none; } :root[data-theme="dark"] .marca .lg-e { display: block; }
+.ctrls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 6px; padding: 7px 12px; min-height: 38px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--panel-2); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.btn.on { background: var(--warn-bg); border-color: var(--warn); color: var(--ink); }
+select.btn { padding-right: 6px; }
+.clock { font: 600 15px var(--f-mono); padding: 0 6px; white-space: nowrap; }
+.tourbar { background: var(--btn); color: var(--btn-ink); padding: 12px max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; position: sticky; top: 59px; z-index: 4; }
+.tourbar[hidden] { display: none; }
+.tourbar h2 { margin: 0 0 2px; font: 700 17px/1.25 var(--f-display); }
+.tourbar p { margin: 0; max-width: 92ch; font-size: 14.5px; }
+.tourbar .n { font: 12.5px var(--f-mono); opacity: .75; }
+.tourbar .btn { border-color: var(--btn-ink); background: transparent; color: var(--btn-ink); }
+.tourbar .btn.primary { background: var(--btn-ink); color: var(--btn); }
+main { padding: 14px max(16px, env(safe-area-inset-left, 0px)) 40px; max-width: 1480px; margin: 0 auto; display: grid; gap: 14px; }
+.diagwrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+svg#diag { display: block; width: 100%; min-width: 1040px; height: auto; font-family: var(--f-body); }
+#diag text { fill: var(--ink); font-size: 13px; }
+#diag .zt { font: 700 18px var(--f-display); }
+#diag .zs { font-size: 12.5px; fill: var(--muted); }
+#diag .zE { fill: var(--zE); } #diag .zC { fill: var(--zC); } #diag .zA { fill: var(--zA); }
+#diag .tE { fill: var(--zEi); } #diag .tC { fill: var(--zCi); } #diag .tA { fill: var(--zAi); }
+#diag .box { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.2; }
+#diag .bt { font: 700 14px var(--f-display); }
+#diag .bs { font-size: 11.5px; fill: var(--muted); }
+#diag .mono { font-family: var(--f-mono); font-size: 11.5px; }
+#diag .lbl { font-size: 12px; fill: var(--muted); paint-order: stroke; stroke: var(--zE); stroke-width: 4px; }
+#diag .link { fill: none; stroke: var(--line-strong); stroke-width: 1.3; opacity: .7; }
+#diag .link.d { stroke-dasharray: 4 4; }
+#diag .node { cursor: pointer; transition: opacity .25s; }
+#diag .node:hover .box { stroke: var(--hi); }
+#diag.touring .node { opacity: .3; }
+#diag.touring .node.focus { opacity: 1; }
+#diag .node.focus .box { stroke: var(--hi); stroke-width: 2.4; }
+#diag .pulse .box { stroke: var(--tel); stroke-width: 2.4; }
+#diag .pipeo { fill: none; stroke: var(--pipe-o); stroke-width: 13; stroke-linejoin: round; }
+#diag .pipei { fill: none; stroke: var(--pipe-i); stroke-width: 8; stroke-linejoin: round; }
+#diag .water { fill: none; stroke: var(--water); stroke-width: 5; stroke-dasharray: 7 7; stroke-linejoin: round; animation: flow 1s linear infinite; }
+#diag .water.off { opacity: 0; animation-play-state: paused; }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+#diag .turb { transform-box: fill-box; transform-origin: center; animation: spin 1s linear infinite; }
+#diag .turb.off { animation-play-state: paused; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#diag .stream { fill: var(--water); }
+#diag .fx { fill: #d6dce3; stroke: #8d98a7; stroke-width: 1.2; }
+#diag .fxm { fill: #9aa5b1; stroke: #6b7682; stroke-width: 1; }
+#diag .fxl { font-size: 11.5px; fill: var(--muted); }
+#diag .lk { fill: var(--err); font-size: 11px; font-weight: 600; }
+#diag .drop { fill: var(--water); animation: drip 1.1s linear infinite; }
+@keyframes drip { from { transform: translateY(0); opacity: 1; } to { transform: translateY(46px); opacity: .1; } }
+#diag .bp { fill: var(--bp); }
+#diag .bpgrid { fill: url(#grid); }
+#diag .t text { fill: var(--bp-ink); }
+#diag .t .pipeo { stroke: var(--bp-ink); stroke-width: 12; }
+#diag .t .pipei { stroke: var(--bp); stroke-width: 9.5; }
+#diag .t .water { stroke: var(--bp-ink); stroke-width: 3; stroke-dasharray: 3 9; }
+#diag .t .ol { fill: none; stroke: var(--bp-ink); stroke-width: 1.4; }
+#diag .t .olf { fill: var(--bp); stroke: var(--bp-ink); stroke-width: 1.4; }
+#diag .t .stream { fill: none; stroke: var(--bp-ink); stroke-dasharray: 3 3; }
+#diag .t .tv { font: 600 13px var(--f-mono); }
+#diag .t .tvs { font-size: 12px; opacity: .85; }
+#diag .badge rect { fill: var(--bp); stroke: var(--bp-ink); }
+#diag .pkt circle { stroke: var(--panel); stroke-width: 2; }
+#diag .pkt text { font: 600 11px var(--f-mono); paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; }
+#diag .pkt.tel circle { fill: var(--tel); } #diag .pkt.ntf circle { fill: var(--ntf); }
+#diag .pkt.qry circle { fill: var(--qry); } #diag .pkt.cmd circle { fill: var(--cmd); }
+#diag .boom path { stroke: var(--err); stroke-width: 3.5; }
+#diag .boom text { fill: var(--err); font: 600 12px var(--f-body); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+#diag .fault { display: none; }
+#diag .fault.on { display: inline; }
+#diag .fault rect.hatch { fill: var(--err-bg); opacity: .85; }
+#diag .fault text { fill: var(--err); font-weight: 600; font-size: 12.5px; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 14px; color: var(--muted); }
+.legend label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; color: var(--ink); min-height: 32px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.tel { background: var(--tel); } .dot.ntf { background: var(--ntf); } .dot.qry { background: var(--qry); } .dot.cmd { background: var(--cmd); }
+.legend .note { margin-left: auto; font-size: 13px; }
+.g4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.g3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; align-items: start; }
+@media (min-width: 1200px) { .g3 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.card h3 { margin: 0 0 8px; font: 700 16px/1.2 var(--f-display); }
+.card p { margin: 6px 0; }
+.small { font-size: 13.5px; color: var(--muted); }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 7px 0; }
+.chk { display: flex; gap: 9px; align-items: flex-start; margin: 7px 0; cursor: pointer; }
+.chk input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--hi); }
+.chk b { font-weight: 600; }
+.chk span { display: block; font-size: 13px; color: var(--muted); }
+input[type=range] { width: 100%; accent-color: var(--water); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line-strong); border-radius: 7px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 8px 6px; min-height: 40px; cursor: pointer; font-weight: 500; font-size: 14px; }
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); }
+.chip { display: inline-block; font: 600 12.5px var(--f-mono); padding: 2px 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.chip.ok { color: var(--ok); } .chip.bad { color: var(--err); background: var(--err-bg); border-color: transparent; } .chip.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+.big { display: flex; align-items: baseline; gap: 8px; }
+.big b { font: 700 clamp(40px, 5vw, 54px)/1 var(--f-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.big span { font-size: 17px; color: var(--muted); }
+.meter { height: 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+.meter i { display: block; height: 100%; width: 0; background: var(--water); transition: width .4s; }
+.fig { position: relative; height: 210px; margin-top: 6px; }
+.fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#chart text { font: 12px var(--f-mono); fill: var(--muted); }
+.keys { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.keys i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--tel); vertical-align: middle; margin-right: 5px; }
+.keys i.r { border-top: 2px dashed var(--line-strong); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+td.m { font-family: var(--f-mono); font-size: 12.5px; }
+.cmds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.alog { list-style: none; margin: 8px 0 0; padding: 0; max-height: 240px; overflow-y: auto; }
+.card h4 { margin: 14px 0 0; font: 700 14px/1.2 var(--f-display); }
+.chat { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 8px; height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.chat > div { max-width: 90%; padding: 7px 10px; border-radius: 10px; font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat .u { align-self: flex-end; background: var(--btn); color: var(--btn-ink); border-bottom-right-radius: 3px; }
+.chat .a { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
+.chat .a.wait { color: var(--muted); font-style: italic; }
+.chat .src { display: block; margin-top: 5px; font: 11.5px/1.35 var(--f-mono); color: var(--muted); font-style: normal; }
+.chat .empty { margin: auto; text-align: center; color: var(--muted); font-size: 13.5px; }
+.sugg { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.sugg button { font: 12.5px var(--f-body); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink); cursor: pointer; }
+.sugg button:hover { border-color: var(--hi); color: var(--hi); }
+.ask { display: flex; gap: 6px; }
+.ask input { flex: 1; min-width: 0; font: 14px var(--f-body); padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel); color: var(--ink); }
+.ask input:focus-visible, .rf input:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
+.rule { border-top: 1px solid var(--line); padding: 8px 0 6px; }
+.rule .chk { margin: 0; }
+.rf { font-size: 14px; line-height: 2.2; padding-left: 28px; }
+.rf input { width: 62px; font: 13px var(--f-mono); padding: 2px 5px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); }
+.rule.off .rf { opacity: .45; }
+.rule.edge { border: 1px dashed var(--line-strong); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+.rule.edge .rf { padding-left: 0; }
+.mgrid { display: grid; gap: 14px; }
+@media (min-width: 900px) { .mgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); } .mgrid .mlist { max-height: 360px; } .mgrid pre { max-height: 360px; } }
+.alog li { padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; display: grid; grid-template-columns: 50px 72px minmax(0, 1fr); gap: 6px; }
+.alog time, .mlist time { font: 12.5px var(--f-mono); color: var(--muted); }
+.tag { font: 600 11.5px var(--f-mono); padding: 1px 6px; border-radius: 4px; background: var(--panel-2); align-self: start; text-align: center; }
+.tag.age { background: var(--warn-bg); color: var(--warn); } .tag.alerta { background: var(--err-bg); color: var(--err); }
+.pend { border: 1.5px solid var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+.pend[hidden] { display: none; }
+.mlist { list-style: none; margin: 0; padding: 0; max-height: 250px; overflow-y: auto; border: 1px solid var(--line); border-radius: 7px; }
+.mlist button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 7px 9px; cursor: pointer; display: grid; grid-template-columns: 12px 46px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 13.5px; }
+.mlist button[aria-current="true"] { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--hi); }
+.mlist .e { color: var(--err); }
+.mlist small { color: var(--muted); display: block; font-size: 12px; }
+pre { margin: 8px 0 0; background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 10px; font: 12.5px/1.45 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow-y: auto; }
+.errbox { margin-top: 8px; color: var(--err); background: var(--err-bg); border-radius: 7px; padding: 8px 10px; font-size: 14px; }
+.errbox:empty { display: none; }
+.orders { list-style: none; padding: 0; margin: 8px 0 0; }
+.orders li { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { #diag .water, #diag .turb, #diag .drop { animation: none; } }
+@media (max-width: 600px) { .brand h1 { font-size: 19px; } .tourbar { top: 0; position: relative; grid-template-columns: 1fr; } .legend .note { margin-left: 0; } }
+</style>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" href="../../assets/lab4bits-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/lab4bits-icone-180-apple-touch.png">
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('lab4bits-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<nav class="bb-bar" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores">← Todos os simuladores</a><span class="bb-sep">/</span><span class="bb-cat">Internet das Coisas</span><span class="bb-grow"></span><span class="bb-ver">v1.2.3</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><a class="bb-btn" href="https://github.com/fabiocabrini/fiware-made-simple" target="_blank" rel="noopener">Plataforma real</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+<header class="top">
+  <div class="brand"><h1 class="marca"><img class="lg-c" src="data:image/png;base64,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" width="117" height="32" alt="Lab4Bits"><img class="lg-e" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbgAAAB4CAYAAACAVeezAAAQAElEQVR4nOydCZxbVdXAz31ZJ5lJBmgLtEgpbaFLBqlUKqWFmQE/waW4gciHWuUTkQ+poqgICggKCBQrVIQCsumHgJ+yiMhHOy27Wqh0MtMKbSkUCnSdZJJM3kvyznduOp3O8jK5L9vMZM7/1/Rlcu/LW3LfPfecc+85GjAMwzBMFaIBwzAMw1QhLOAYhmGYqoQFHMMwDFOVsIBjGIZhqhIWcAzDMExVwgKOYRiGqUpYwDEMwzBVCQs4hmEYpipxQpnp6sLDjIxxHQA2ghDjYIhBOiVAfMnhcFxRV+N6BhiGYZiqRECZicSTz9Jh5sEwAxE6we+eWC/EbmAYhmGqjrKaKBHRQcLteBiGCAF1oKePAYZhGKYqKbeJ0g8V0BILRTPNOmAYhmGqkrJqcEKIKAJugmGKS7hfAYZhGKYqKfssSlLfLoBhCAJcVlMj3gSGYRimKqmI+bCrCyelIT3RqszMmLfRWRwxsASXaprjYcgDZnASCrwrR+kn6DsS/T/VTIz4/e41wDAMw1QtZV8mICFN6Q3avGFV1hHXOy2lrIANdTWulZCHmK7vzKStywI+z/NkJo0AwzAMM+rghd4MwzBMVcICjmEYhqlKWMAxDMMwVQkLOIZhGKYqYQHHMAzDVCUs4BiGYZiqhAUcwzAMU5WwgGMYhmGqkoos9C4UXDVxUtp09URAcUL6PdG0eT0wDMMwTB6GtYBLZxxfBwGX7P07hY77aPNlYBiGYZg8sImSYRiGqUpYwDEMwzBVybA2UQqhbUKEVT1/a2IdMAzDMIwCw1rAOZs23EGbO4BhGKbKiMX0ozICv0lD91kAeCig2E0ft5Jd7dGgz/N7YIpmWAs4JjcN4ZZb6KGYrlKXtODF4YbmvwCjxJHrn6tzp1L/CwLzmvARtbvDDY33QRVirJh8mwCYAiVAAC52Nm+y1QYjMeOXKPBEqDSIHQLEe/TrbxEo3tQ00V5X42qBEoGIrmjc+G1GwFnSTrXnUyH/HUxvZgDCFyIx/XJ0uk+t94pNwBQMC7gRCgJ8jh7Cg1TqCg2lmZcFnCKOjP5humknq+QDFsLcSJuqE3DplVNOp4HRuVAiqFO33QYR8CT6BUJQabpljsA9Z2GaCJG4nqI/XkEQdwV9rnuEEDoUSDRhPEdN69hBKwk4QmSMdXTfxnFOy8LhSSYMw/QBV4OLhNudwPTGRa85pIneRgIqEYknl5Lwsd1/RhLJC2lzrGJ1Nx3rb8AUDAs4hmH6kI5OuY42dcDkgvpNcX4kbuyIxFIfs7WnCT8Ge8zpQNwPmIJgEyXDMD3gs4cfmk7hIhXz7GiHLJkkeMwnOxL69fU+z/cVdzoA7NJl/Af9/wewSSRhzCEt8zcqdTWhnR/wuV6EKoMFHMMwPaTT4n65PgcYZchXdzGZHt8J+rxLBqvXqeszzLT9kYNAPB4KEHDCNE+g3/JolbqImS/ShgXcUJFeMWUB+Xwv6v0ZtZT2JMCtwDBM0aSWTyJNQcwHxj4ofkma3HukyeUURKRNpQvSjFEzgSmIESPgTGGOF6D1mTJMjvAaYBimaPBBcKQ1x/029thNnXqC+usJwGQhTe4eEmIPCSEsBVLA630tEtdlmS0NWdPwWWAKgk0RDMNAeuyUy2gzVrU+gvg4/f9HYHrjicSNwX1xiDvAJrU17qeBKQgWcAwzysFnpkjBdpmNXR53N214CRgrBhVw5N78EdhArh/kdXCFw5NMGGaUk07j3dTzqvYFaWemayFUAHJJfA9EZppVGaKYT96sz4Ei5L//V746ArCWvvdAIaAWCpxGKmdWRmKpU4K1rietygN+952ReHIh1Zyn8HXJoN/zSWAKZsQIOJcr9Wg65emT7NTphGjB4QQYhoHUqslzycH9cfU98Epx8js7oQKQkJCLnC0XOnfEDXr0UVXAmfV+zyywQUdC/4IwcQlJrAPBLsKUwuvJXMUBn+fEzoT+azLzykgxloIUEda6NffHSXuLAVMwI0bAiXlbttJma//PYzo0AMMwBYEmPGBDVdnubNz4MxgFdM+G/EMkrl8F9sy3UlucOVh59ySU8yLJ5A1okpAzcTZ9VotZlxH+i/57JFjrfQyYohl6AYfgKmZNKWb/WRMFcADDMJYYLYcvEiA+oLyDmTmbTHAIowgyEf44EkvOIan0URu7TVKpFPR6N0Aenx1THEM6ySSaSM2lB+Yoy0LUUqAAPW3pnIUJ4wJgGGYA+NKUgEDtFzb2eNZ10htPwSgk4PecCoP1M/2gMYB9syZTFoZUg0M0c6/8F7AaFAh4POs7YnqUBGVgwPcD/DAex2V+v3gXmJEBtjiP2gAHpQ2coJkwATRtAplwDqAGERcCt4OG2zLoeLd9xvtrQZyRgRHAIVteqNkvljwWTG2cieZYupb96UINap/rSTNob5+x/Y1KX0uqC28js5hbqTI9qE4hzoJRCt2nTEc8+a6ytos8eU8VRAzGkuljTMwcRfdtKt3t3dT3t2kOeLXW7V6fa02hKkP2Q0S69P8EE2bnKH4x6HP/HRQh4baYNlcM+BygJgWG9Bl8DZhhy4y2likOxC8jitNFG0yTNjDHnvxYWW/7HhN2t2XMFFRmQqhtjCnCLW9R8XOmhre0z2xWbi+V4Mj1qya50pkr6NRPhog+vvtiyGSy1x7fvaXLamgjmde6IoECnhQOxxWt009shTKCz0w6Kp0RZ6rvIZaIpg1vwyiGfq022igJOPodE4OVR+P6p1HgRFD4qqDP+6v+H9Kg/eC00M/IuzNCE6jzoUgiuSh/NbG90GSsJMwc0YRxJQJ+kW7SWOq3/fR3txWxl5+KngmT9OVo2pBpigyZn486+ZfcmntRTY3YDDYYEgFHF+qJJvRf5JqJ6wTx32CDgM99LTWa8+kmjOtfRkf4Sqeu31Dn8bQDM6xoaFt5KqB5BzXorAAQNnyxVFs+GIfRPoc5UJwdCq94k3b/eWuo+XYYQo749/IJbkN7SKTN42zNNBfCR7U/Cxnzs6Fwy+s0cr2mdca2e8uh2aXS2oM27nWnM7DhB8Ao+x6pbb4/WLkJeItAoRoBZoCASwujUYYGg5IijqcrPF6lZkdCT9X7PA+BItTf+6i/v4GE2Tn0p1vsHbyq4e7u1xcYprGgI66v0TRtUaDGpRTdZUh8cJG4cRFd4XjLQoT7/X73GrCBTD4oQPthjmItk8KlwAwbQq2rpje0rlhNLf+JnO3AJvTQ0IhY3Ebfu356+3KV0XHJIYF9usfQNpPwOA6KgJ79qXRv7moIj3ltevszB0MJSbdMXkjPy5Gq9elazhGzQckfXs2QdDvKRvWtUM2gWkYEqchEYvrvSLBFqCV9E6SwKhJ6NmahaT5DJuO3ZbaEfPUrrsF1Io7NJIxc026TTuHuM6sIl0+amNYclrOSnA6IihM2vCLf1/ldd0fjxnfpDgyYoksPdGMknvxE0O/lrNZDTEN7y6fRzPwRoEwR66nzdpiwKdTacla4ocl2BPZCmRFumUeuqgdEKSPxC3G4w8xsali34pTW6c2roEjwhUNq0klYqjp6loujXY0blEfq1Qp11C7qpO0MNNbCKIfuWSCS0MP0PKjP0rUBDWgn0EFe6IilTq2vdeWc/FRxDQ4T+lX0fPmsyujzxf0nhKQ17Uu0abF6pdP7MgnQjUTNoeU2baK4qZAMvEzpmBle+XWyz/xJQHnTscjvJ83jAfLtnQIVQPoQNRqKleO66JnwQkasDLWuvBiKJJX0/FKaQlXru5zmF4CRfiDZgar+tkgukxthFJMdEMT1jbaWoBQGPefZfHyn56wAFSSSTE5BEP9lWYi4rc7nvhqKoK7GJUe5j1sWCpgaSaS+AcyQIM13JAQq6h/TEP8yo22VrQgWtkH4Tw2hlR7mos0vg0Hjt1/IewgFgi2Tp9Ag8Fzl+gh3ifmbXoNRTiRmLJYWINX6pPWuGe2xI8mSJnMKjoHKQI8G/IGO+XWrwspqNJmsw9Ry8TUK7SfUMLqgWBz4neyRLBCIV9Poog6YijLl9WfGkvnORiqW0iA1Kg3N8pop90wO8UIFkPewUJ9cCuEB9dqYdAUS34JRjAzVFYklt1On8R07+2lCU5iJWL3EYsbR9ODlneFZYkjG4W+iiAN8gxXzwXV2pU40TfNUy0KE14N+V0lG9zI6APnbbqNrPn9AoYD9I13GpfTuh8BUjBo9/RiUWcPJhZywMTO84nNtoeYRn9pFaolOM/1/9DZkZ790y+RPk+XkGNX6pL0tErO3JqB60MjM+ELeWghB0sAOJvN2cM+KDrshlvCWgM/1HIxi0gIvKyIwVTFoGDfkZMI+y18qIuBIaxJRefCcV65dKH1oUKrj+TyXQdw422rxNx1lUTyOS3jxd2U4qr3lI2hC3tlOA0CMUKf8OrWZDTQ62ypQTKLmMwXJ1GxXY6Ke6gbaVEnuMjGzIbzip62h5p+o1MYWcKYR7laeWIKwyd28cUiXWpSJ/DNbbc1eH8A/g37vqNZ6u/kY2EPGy3+K+uo2E8Vb2SgwCNOoo55ve4a1gNNJ1pxLsiS696OKCLjOROocq9mNEjqhlfU5UksUSr0Quzti+s/p7bUWxd40GtIJPGojM1QS04Sf2+k0aJQTo0b+3dYG6/Vsx6xe7TK80euo3iIbkzoOO+yNlvrNk5o6oEKgDGOM4hUat71Cp/kSmuIluht+EtBzyFQ+h85dmnIKChRO1/4DwAevVFkjl8bJPydNJAiKuJxQsJ9vtEK/x5/r/Z7PQIUQoL1F5up/K1QdQ5UVp/RDBz2n76vUBafYYP0dcr2bUQvK4M00KLgwV2m0KzUfzcyDdMUHgRoaHV+6wRbu/aDsAo4uuiYa13+WQ903HS57i7pVCfrdN0YT+oWWowABX4zHjevtrrdj7DFt3dMHiIx6NAXqKN6L+WHS5knNyVx1Xp49W67JuijUumoZikxYVcj540J23MugAlCbX5tx4IJ1M5rftCiWIeiy6zJDrS2zSQA+YnekKk2VDe1jz2wF+N1g9XD5IRPSAN8Fdf64d9kNowK+qwnxrTqfp6LWATKDPk+bafnqRWPJi8kKohRvlNrhfYMJGxUSiZTy+kp6Rp6urx38eHIxN9WbKmdkWgXxsP5e+Cz0EnBln2RCEvWSXCdHo9w780UYcTVtvNrVtEFYvpo35DR9kZqapv9yPtxp4MXf5cbtqnHQb/x8VpvJB8qfxJxHWlYSFAg3nLiO9rkOFCGt6VQoN/IaBJwXbmj+4LoZJ72Zr3q4oWl168ymQ+jmXKt0j3ofCjFvZ5TWvHI2m+oznnZC+r+AyQ/iNtLEzySBML7Swm04kxJ4hGpdTWhKk55kPjzN75E+58FcWPT4gNRor9T87sP7HAfKiIyZRpuLrc8IEg6f51IoI0Gf5wE6Tq4R6XGdCV05IzBjn7VTjt8WDjXPi/mFn/78KnXKL+TsyAXeHG44aSPYIBxqujQrVFQQqBoaqWAy3aN+YgAAEABJREFUmnYsCazbbO1EQ+e2UNMlgNpCW7uBOFaaXXOVp5ZPbqZNI6iCeKlo2lwxE+6IRoNruvPFMb0gI51LtS6C+UHVunVCbCfNLNzvY4NeL9JzcG7A564J1nqmBf2eKwJC7OhdqawCLg2G9IFZTgggg+U18sShzNAIIKcJNIN4A3W6HPm7zEitrDXUdDdpNsdLYUeNlTQF/HtvYZfWcIntL5YTkwQoBQGmmmVdl0Pt6K72mScWbPIONzTeRxtb+/vjcIH1uUj5B/8DyuB7zqaN1wOjBoqbZAaTSFxXmugzWiBbgVIGmO7a53XEDeWZvfTd15JU3EVvH6XB4KkkzDz0mhvwu5fJUI259iubgCMfl1xg+2XrUtxKUrciD1TQ536JtLiHrcqoFziss0svyu7M2EMKOzLN3dkaav5IR9Bba9IITJroVEx6VpBgUQyiLfaDMkHtq9MU474JRZLWzM/YMVVqgJb+zXTLlEtUfRZZUJw52hKZFgvdL7me9koSdLuiidQ8YLKpywCU25GLmtw/OuL6g4kEHpKvssxgQFraASTUTgvamJRYNgE3qI8LtR8OJnVLjUdzf482lgFjTVNc3oFYts6Pyc3bH5jb1RZqXJY10RVKrynBg4E2zCf2TwG/1B4KGVAkWSFP2oFqfcSBk1PwhUP2p5HblaAMPk2+7KLjXI5WSNDthyiD/xpFD3CqAZJucRvVNbLknZ5CYwsNFHZ3xJIrSCu+jAYMx5UqrGJZzHPRuH4a5lh3In1i9bXu+6CC1NSINztixq+oIxow6SS7Vi6eupzefhuYijMj3FLr0OBk05Spb3A8mOJgsieOE6ptE2FWMYuXSkHrjB2PQ4kwheNBB2SUZj7SZQ/IHJ1Oen9LBYr3Dk2nM/1lYIpFKsC/jsaMrkCt+24YxZAr4IlCIpnQDSR/spAWiSZqlldFEwZmI8kAvErt/CmXw/Ow3VxwkpILOCl5o3Hj+lydzmA+sXIS9LuupPP6qoxmMqBQ4AVdXXiTFITAlB2ZLkcI81xqLAvoz8PB7DYl4N6VtrYSww0tiJFS5myLBp2t+0WUv25g2DkBC0AZvE6c8OboCHiwZ5bd4FUEeukGjukOBm+7ZdH+y6gfWUX9yBswSiGf2DkknOSawGItJqLbzP5RUoo+apjG9aTlddCnTzs07ZbuuMN5KbmAi3bp/00nNjVH8SPSJwZDAAnWzkgieSW1QqvJDA7dNKRp6LPAlI2jNjw/zkwadwgwP5X9QAy1dCoeFKXtzKTZdr/WFQmlqP+kqc0Ih92FmUdxt1NsGi2TJEw5y87ODtlFxhlzGd1j5bVdhNPIGDIl1wwYpchp/dGEfiNi6cMh7tHy4POmaX6efHdxmX0m4HNfScfMOSIsqYCTgYxJS7oix9gnAw6UvjC5wPVPVNuW34su7tHWUPNisEko3PIwnVh2Bt38TS/CHz8wOzHO6R7QedApfyaSMD4yVAK42gm1rbzETOpXlztVTqUh01TJM8WT0Hwnm/RUpa62UyZ3fR1sQqak+8E5cSw+AwWTykBAfYii1eMzEwcPFJ0RXcNlqUJ3xuhpkVjqFBDmE6Cq0QmYLidN+HxCaXZvNRLweS6JxPRJdC/Klm6Jfgy59OjHpC1eTH676+QSAat6JRVwkbjxE2FlApSgWBr0ejbsOTmca2uWF2SnPq+DwphLEj77YMnpPTft3ATXHDgtxzGyE2OUp64yaoTaWi4XiFcMvT2x9JB19VUoPdKcpiTgHBlTOQxXb0iIfiudcRUVO9HWryngO3S8QSPzywSrtClveiObyBl7ZPn5Lt0w5cF1Cg2Z9mshjGJIYz4zEjO22s3GUAByGdrl5K9rDvg9jdTX95mFXLLRNNmeJ5Jws0wVQcIpin7XFTAMeDaxC8LJTssyemA/FOnSzwamZMwMr/g+aQtXQJVCD5CN2HvK+IEZNgR93pvA1gAb7QYcrkqCte6LSJlZQAJALcZlMQgxP5LQN8pM4r0/LpmAIx+WXNdm6VjUNPypDIAMw4TFpMXlxMTr6CZ5gCmaGeFnD9VAKIfTGqEoR2RQhbRd9ZBHXngPmLKDAp9VrgsiAEyWgN/7WLDWexDK9GUIO6GMyHXNZLL8fe/PSiLgpO9KrmewKkPAzXU1HvtRKsrIa0YcnuzMFURFjKfrsROglsmBhqmqj45BD+50KDniQNWaa6c0vgNM+RFihXJVgBpg+lDvd99KZssxLuH+AP35s26N2Fb8VUU+HtX1Hh9USXxw0neVyx7vEOLibODjYcatuzdDk/8A8GiWMv7STsRllQglVq3ILN6gpz8PNpHpcuj/t+jNZpVF3KTtNNv155YSOn5JY1zuuW8ZpeeS7lUSSphHkcmNBto7qN4fU7PAWjmjEJg+dE++uUy+5JKySJdxOt2shYji+O7oMMUizHQ2y0Z2LkXRAo7snmfSk/ahHMUv1vk8D8MwZGcmBQ9Et8JX6gdGiZHrYDChX0VvzwOmIDx65gxbMyYRt5kCzrebeTsUbllDv9eQCTg5nf+QLS/UyOn9UAK8ydQs1dtGHYNSFBemeBDNk+zUTySynTULuEHonhDyh+6XVJQCnQmjGaUPE0UjdcSToYD1dNQf9OQeLcpEKQMV0+uaXOVOGJpF3arc2/E27M5YRvCSpqevR5LJKcAUhKaQr6oHxEjclznCrnCT2PFXlYtgJFmyNT/00P9Ata7MnwdMRaB+zla8SZ8PIsBALIYHyrx0kbj+/J4A1UZOmSAzcQf8nj8H/d5vkjlzetDvcQNqpyDCWrCHh36vrGAsSsB1xo2LpGPPshDhgeGeUFRHE5btfitXsQYZuBmYwkB1AUea2zmbJn/UdoeQTRejsiC6zNCI8bLp7csnQpHMDK/8FH1bs/IOQrwFTNnp6sLDqPM90cYuaaqfgFEICZagjMvZEUsuJ4EWyQjjPRTZpKtzpQmStLNz7HxfsNb1t/pazwdl/j1QD+QsF+pnl5sULOBkgGLSL3Plc0s5hfsiGAE81vk+vGHkaovilM6ulJ2GzXRDLTFvhPC9xP1iORRAXQKHRSYIaYp1mNqfoQhIWHsF4O/s7EMdhlLSSKZwqMN2GBldBn9Qz3WGo8802REzbojE9B3RhNEh43KSgG/OxvntBw0GGwqZpS7z71GfcrdqffoNjpbbgn1wIqFfTU+Y5XRYkraL/T4xImLcySHBLbvehBsPsp4MZ2bMpfSDNAh25tuCGrcMYaWkxdUlNTmzylYEixltq2YhZi5XXWwsShSdPOf3Axwdal1xYbih+VdQALUxvIfamLqTHSHdOhMskm7is/QAuqEyTKELP0CpJvlY6S4NGtaMOsYi4qqUnkhCPysa15dQY7aVS5DawjYYeRQXO1Kg9FGqtAVnNG7cSVvb642pT3ma2v1XlepqmNVaChJwWd9URnzDshBhV9Dn/hmMIP7etRvWdEVgVo1FUAgBMzsTKalW3wEjFYQjZ7QtVzd9FYCpaZvWT2/a3Osj5QXQaJry/ipnc5CTOhwd+nJq8epCi0yZ09a1HNbvHEsKCaglDeEVp6Uc5hnrp5+stOYnG3gaMo/TzoeDDVDgo2TNHDA72dW08QSoEKkVk5fQVStq0bjU1bzxpzBEdCb0vHFm0RQBGsUeDcKcTs/MB+l1YEHxUgWsh5GGnNRRBHSXZAzOoxUrnxVNpJYGfK4XwQaklZ2k/GugyIavK0yDy2RzVjmsilbr0XsXvRE+JtTaMtg32B9hCphA39kItkG3SlChG3dugnsnHA2aRYNGNH9GWtzvqAMryUy5yiPOcqA4C8qIIw2ys+0ZBVJH8Rrdyfkq+5JuvKihbeXfWmc2/jVfXdKSPis69DvoJ7Wdw8+VxntmtK04v31mcxuUDdHszGhbSdB9qzXUfHvOatjibGiD62lo8G2V9tkfTRNVv8YwEks+QwLmI9al6AB1NBMh/wSmHiONKOQn2XcwJxSe33CoEHCkzMUW8Ll/WdDyBgfeTXLhUsXaZFAxn4vEk58K+r1PqOwgk8rSPgtBkUCNKzvIsC3gpE/KNM1PWpVtSXXBRe+Gv00youS51ai9fYr++xTYRq2lbqZzfyy2DU6rs1hjK8Q4si3LRssp6nPRPwcZ0ijWTieB+ERDuOWRtGYu6p/de8rrLwVqUl3HYgZvpIfvKCgUIU5wIIQbWlv2aT6aOIsE60NQQsgnJwdwt4XCK26lPvNdOm4rXeA/QWq1KNfniOnQBmOhQMhRv7N1RnPVBwVHEPsJKF+i2rJA7b7O4yl5AO5CQE28YyNPu3xaZR62q0jQ5V7wJ/A7QZ93gBk+6PVuoAHJ+9TWVYMUkPVF/KUjrq9xaNp3a73OZ6yyAmSTUSf0a0m4fQ3U54wk6buyk9ZsCTjSYgTZT5fm6rh+tXNzWZamV4pl5Iv7mH8MeDXLweHF8Tje6vePDN/i0KORycK0q2Wc5jS100LhliQN8XaSL1cKooOF3pXV+EWp0uv0EcZYNn9Vdh0gWR7o7QQ5Yan7w6IxheB4qcMUaqIlTxNTKE5000iuoETzOQWJMCHnBBHyGPyIBl93gg3ocZhFCtMKEqxAwi5BftitIJe/oCB/Hh4ACWOs/bxauHLvO1uO9854aqH0SVmVSR/Wi13DJtxkQXSYabgvkjPykZcay7XAKBFuOHEd2cxXQwEIGSFciAkkICZ2a0NMNzQgv7N9ZtOTwAw76LdZE/B7HoFhQvdgvGJRpAJ+912kBe2AAtmTaFZModc8mXaoO0KR7SGhpjl6BtbKAo60txoE07KDN6knu3GwAMYjiP8hAbcjnXPU8+VOXR+1yQztYgood6qMLNT81tPIcSQbD9RAfCc8c/s3gBmG4LtBn3sODDuwojM6HSDkbMqhfBb/UVfj6okbqizgSIX8fq6Yf3+Nb8/6sKoBg3rLW3e9mbM8k8rmjGMUaA81PUedcnmnfiNGwqFGGnQIu9EOSnR4vLns1whZv5uZcrqaQZyRAWZYIeOnCp9HLiVKwTBDVDiaVG2tZy35Tr8JQ0Na87n7zA9R8sF1Io7NkICz0hWTZgaWrF8DXW/njxrk2C8A7kOVA6Vbkt6+G1Jb82vBjv3q6FgH9d13VxRSW/KnJnqsbiucMe9gONIzcKY7NeLGaDy5IOD3PgpMXtx64GTdG/0XPWhl0XxNoX1JBhwW4RUt9OuoTVMuIUITbRkc+z0HbtskzapQBqgD7TRBnLB++vzXgBlW0Hi41a25P+4ToqypYApFhr7qiCVX2YzEUhT1fvftkYThppsjJ6NUKstxWmhac/8A+UoCjoTbdXvsowP5XWQrvLvynxC5PX8gB99JH4Yx3/8SFEPiuVeh4zf/m7deTdMxMPaHX+nzWfLldbDrhvzBIrzHTofF04+A28ZbT9hDFDfQyP3x/tljmYG8PHt2avzW1R/ef1e0XfrUoLQsbQs1PibfZED8xIFwNj1OBc9OLJT2UMg44t/L511KTgoAAAfeSURBVHgMeKXUmQ1klutETbqxkFBmTFkxqD1fEKx1L4NhTtDvOS0SNzYLAfVQIchce0u0K/UqmuZTsCfrdjlJktY4L1jjerl/QV4TpfQ5kXD7ilWZDFT8+0hx6ahSW7dDx31PDHjRjYFisJxxpzyWENCmx7LZv3MUT6Uf73xglNg6fnYiPHPHZPpFry2hr2xpa6jpgr1/kDk0lhHO2bBnFlbFee3Ik97prM0K8FJOALklHGqaxcJt+EDtlzo8vDngc48N+Ie/cJPIKfNBv3uMjA8MFSRQ43qW7lM9DdJ+C+Xzyz1CxziAtMaXrQrzCrhun5NlPemr0ovsr9Jkboze/+SAF2SKi4xFGpbFh6DInopLd26m08ixk4lX0jFKkb+oIATCyMpVR76jtlDTJZqHhADC04UKOhlB3wSc11u47aU9NP+t1lDzBHqiz6AG8DJV3l32yScCt+x9u3lSU5LO61Q64EI6z9ehAKQ/h65vccqRGUPf9S0YzmjwtmpVocEWsA0OZRtP0aMfpfbzFv0mr9DY+Bry74yr93sPCfq9FwqFXIUloGQzIOUas2Ct54tCaHPpT7J64Aa6LtsBocklYGuwRcfV6/2erznQPZ6Odxfd01JMtSdfJ/7NgWIWaaefHiyw9aAmykg8+Qk6xUarMhmg+K+xPRN0emtLWn0tHPCjfeHCInc/DkZ7dwi6Ulhjex1LBPww5rKv7TvWvU+AEd444Jx67bzvrdsJY6/e5wvtfGg5JP/Z3qfe2+kk/KnzPfh84GCrr9qf1H658PtiGAJaG5oKX/A8hKyd2iQ7xY8es3q1K+mNLiAzz0IS1nNQQJ2wMGVQB2NQeQcK8ZgJjtvbQyf8I98xuhduF7x4u33mSXIWVsGtlQT5PbS5Z9q6Z49wZlKX0lfNpWuQcfrq+i+Il/41gbiVthvJh3B3eMaJD4+UJKauxo1yOnbZIqrU13rLGl5uqJBCEoaI7vBYC6DC1NYKOflBhuQ7Jx43ZqXBJCEhjqUHYCrsMZ3mUrbksyAFGg00xBoNxV/q/K77VN1DOQWczLYajRs35XrMF+/c1KMQ9daWhMsFNR+c2vN3JwmhPqfaD63OD56jJkMmmoD05l5rqEXOE9tXhYRU72PFeh3LUoPrdQIyjGHvfRNP/8Oy3p27t8CptWPBrw28VSRDF3V14S01NSL3tEvGEumbo80fu189yIzWzrRhaqYP22fO3QUjmO5JIX3M+1KwR4KJenmNqvEqGaaa6E6jNiCVWjbhqa4fpKU1n6a5dtTUwPvFzkzNKeCiidR50tdkVfZ8YjesSZZGQ/cceSgceP0iSLy4FnZc0Sue8TAZw3aaafhtx9twwf6HWRW7jIwhcx19AZiSsGHqCSPL9GqTbsFe1dfIMIXQbfYtqenXUi3M+pYQr7Iqkz6pm3cOmvWi6ngo8i68m0paFwo4I5IwPgIMwzDMsMJSwEW6jEulj8mq7BHySUnf1GgiQ+rkr3fntkLSgIAXfzMMwwwzBgi4eBwPJhe3ZTbuOJnrlu0uYDJUFdAS3wnhZKdlGbkLP9SR0NlMyTAMM4wYIODSaCyGHCkq7iVflPRJjVYWDxZvE/Fa0uQKzpDOMAzDlJY+Ak5O3yR15EyritIH9UBkdGeKec2Iw/KYdZgwAeKwzrhekeDCDMMwTH76CLg0mNfkqnjr7reyvqjRzq2D+OJMEJeRFucDhmEYZsjpMalFEcdgwviYVaV1egxWxHMHOO69qDqzfTe8f/GSnr+NNwZf27ZryQOQevv97Dq43my7ZGk2XIfvpGOh7pTjeh+s5625I9L3WJvfszwnqxNA3eizb2rLNst6/XkvrcP9kXfg7ODAuLp0yECsy5CJLfMHy2QYhmHKyj6fUSKVc3X74jy53vovqtbXbsxRceBHxutbsq/+6K0bslv3zMn9D6Z0rHwLvQfbN98ivPvIF/nJ2nFQ7xjoqjRN+DSwgGMYhhlyekyUJBAarSpsNBJZDY7ZR9zMwFM5fHEosGJpKRiGYZjc7NPgZIpwC17oyh8b0zN9EgTOPiVvPdekgWa92lPnQnpO7vidnoa+Gpxn2kTFY40f+NnkCWr7TsifcUXelzOCA2NUChCH0mDBTSZSAxiGYZgho8fZFInrOm3c/St8Y2srtOmdwPRFqr5PTZwDXs0xoAxBfLje714NDMMwzJCRNVGSxiEFneUari7MADMQGco616xShyb8wDAMwwwpWQEnZHoORMvI7QvqDgRmIE3+AywzDGTRzB3AMAzDDCn7TJQxfR39Nc2q0tZ0El7uisAGIw5vppKjdj3ceIcHprj9EPLWwXRPbc56DnQf1J3/iGEYhhkieqkg4ikyVloKuPFOL4yv8wKjAEIbCzeGYZihp2eZgFO4riO9rAuYohAa/BgYhmGYIadHwPn9YqsAPB2GTarRkQc5Mm8P+Dx/AoZhGGbI6ROLMuj3/kWAOBcY29Dg4LZ6v/cbwDAMwwwLBqTLCfjdd7iE+1BS4x4GRoUXQYjjAn7vecAwDMMMG8RghYhYE03ojaTVzSeBFyIb3DTaYyqMUsgE+Q79t16A1goOXA1e91+DQuwChmEYZtghgGEYhmGqEA0YhmEYpgphAccwDMNUJSzgGIZhmKqEBRzDMAxTlbCAYxiGYaoSFnAMwzBMVcICjmEYhqlKWMAxDMMwVcn/AwAA//+3vG/DAAAABklEQVQDAC5OtRF/iWmmAAAAAElFTkSuQmCC" width="117" height="32" alt="Lab4Bits"><span class="nm">Flux</span></h1><span>gêmeo digital da vazão · ESP32 · MQTT · FIWARE</span></div>
+  <div class="ctrls">
+    <button class="btn" id="play" type="button">Pausar</button>
+    <select class="btn" id="speed" aria-label="Velocidade">
+      <option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+    </select>
+    <span class="clock" id="clock">dia 1 · 19:00</span>
+    <button class="btn" id="night" type="button">Avançar até 02:00</button>
+    <button class="btn primary" id="tourBtn" type="button">Tour guiado</button>
+  </div>
+</header>
+<div class="tourbar" id="tourbar" hidden>
+  <div><div class="n" id="tourN">passo 1 de 17</div><h2 id="tourH"></h2><p id="tourP"></p></div>
+  <div class="ctrls"><button class="btn" id="tourExit" type="button">Sair</button><button class="btn primary" id="tourNext" type="button">Próximo</button></div>
+</div>
+<main>
+  <section class="diagwrap" aria-label="Arquitetura do gêmeo digital"><svg id="diag" viewBox="0 0 1200 720" role="img" aria-label="Instalação física e ESP32 no edge, FIWARE na cloud e gêmeo digital, dashboard e agente na aplicação"></svg></section>
+  <div class="legend">
+    <span>Mostrar:</span>
+    <label><input type="checkbox" data-show="tel" checked><span class="dot tel"></span>telemetria</label>
+    <label><input type="checkbox" data-show="ntf" checked><span class="dot ntf"></span>notificação e gravação</label>
+    <label><input type="checkbox" data-show="qry" checked><span class="dot qry"></span>consultas (GET e respostas)</label>
+    <label><input type="checkbox" data-show="cmd" checked><span class="dot cmd"></span>comandos</label>
+    <span class="note">Dados simulados. Clique num componente para ver o papel dele.</span>
+  </div>
+
+  <section class="g4">
+    <div class="card">
+      <h3>Instalação física</h3>
+      <label class="chk"><input type="checkbox" id="routine" checked><div><b>Rotina da casa</b><span>Pia, chuveiro, descarga e máquina conforme a hora do dia</span></div></label>
+      <div class="row"><label for="tap" style="flex:1">Torneira extra</label><output id="tapOut" class="chip">0,0 L/min</output></div>
+      <input type="range" id="tap" min="0" max="100" value="0" step="5">
+      <div class="row">
+        <button class="btn" id="leak" type="button" aria-pressed="false">Chuveiro pingando (2 L/min)</button>
+        <button class="btn" id="drip" type="button" aria-pressed="false">Torneira gotejando (0,4 L/min)</button>
+        <button class="btn" id="wcLeak" type="button" aria-pressed="false">Privada vazando (ciclos)</button>
+        <button class="btn" id="burst" type="button" aria-pressed="false">Rompimento (28 L/min)</button>
+      </div>
+      <p class="small" id="evNow">Agora: sem consumo</p>
+    </div>
+    <div class="card">
+      <h3>Falhas</h3>
+      <label class="chk"><input type="checkbox" data-fault="net"><div><b>Cortar a internet do ESP32</b><span>O edge continua medindo e guarda as leituras</span></div></label>
+      <label class="chk"><input type="checkbox" data-fault="broker"><div><b>Broker MQTT fora do ar</b></div></label>
+      <label class="chk"><input type="checkbox" data-fault="iota"><div><b>IoT Agent parado</b></div></label>
+      <label class="chk"><input type="checkbox" data-fault="sub"><div><b>Sem subscription para o STH</b></div></label>
+      <label class="chk"><input type="checkbox" data-fault="apikey"><div><b>apikey errada no firmware</b></div></label>
+    </div>
+    <div class="card">
+      <h3>Nível de integração</h3>
+      <div class="seg" role="group" aria-label="Nível de integração">
+        <button type="button" data-mat="model" aria-pressed="false">Modelo</button>
+        <button type="button" data-mat="shadow" aria-pressed="false">Sombra</button>
+        <button type="button" data-mat="twin" aria-pressed="true">Gêmeo</button>
+      </div>
+      <p class="small" id="matTxt"></p>
+      <button class="btn" id="manualSync" type="button" hidden>Atualizar o modelo à mão</button>
+      <ul class="orders" id="orders"></ul>
+    </div>
+    <div class="card">
+      <h3 id="infoT">Orion Context Broker</h3>
+      <div class="row"><span class="chip" id="infoL">cloud</span></div>
+      <p id="infoD" style="font-size:14.5px"></p>
+    </div>
+  </section>
+
+  <section class="g3">
+    <div class="card">
+      <h3>Dashboard do gêmeo</h3>
+      <div class="big"><b id="dFlow">0,0</b><span>L/min</span></div>
+      <div class="meter"><i id="dMeter"></i></div>
+      <p class="small" id="dSrc">Orion · aguardando a primeira leitura</p>
+      <div class="row"><span class="chip" id="dVol">volume —</span><span class="chip" id="dValve">válvula —</span><span class="chip" id="dAlarm">alarme —</span></div>
+      <div class="keys"><span><i></i>histórico lido do STH-Comet</span><span><i class="r"></i>vazão real (só o simulador conhece)</span></div>
+      <div class="fig"><svg id="chart" role="img" aria-label="Vazão nas últimas duas horas"></svg></div>
+      <div class="cmds">
+        <button class="btn" type="button" data-cmd="alert">Ligar alarme</button>
+        <button class="btn" type="button" data-cmd="silence">Desligar alarme</button>
+        <button class="btn" type="button" data-cmd="close">Fechar válvula</button>
+        <button class="btn" type="button" data-cmd="open">Abrir válvula</button>
+      </div>
+      <div class="scroll"><table><thead><tr><th>Comando</th><th>_status</th><th>_info</th><th>Hora</th></tr></thead><tbody id="cmdT"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Agente de IA</h3>
+      <div class="seg" role="group" aria-label="Modo do agente">
+        <button type="button" data-amode="auto" aria-pressed="true">Autônomo</button>
+        <button type="button" data-amode="hitl" aria-pressed="false">Humano no circuito</button>
+      </div>
+      <p class="small" id="aView">Ainda não leu o Orion.</p>
+      <div class="pend" id="pend" hidden>
+        <div id="pendTxt"></div>
+        <div class="row"><button class="btn primary" id="approve" type="button">Aprovar</button><button class="btn" id="reject" type="button">Recusar</button></div>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="sugg" id="sugg">
+        <button type="button" data-q="Qual a vazão agora?">Qual a vazão agora?</button>
+        <button type="button" data-q="A válvula está aberta?">A válvula está aberta?</button>
+        <button type="button" data-q="Tem vazamento?">Tem vazamento?</button>
+        <button type="button" data-q="Quanto consumiu na última hora?">Consumo na última hora</button>
+        <button type="button" data-q="O consumo está normal?">O consumo está normal?</button>
+        <button type="button" data-q="Onde está o vazamento?">Onde está o vazamento?</button>
+        <button type="button" data-q="Quais são os gatilhos?">Quais são os gatilhos?</button>
+        <button type="button" data-q="Feche a válvula">Feche a válvula</button>
+      </div>
+      <form class="ask" id="ask"><input id="q" type="text" placeholder="Pergunte ou peça algo ao agente…" autocomplete="off" aria-label="Pergunta ao agente"><button class="btn primary" type="submit" id="askBtn">Enviar</button></form>
+      <p class="small" style="margin-top:8px">Agente simulado, com regras fixas, para a aula ser reproduzível. Cada resposta sai de uma consulta ao Orion ou ao STH-Comet: veja em Mensagens.</p>
+      <h4>Decisões do agente</h4>
+      <ul class="alog" id="alog"></ul>
+    </div>
+    <div class="card">
+      <h3>Gatilhos dos alertas</h3>
+      <p class="small">O agente confere estas regras a cada leitura. Mude os valores e veja quando ele passa a agir.</p>
+      <div class="rule" data-rule="night"><label class="chk"><input type="checkbox" data-rv="night.on"><div><b>1 · Vazamento noturno → liga o alarme</b></div></label>
+        <div class="rf">vazão ≥ <input type="number" data-rv="night.min" min="0.5" max="30" step="0.5" aria-label="Vazão mínima do vazamento noturno"> L/min por <input type="number" data-rv="night.dur" min="1" max="30" step="1" aria-label="Minutos seguidos do vazamento noturno"> min, das <input type="number" data-rv="night.from" min="0" max="23" step="1" aria-label="Hora de início da janela noturna"> h às <input type="number" data-rv="night.to" min="0" max="23" step="1" aria-label="Hora de fim da janela noturna"> h</div></div>
+      <div class="rule" data-rule="high"><label class="chk"><input type="checkbox" data-rv="high.on"><div><b>2 · Consumo alto → liga o alarme</b></div></label>
+        <div class="rf">vazão ≥ <input type="number" data-rv="high.min" min="1" max="40" step="0.5" aria-label="Vazão do consumo alto"> L/min por <input type="number" data-rv="high.dur" min="1" max="30" step="1" aria-label="Minutos seguidos do consumo alto"> min, a qualquer hora</div></div>
+      <div class="rule" data-rule="close"><label class="chk"><input type="checkbox" data-rv="close.on"><div><b>3 · Alarme sem efeito → fecha a válvula</b></div></label>
+        <div class="rf">alarme de um gatilho ligado há <input type="number" data-rv="close.after" min="1" max="60" step="1" aria-label="Minutos de alarme antes de fechar a válvula"> min e a causa continua</div></div>
+      <div class="rule" data-rule="silence"><label class="chk"><input type="checkbox" data-rv="silence.on"><div><b>4 · Tudo parado → desliga o alarme</b></div></label>
+        <div class="rf">vazão zero por <input type="number" data-rv="silence.after" min="1" max="30" step="1" aria-label="Minutos de vazão zero antes de desligar o alarme"> min, sem gatilho ativo ou com o registro fechado</div></div>
+      <div class="rule" data-rule="hist"><label class="chk"><input type="checkbox" data-rv="hist.on"><div><b>5 · Consumo acima do histórico → liga o alarme</b></div></label>
+        <div class="rf">consumo da hora ≥ maior dos 7 dias anteriores nessa hora + <input type="number" data-rv="hist.pct" min="0" max="300" step="10" aria-label="Margem percentual sobre o maior consumo da hora"> % + <input type="number" data-rv="hist.add" min="0" max="500" step="5" aria-label="Margem em litros"> L, em <input type="number" data-rv="hist.n" min="1" max="6" step="1" aria-label="Horas cheias seguidas"> horas cheias seguidas</div>
+        <p class="small" id="histLive" style="margin:0 0 0 28px">padrão de cada hora vem do STH-Comet (agregado por hora)</p></div>
+      <div class="rule edge"><b>No ESP32 (edge)</b>
+        <div class="rf">alarme local se vazão ≥ <input type="number" data-rv="edge" min="5" max="40" step="1" aria-label="Limite do alarme local no firmware"> L/min</div>
+        <p class="small" style="margin:0">Roda no firmware: vale mesmo sem internet e não passa pelo FIWARE.</p></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="rulesReset" type="button">Restaurar padrões</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Mensagens</h3>
+    <div class="mgrid">
+      <div>
+        <div class="row"><label class="chk" style="margin:0"><input type="checkbox" id="follow" checked><div><b>Acompanhar a última</b></div></label><button class="btn" id="copy" type="button" style="margin-left:auto">Copiar</button></div>
+        <ul class="mlist" id="mlist"></ul>
+      </div>
+      <div>
+        <p class="small" id="mHead" style="margin:0"></p>
+        <pre id="mBody">Nenhuma mensagem ainda.</pre>
+        <div class="errbox" id="mErr"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const ENT = 'urn:ngsi-ld:WaterMeter:001', TYPE = 'WaterMeter', DEV = 'flow001', KEY = 'TEF', BADKEY = 'tef';
+const HDR = 'fiware-service: smart\nfiware-servicepath: /';
+const CMDN = { alert: 'ligar o alarme', silence: 'desligar o alarme', close: 'fechar a válvula', open: 'abrir a válvula' };
+const EV = [
+  { n: 'pia', f: 'tap', q: [3.5, 6], d: [1, 3] }, { n: 'pia', f: 'tap', q: [3.5, 6], d: [1, 3] }, { n: 'chuveiro', f: 'sh', q: [8, 10], d: [5, 9] },
+  { n: 'descarga', f: 'wc', q: [10, 13], d: [1, 2] }, { n: 'máquina de lavar', f: 'out', q: [9, 11], d: [3, 5] }, { n: 'mangueira do jardim', f: 'out', q: [15, 17], d: [6, 9] }];
+const PH = [0, 0, 0, 0, 0, .02, .12, .2, .15, .08, .06, .08, .12, .1, .05, .05, .06, .08, .14, .16, .12, .1, .05, .02];
+const MAT = {
+  model: 'Modelo digital: nenhum fluxo automático. Alguém copia os dados da instalação para o modelo e aplica as decisões à mão.',
+  shadow: 'Sombra digital: do físico para o digital é automático (telemetria); do digital para o físico é manual. O sistema enxerga, mas não atua.',
+  twin: 'Gêmeo digital: automático nos dois sentidos. A telemetria sobe pelo FIWARE e os comandos descem pelo mesmo caminho.' };
+const INFO = {
+  tank: ['Caixa d\'água', 'mundo físico', 'Faz parte da instalação real. O gêmeo não sabe o nível dela porque não há sensor aqui: o gêmeo só representa o que é medido.'],
+  sensor: ['Sensor de vazão YF-S201', 'edge · sensor', 'Turbina com sensor Hall: gera pulsos proporcionais à vazão (f = 7,5 × Q, com Q em L/min; cerca de 450 pulsos por litro). Faixa útil de 1 a 30 L/min: abaixo de 1 L/min a turbina mal gira e um gotejamento passa despercebido.'],
+  fix: ['Pontos de consumo', 'mundo físico', 'Chuveiro, pia, privada, lavanderia e jardim. Toda a água passa pelo mesmo sensor, logo depois da caixa: o sistema mede só o total da casa. Cada vazamento deixa um padrão diferente no total (contínuo, em ciclos ou invisível abaixo de 1 L/min), mas o medidor não sabe de qual ponto ele vem.'],
+  valve: ['Registro geral (válvula solenoide)', 'edge · atuador', 'Fica antes de todos os pontos de consumo: fechada, seca a casa inteira. Válvula normalmente aberta, acionada por um relé no GPIO 26: sem energia a água passa; energizada, fecha. É o que o comando close movimenta.'],
+  esp: ['ESP32 (edge)', 'edge · dispositivo', 'Conta os pulsos por interrupção, calcula vazão e volume, publica a cada 60 s em UltraLight 2.0 via MQTT e assina o tópico de comandos. Mantém uma regra local de segurança (acima de 25 L/min por padrão, ajustável em Gatilhos dos alertas, liga o alarme sem esperar a nuvem) e um buffer quando a rede cai. Não conhece o Orion: só fala com o broker.'],
+  router: ['Wi-Fi e internet', 'fronteira edge/cloud', 'Separa o que roda junto da instalação do que roda no servidor. É aqui que aparecem latência e quedas de conexão.'],
+  mqtt: ['Mosquitto (broker MQTT)', 'cloud · transporte', 'Publish/subscribe na porta 1883: desacopla quem publica de quem consome. Não interpreta o conteúdo nem guarda histórico; com QoS 0, se ninguém assina o tópico, a mensagem some.'],
+  iota: ['IoT Agent UltraLight', 'cloud · tradutor', 'Traduz entre o mundo dos dispositivos (MQTT + UltraLight) e o mundo NGSI. Pelo provisionamento (service group com apikey TEF e o device flow001) sabe que f vira flow e que flow001 é a entidade urn:ngsi-ld:WaterMeter:001. Registra os comandos no Orion e os publica em /TEF/flow001/cmd.'],
+  mongo: ['mongo-db', 'cloud · banco', 'Guarda o estado atual das entidades do Orion e o cadastro de grupos e dispositivos do IoT Agent. Não guarda histórico.'],
+  orion: ['Orion Context Broker', 'cloud · contexto', 'O coração do FIWARE: guarda o contexto atual de cada entidade (só o último valor), oferece a API NGSI v2 e avisa os assinantes quando algo muda (subscriptions). É aqui que mora o estado do gêmeo digital.'],
+  sth: ['STH-Comet', 'cloud · histórico', 'Recebe as notificações do Orion (subscription com httpCustom no formato NGSIv1) e grava a série histórica. Consultas por lastN (até 100), hLimit e hOffset, e agregados por minuto, hora ou dia.'],
+  mongosth: ['mongo-db-sth', 'cloud · banco', 'Banco sth_smart, coleção sth_/_urn:ngsi-ld:WaterMeter:001_WaterMeter, com os valores brutos e, ao lado, a coleção .aggr com os agregados.'],
+  twin: ['Gêmeo digital (visualização)', 'aplicação', 'O mesmo desenho da instalação, preenchido só com o que a aplicação leu do Orion. Compare com o lado físico: atraso, o que o gêmeo não sabe (nível da caixa, onde está o vazamento) e o selo de sincronia.'],
+  dash: ['App do gêmeo (dashboard)', 'aplicação', 'Consulta o Orion (tempo real) e o STH-Comet (histórico) por HTTP, ou seja, por pull. Envia comandos atualizando o atributo de comando da entidade no Orion.'],
+  agent: ['Agente de IA', 'aplicação', 'Observa (lê o Orion e o STH-Comet), analisa e age (envia comandos pelas mesmas APIs). Pode agir sozinho ou pedir aprovação a uma pessoa, e responde perguntas no chat consultando as mesmas APIs. Aqui as decisões seguem os gatilhos ajustáveis do cartão Gatilhos dos alertas e o chat entende frases por regras fixas, para que a aula seja reproduzível.'] };
+
+let seed = 20261208;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const r1 = v => Math.round(v * 10) / 10;
+const nf = v => v == null ? '—' : r1(v).toFixed(1).replace('.', ',');
+const hhmm = t => { const m = ((t % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const iso = t => `2026-12-${String(7 + Math.floor(t / 1440)).padStart(2, '0')}T${hhmm(t)}:00Z`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const S = {
+  t: 1440, running: true, speed: 1, cyc: 0, maturity: 'twin',
+  faults: { net: false, broker: false, iota: false, sub: false, apikey: false },
+  routine: true, tap: 0, leak: false, drip: false, wcLeak: false, wcT: 0, burst: false, ev: null, fx: { sh: 0, tap: 0, wc: 0, out: 0 },
+  phys: { q: 0, vol: 1532, valve: 'open', alarm: 'off', level: 70, buf: [] },
+  orion: { flow: 0, volume: 1532, valve: 'open', alarm: 'off', mod: 0, cmd: {} },
+  sth: [], real: [], app: [], dash: { mod: null },
+  agent: { mode: 'auto', hist: [], pending: null, notes: {}, alertAt: null, alertKey: null, nextKey: null, cool: {}, log: [], seen: null },
+  rules: null, asking: 0,
+  manual: [], msgs: [], sel: null, follow: true, show: { tel: true, ntf: true, qry: true, cmd: true }, tour: null };
+let mid = 0;
+const RULES0 = { night: { on: true, min: 1, dur: 10, from: 0, to: 5 }, high: { on: true, min: 15, dur: 15 }, close: { on: true, after: 10 }, silence: { on: true, after: 5 }, hist: { on: true, pct: 50, add: 20, n: 2 }, edge: 25 };
+S.rules = JSON.parse(JSON.stringify(RULES0));
+const lookback = () => { const R = S.rules; return Math.max(15, R.night.dur, R.high.dur, R.silence.after, R.close.after, R.hist.on ? 60 : 0) + 1; };
+/* padrão histórico: soma de cada hora (o agregado aggrPeriod=hour do STH-Comet) e, para cada hora do dia,
+   o maior e o médio consumo nos 7 dias anteriores */
+function hourly(from, to) { const m = new Map(); for (const p of S.sth) if (p.t >= from && p.t < to) { const k = Math.floor(p.t / 60); m.set(k, (m.get(k) || 0) + p.v); } return m; }
+function baselineOf() {
+  const d0 = Math.floor(S.t / 1440) * 1440, hs = hourly(d0 - 7 * 1440, d0), mx = Array(24).fill(0), sm = Array(24).fill(0), days = new Set();
+  for (const [k, v] of hs) { const h = k % 24; mx[h] = Math.max(mx[h], v); sm[h] += v; days.add(Math.floor(k / 24)); }
+  return { max: mx, mean: sm.map(v => v / Math.max(1, days.size)), days: days.size };
+}
+const hLim = (base, h) => base.max[h] * (1 + S.rules.hist.pct / 100) + S.rules.hist.add;
+function histCheck(base) {
+  const n = S.rules.hist.n, k0 = Math.floor(S.t / 60), sums = hourly((k0 - n) * 60, k0 * 60), rows = [];
+  for (let k = k0 - n; k < k0; k++) { const h = ((k % 24) + 24) % 24, act = sums.get(k) || 0, lim = hLim(base, h); rows.push({ h, act, lim, max: base.max[h], mean: base.mean[h], over: act > lim }); }
+  return { rows, cond: rows.every(r => r.over), over: rows.filter(r => r.over).length, t: S.t };
+}
+const rowTxt = r => `${hh(r.h)}–${hh((r.h + 1) % 24)}: ${nf(r.act)} L (limite ${nf(r.lim)} L)`;
+function pattern(pts) {
+  const last = pts.filter(p => p.t > S.t - 60);
+  if (last.length < 30) return { kind: 'none', text: '' };
+  let run = 0; for (let i = last.length - 1; i >= 0 && last[i].v > 0; i--) run++;
+  if (run >= 20) {
+    const r = last.slice(-run).map(p => p.v), q = r.reduce((s, v) => s + v, 0) / r.length;
+    if (Math.max(...r) - Math.min(...r) <= 1.5) return { kind: 'cont', text: `vazão contínua de ~${nf(q)} L/min há ${run} min, sem variar: compatível com torneira mal fechada, registro de chuveiro gasto ou cano furado` };
+  }
+  const seg = []; let cur = null;
+  for (const p of last) { if (p.v > 0) { if (!cur) cur = { t0: p.t, n: 0, vol: 0 }; cur.n++; cur.vol += p.v; } else if (cur) { seg.push(cur); cur = null; } }
+  if (cur) seg.push(cur);
+  if (seg.length >= 3 && seg.every(s => s.n <= 2)) {
+    const gaps = seg.slice(1).map((s, i) => s.t0 - seg[i].t0), g = gaps.reduce((s, v) => s + v, 0) / gaps.length, vol = seg.reduce((s, x) => s + x.vol, 0) / seg.length;
+    if (Math.max(...gaps) - Math.min(...gaps) <= 3) return { kind: 'pulse', text: `${seg.length} picos curtos de ~${nf(vol)} L a cada ~${Math.round(g)} min, sem outro uso: padrão típico de caixa acoplada da privada que vaza e é reabastecida pela boia` };
+  }
+  return { kind: 'none', text: '' };
+}
+
+/* ---------- desenho ---------- */
+const P = {
+  esp_mq: [[200, 550], [388, 550], [388, 490], [400, 490]], mq_esp: [[400, 506], [394, 506], [394, 572], [200, 572]],
+  mq_iota: [[470, 450], [470, 320]], iota_mq: [[520, 320], [520, 450]],
+  iota_or: [[565, 272], [588, 272], [588, 190], [610, 190]], or_iota: [[610, 210], [598, 210], [598, 292], [565, 292]],
+  or_sth: [[690, 290], [690, 370]], sth_db: [[690, 430], [690, 500]],
+  dash_or: [[820, 470], [796, 470], [796, 170], [770, 170]], dash_sth: [[820, 500], [806, 500], [806, 400], [770, 400]],
+  ag_or: [[1097, 440], [1097, 428], [786, 428], [786, 150], [770, 150]], ag_sth: [[1097, 520], [1097, 548], [778, 548], [778, 415], [770, 415]] };
+const pts = n => n.endsWith('~') ? P[n.slice(0, -1)].slice().reverse() : P[n];
+const poly = a => a.map(p => p.join(',')).join(' ');
+
+function inst(dx, pre) {
+  const X = v => v + dx, t = pre === 't';
+  const pipe = t ? `M${X(90)} 160 V270 H${X(320)} V292` : 'M90 160 V270 H340';
+  return `<g class="${pre}">
+  <g class="node" data-n="${t ? 'twin' : 'tank'}">
+    <rect class="${t ? 'olf' : ''}" x="${X(40)}" y="80" width="100" height="80" rx="6" ${t ? '' : 'fill="#c9d2dc" stroke="#7d8794"'}/>
+    ${t ? `<text x="${X(90)}" y="118" text-anchor="middle" class="tvs">nível</text><text x="${X(90)}" y="136" text-anchor="middle" class="tvs">não medido</text>`
+        : `<rect id="pTank" x="${X(45)}" y="100" width="90" height="56" rx="3" fill="var(--water)" opacity=".75"/>`}
+  </g>
+  <path class="pipeo" d="${pipe}"/><path class="pipei" d="${pipe}"/><path id="${pre}Water" class="water" d="${pipe}"/>
+  <g class="node" data-n="${t ? 'twin' : 'sensor'}">
+    <rect x="${X(140)}" y="254" width="50" height="32" rx="4" ${t ? 'class="olf"' : 'fill="#22272e" stroke="#0d1013"'}/>
+    <g transform="translate(${X(165)} 270)"><g id="${pre}Turb" class="turb"><circle r="10" fill="none" stroke="${t ? 'var(--bp-ink)' : '#9aa5b1'}" stroke-width="1.5"/><path d="M0-9V9M-9 0H9M-6.4-6.4L6.4 6.4M-6.4 6.4L6.4-6.4" stroke="${t ? 'var(--bp-ink)' : '#d7dde4'}" stroke-width="2"/></g></g>
+  </g>
+  <g class="node" data-n="${t ? 'twin' : 'valve'}">
+    <rect x="${X(235)}" y="232" width="20" height="24" rx="2" ${t ? 'class="olf"' : 'fill="#3a3f46"'}/>
+    <rect id="${pre}Valve" x="${X(227)}" y="256" width="36" height="28" rx="3" ${t ? 'class="olf"' : 'fill="#c99a3b" stroke="#8a6620"'}/>
+  </g>
+  ${t ? `<path d="M${X(311)} 292 h18 v12 h-18z" class="olf"/>
+  <rect id="${pre}Stream" class="stream" x="${X(317)}" y="305" width="6" height="54"/>
+  <path d="M${X(282)} 360 h76 l-8 20 h-60z" class="olf"/>` : fixtures()}
+  </g>`;
+}
+function fixtures() {
+  const br = (id, d) => `<path class="pipeo" d="${d}" style="stroke-width:9"/><path class="pipei" d="${d}" style="stroke-width:5"/><path id="${id}" class="water" d="${d}" style="stroke-width:3"/>`;
+  return `<g class="node" data-n="fix">
+  ${br('wRam', 'M340 270 V330 H46')}
+  ${br('wSh', 'M120 330 V346 H138')}${br('wTap', 'M214 330 V352 H226')}${br('wWc', 'M318 330 V350')}
+  <path class="fxm" d="M130 346 h22 l-3 7 h-16z"/>
+  <rect id="sShower" class="stream" x="135" y="355" width="12" height="44" opacity=".55"/>
+  <g id="lkSh"><circle class="drop" cx="137" cy="358" r="2.6"/><circle class="drop" cx="145" cy="358" r="2.6" style="animation-delay:.5s"/></g>
+  <rect class="fx" x="118" y="402" width="44" height="7" rx="2"/>
+  <text class="fxl" x="140" y="426" text-anchor="middle">chuveiro</text>
+  <rect class="fxm" x="222" y="347" width="14" height="9" rx="2"/><rect class="fxm" x="232" y="356" width="4" height="8"/>
+  <rect id="sTap" class="stream" x="232.5" y="364" width="3" height="20"/>
+  <g id="lkTap"><circle class="drop" cx="234" cy="368" r="2.2"/></g>
+  <path class="fx" d="M212 384 h46 l-6 12 h-34z"/>
+  <text class="fxl" x="235" y="426" text-anchor="middle">pia</text>
+  <rect class="fx" x="306" y="350" width="26" height="30" rx="3"/>
+  <path class="fx" d="M272 374 h40 v6 q0 16 -20 16 h-8 q-12 0 -12 -12z"/><rect class="fx" x="282" y="396" width="16" height="12" rx="2"/>
+  <rect id="sWc" class="stream" x="314" y="358" width="10" height="18" opacity=".55"/>
+  <g id="lkWc"><circle class="drop" cx="292" cy="384" r="2.2"/><circle class="drop" cx="300" cy="384" r="2.2" style="animation-delay:.6s"/></g>
+  <text class="fxl" x="300" y="426" text-anchor="middle">privada</text>
+  <text class="fxl" x="46" y="348">lavanderia</text><text class="fxl" x="46" y="362">e jardim</text>
+  <text id="lkTxt" class="lk" x="190" y="446" text-anchor="middle"></text>
+  </g>`;
+}
+function box(n, x, y, w, h, title, sub) {
+  return `<g class="node" data-n="${n}" id="n_${n}"><rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>
+  <text class="bt" x="${x + 10}" y="${y + 22}">${title}</text><text class="bs" x="${x + 10}" y="${y + 40}">${sub}</text></g>`;
+}
+function cyl(n, x, y, w, h, title, sub) {
+  return `<g class="node" data-n="${n}" id="n_${n}"><path class="box" d="M${x} ${y + 8} v${h - 16} a${w / 2} 8 0 0 0 ${w} 0 v-${h - 16}"/>
+  <ellipse class="box" cx="${x + w / 2}" cy="${y + 8}" rx="${w / 2}" ry="8"/>
+  <text class="bt" x="${x + w / 2}" y="${y + 34}" text-anchor="middle" style="font-size:13px">${title}</text><text class="bs" x="${x + w / 2}" y="${y + 50}" text-anchor="middle">${sub}</text></g>`;
+}
+function faultBox(id, x, y, w, h, txt) {
+  return `<g class="fault" id="${id}"><rect class="hatch" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/><text x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle">${txt}</text></g>`;
+}
+function buildSVG() {
+  const row = (lab, id, y) => `<text class="mono" x="626" y="${y}" style="fill:var(--muted)">${lab}</text><text class="mono" id="${id}" x="754" y="${y}" text-anchor="end">—</text>`;
+  $('#diag').innerHTML = `<defs>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="var(--bp-grid)"/></pattern>
+    <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--line-strong)"/></marker></defs>
+  <rect class="zE" x="0" y="0" width="370" height="720"/><rect class="zC" x="370" y="0" width="430" height="720"/><rect class="zA" x="800" y="0" width="400" height="720"/>
+  <text class="zt tE" x="16" y="30">Edge</text><text class="zs" x="16" y="49">ESP32 junto à instalação física</text>
+  <text class="zt tC" x="386" y="30">Cloud · FIWARE</text><text class="zs" x="386" y="49">FIWARE Made Simple em Docker · service smart</text>
+  <text class="zt tA" x="816" y="30">Aplicação</text><text class="zs" x="816" y="49">gêmeo digital, dashboard e agente de IA</text>
+  ${Object.keys(P).map(k => `<polyline class="link" points="${poly(P[k])}" marker-end="url(#ar)"/>`).join('')}
+  <line class="link d" x1="610" y1="110" x2="565" y2="110"/><line class="link d" x1="470" y1="250" x2="470" y2="142"/>
+  <line class="link d" x1="907" y1="440" x2="907" y2="402"/>
+  ${inst(0, 'p')}
+  <text class="lbl" x="152" y="104">Caixa d'água</text>
+  <text class="lbl" x="160" y="244" text-anchor="middle">Sensor YF-S201</text>
+  <text class="lbl" x="245" y="224" text-anchor="middle">Registro geral (solenoide)</text>
+  <polyline points="165,286 165,296 12,296 12,492 100,492 100,510" fill="none" stroke="#e5b400" stroke-width="2.2"/>
+  <polyline points="245,284 245,304 22,304 22,482 150,482 150,510" fill="none" stroke="#d6453a" stroke-width="2.2"/>
+  <text class="lbl" x="30" y="463"><tspan fill="#c99500">━</tspan> GPIO 27 · pulsos do sensor</text><text class="lbl" x="30" y="477"><tspan fill="#d6453a">━</tspan> GPIO 26 · relé do registro</text>
+  <g transform="translate(0 80)">
+  <g class="node" data-n="esp" id="n_esp">
+    <rect x="30" y="430" width="170" height="92" rx="6" fill="#1b2633" stroke="#0b1118"/>
+    <rect x="112" y="442" width="74" height="54" rx="3" fill="#b9c0c8"/><text x="149" y="474" text-anchor="middle" class="mono" style="fill:#1b2633;font-size:10.5px">ESP32</text>
+    <rect x="22" y="462" width="14" height="22" rx="2" fill="#9aa5b1"/>
+    ${Array.from({ length: 15 }, (_, i) => `<circle cx="${44 + i * 10}" cy="436" r="1.8" fill="#d8b04a"/><circle cx="${44 + i * 10}" cy="516" r="1.8" fill="#d8b04a"/>`).join('')}
+    <circle id="espLed" cx="52" cy="500" r="3.5" fill="#4cc38a"/>
+  </g>
+  <text class="lbl" x="115" y="541" text-anchor="middle">ESP32 DevKit</text>
+  <g class="node" data-n="esp"><rect x="220" y="425" width="130" height="55" rx="5" fill="#0a0f14" stroke="#3a4552"/>
+    <text id="oled1" x="285" y="449" text-anchor="middle" style="fill:#7fe3ff;font:600 16px var(--f-mono)">0,0 L/min</text>
+    <text id="oled2" x="285" y="469" text-anchor="middle" style="fill:#7fe3ff;font:11px var(--f-mono)">online</text></g>
+  <circle id="buzz" cx="240" cy="508" r="12" fill="#2b2f35" stroke="#0d1013"/><circle id="led" cx="292" cy="508" r="8" fill="#5a2a26" stroke="#2a1210"/>
+  <text class="lbl" x="240" y="537" text-anchor="middle">buzzer</text><text class="lbl" x="292" y="537" text-anchor="middle">LED</text>
+  <text class="lbl" x="16" y="560" id="fKeyTxt" style="fill:var(--err);display:none">firmware com apikey "tef" (errada)</text>
+  <text class="lbl" x="16" y="582" style="fill:var(--ink)">O edge calcula: Q = f ÷ 7,5 L/min</text>
+  <text class="lbl" x="16" y="602" id="edgeRule">Regra local: Q ≥ 25 L/min liga o alarme</text>
+  <text class="lbl" x="16" y="622" id="edgeBuf">Buffer local: vazio</text>
+  <g class="node" data-n="router" id="n_router"><rect class="box" x="356" y="458" width="28" height="24" rx="4"/><path d="M362 458 l-4 -12 M378 458 l4 -12" stroke="var(--line-strong)" stroke-width="1.6"/></g>
+  <text class="zs" x="370" y="522" text-anchor="middle">Wi-Fi · internet</text>
+  <g class="fault" id="fNet"><path d="M360 452 l20 20 M380 452 l-20 20" stroke="var(--err)" stroke-width="4"/><text x="370" y="444" text-anchor="middle">sem conexão</text></g>
+  </g>
+  ${cyl('mongo', 400, 80, 165, 62, 'mongo-db', 'contexto + dispositivos')}
+  ${box('iota', 400, 250, 165, 70, 'IoT Agent UL', ':4041 · tradutor UL ↔ NGSI')}
+  ${box('mqtt', 400, 450, 165, 66, 'Mosquitto', 'broker MQTT :1883')}
+  ${faultBox('fIota', 400, 250, 165, 70, 'parado')}${faultBox('fBroker', 400, 450, 165, 66, 'fora do ar')}
+  <g class="node" data-n="orion" id="n_orion"><rect class="box" x="610" y="70" width="160" height="220" rx="7"/>
+    <text class="bt" x="620" y="92" style="font-size:13.5px">Orion Context Broker</text><text class="bs" x="620" y="109">:1026 · estado atual</text>
+    <rect x="618" y="118" width="144" height="162" rx="5" fill="var(--panel-2)" stroke="var(--line)"/>
+    <text class="mono" x="626" y="138" style="font-weight:600">WaterMeter:001</text>
+    ${row('flow', 'oFlow', 162)}${row('volume', 'oVol', 184)}${row('valve', 'oValve', 206)}${row('alarm', 'oAlarm', 228)}${row('Time', 'oMod', 250)}
+    <text class="bs" x="626" y="271">contexto = gêmeo</text></g>
+  ${box('sth', 610, 370, 160, 60, 'STH-Comet', ':8666 · histórico')}
+  ${cyl('mongosth', 610, 500, 160, 62, 'mongo-db-sth', 'banco sth_smart')}
+  <g class="fault" id="fSub"><text x="698" y="336">sem subscription</text></g>
+  <g class="node" data-n="twin"><rect class="bp" x="820" y="64" width="365" height="336" rx="8"/><rect class="bpgrid" x="820" y="64" width="365" height="336" rx="8"/></g>
+  ${inst(810, 't')}
+  <g class="t">
+    <text x="832" y="390" style="font:700 13.5px var(--f-display)">Gêmeo digital · visão do contexto</text>
+    <text class="tv" id="tFlow" x="975" y="306" text-anchor="middle">—</text>
+    <text class="tvs" id="tValveTxt" x="1055" y="224" text-anchor="middle">válvula —</text>
+    <text class="tvs" id="tVol" x="912" y="192">volume —</text>
+    <text class="tv" id="tSync" x="1173" y="86" text-anchor="end">—</text>
+    <text class="tvs" id="tAlarm" x="1173" y="106" text-anchor="end">alarme —</text>
+    <text class="tvs" id="tDev" x="1173" y="126" text-anchor="end">—</text>
+    <text class="tvs" id="tDiff" x="1173" y="146" text-anchor="end"></text>
+    <text class="tvs" x="1100" y="342" text-anchor="end">casa: só o total</text>
+  </g>
+  ${box('dash', 820, 440, 175, 80, 'App do gêmeo', 'dashboard · consulta (pull)')}
+  ${box('agent', 1010, 440, 175, 80, 'Agente de IA', 'observa · analisa · age')}
+  <text class="mono" id="agState" x="1020" y="507" style="fill:var(--muted)">observando</text>
+  <text class="mono" id="dashState" x="830" y="507" style="fill:var(--muted)">—</text>
+  <text class="zs" x="820" y="578">Um X vermelho no caminho marca onde o fluxo quebrou.</text>
+  <text class="zs" x="820" y="598">Clique num componente para ver o papel dele e, na lista</text>
+  <text class="zs" x="820" y="618">de mensagens abaixo, no conteúdo de cada salto.</text>
+  <g id="pk"></g>`;
+  for (const g of document.querySelectorAll('#diag .node')) g.addEventListener('click', () => showInfo(g.dataset.n));
+}
+
+/* ---------- animação de pacotes ---------- */
+let ac = 0, lastF = performance.now(), nextCycle = 0;
+const jobs = [], later = (ms, fn) => jobs.push({ at: ac + ms, fn });
+const active = [];
+const hopMs = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 250 : (S.tour ? 1300 : 700)) / (S.tour ? 1 : S.speed);
+function fly(name, kind, label, o = {}) {
+  let a = pts(name);
+  if (o.stop != null) a = a.slice(0, o.stop + 1);
+  return new Promise(res => {
+    const end = () => { if (o.stop != null) boom(a[a.length - 1], o.why); res(); };
+    if (!S.show[kind] && !S.tour) { end(); return; }
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'pkt ' + kind);
+    g.innerHTML = `<circle r="7"/><text x="10" y="-9">${esc(label)}</text>`;
+    $('#pk').appendChild(g);
+    const seg = []; let L = 0;
+    for (let i = 1; i < a.length; i++) { const d = Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1]); seg.push(d); L += d; }
+    active.push({ g, a, seg, L, t0: ac, dur: hopMs() * Math.max(.7, Math.min(1.5, L / 180)), end });
+  });
+}
+function frame(now) {
+  const dt = Math.min(400, now - lastF); lastF = now;
+  if (S.running || S.tour || S.asking) ac += dt;
+  if (S.running && !S.tour && !S.prep && ac >= nextCycle) { nextCycle = ac + cycleMs(); cycle(); }
+  for (const j of jobs.slice()) if (ac >= j.at) { jobs.splice(jobs.indexOf(j), 1); j.fn(); }
+  for (const p of active.slice()) {
+    const k = Math.min(1, (ac - p.t0) / p.dur);
+    let d = k * p.L, i = 0;
+    while (i < p.seg.length - 1 && d > p.seg[i]) { d -= p.seg[i]; i++; }
+    const f = p.seg[i] ? d / p.seg[i] : 1, A = p.a[i], B = p.a[i + 1] || A;
+    p.g.setAttribute('transform', `translate(${A[0] + (B[0] - A[0]) * f} ${A[1] + (B[1] - A[1]) * f})`);
+    if (k >= 1) { active.splice(active.indexOf(p), 1); p.g.remove(); p.end(); }
+  }
+  requestAnimationFrame(frame);
+}
+function boom(at, why) {
+  const g = document.createElementNS(NS, 'g');
+  g.setAttribute('class', 'boom');
+  g.setAttribute('transform', `translate(${at[0]} ${at[1]})`);
+  g.innerHTML = `<path d="M-8-8L8 8M8-8L-8 8"/><text x="0" y="24" text-anchor="middle">${esc(why || 'falhou')}</text>`;
+  $('#pk').appendChild(g);
+  setTimeout(() => g.remove(), S.tour ? 4000 : 1800);
+}
+function pulse(n) {
+  const g = document.getElementById('n_' + n); if (!g) return;
+  g.classList.add('pulse'); setTimeout(() => g.classList.remove('pulse'), 450);
+}
+
+/* ---------- mensagens ---------- */
+function log(o) {
+  const m = { id: ++mid, t: S.t, err: null, ...o };
+  S.msgs.unshift(m); if (S.msgs.length > 90) S.msgs.pop();
+  if (S.follow) S.sel = m.id;
+  renderMsgs(); return m;
+}
+function fail(m, txt) { m.err = txt; renderMsgs(); }
+function renderMsgs() {
+  $('#mlist').innerHTML = S.msgs.map(m => `<li><button type="button" data-m="${m.id}" aria-current="${m.id === S.sel}"><span class="dot ${m.kind}"></span><time>${hhmm(m.t)}</time><span class="${m.err ? 'e' : ''}">${esc(m.hop)}${m.err ? ' · falhou' : ''}<small>${esc(m.proto)}</small></span></button></li>`).join('');
+  const m = S.msgs.find(x => x.id === S.sel);
+  $('#mHead').textContent = m ? `${hhmm(m.t)} · ${m.hop} · ${m.proto}` : '';
+  $('#mBody').textContent = m ? m.body : 'Nenhuma mensagem ainda.';
+  $('#mErr').textContent = m && m.err ? m.err : '';
+}
+
+/* ---------- tour ---------- */
+const TOUR = {
+  intro: ['O edge mede', 'A água passa pela turbina do YF-S201, que gera pulsos. O ESP32 conta os pulsos e calcula a vazão ali mesmo (Q = f ÷ 7,5). Esse processamento junto da instalação é o que faz do ESP32 um dispositivo de edge.', ['sensor', 'esp', 'valve', 'tank']],
+  pub: ['ESP32 publica no broker', 'A leitura vai em UltraLight 2.0, um texto curto com pares chave|valor, para o tópico /TEF/flow001/attrs. O ESP32 só conhece o broker MQTT; não sabe que existe Orion.', ['esp', 'router', 'mqtt']],
+  mq_iota: ['O broker entrega ao IoT Agent', 'O IoT Agent assina os tópicos /+/+/attrs. Pelo apikey (TEF) ele encontra o service group, e pelo device_id (flow001), o dispositivo provisionado.', ['mqtt', 'iota']],
+  iota_orion: ['IoT Agent traduz para NGSI', 'f vira flow, v vira volume e flow001 vira a entidade urn:ngsi-ld:WaterMeter:001. O IoT Agent atualiza o Orion por HTTP, com os cabeçalhos fiware-service e fiware-servicepath.', ['iota', 'orion']],
+  or_sth: ['Orion guarda o estado atual e notifica', 'O Orion sobrescreve os valores: ele guarda só o último. Como existe uma subscription para flow, ele avisa o STH-Comet (push) num corpo httpCustom escrito no formato NGSIv1.', ['orion', 'sth', 'mongo']],
+  sth_db: ['STH-Comet grava o histórico', 'Cada notificação vira um documento no banco sth_smart. É daqui, e não do Orion, que sai o gráfico.', ['sth', 'mongosth']],
+  dash: ['A aplicação consulta o tempo real', 'O app do gêmeo pergunta ao Orion (GET, pull) o estado da entidade. Ninguém empurra o dado para a aplicação: ela consulta de tempos em tempos.', ['dash', 'orion']],
+  dash_sth: ['…e o histórico', 'Para o gráfico, a consulta vai ao STH-Comet com lastN (no máximo 100 valores por consulta).', ['dash', 'sth']],
+  twin: ['O gêmeo é redesenhado', 'Com os dados lidos, o app pinta a planta digital da instalação. Compare os dois desenhos: o gêmeo mostra a vazão, mas não sabe onde está o vazamento nem o nível da caixa, porque não há sensor para isso.', ['twin', 'dash']],
+  agent: ['O agente observa', 'O agente de IA lê o Orion e as últimas leituras do STH-Comet. São 03:00 e há vazão contínua de 2 L/min há mais de 10 minutos: padrão típico de vazamento.', ['agent', 'orion', 'sth']],
+  cmd_or: ['O agente age pelo Orion', 'Para ligar o alarme, o agente não fala com o ESP32: ele atualiza o atributo de comando alert da entidade no Orion (PATCH).', ['agent', 'orion']],
+  cmd_iota: ['O Orion repassa ao IoT Agent', 'O IoT Agent registrou os comandos no Orion como provedor de contexto. O Orion não guarda o comando: repassa a atualização ao IoT Agent, e alert_status vira PENDING.', ['orion', 'iota']],
+  cmd_mq: ['O comando vira MQTT', 'O IoT Agent publica flow001@alert| no tópico /TEF/flow001/cmd.', ['iota', 'mqtt']],
+  cmd_esp: ['O ESP32 executa', 'O ESP32, que assina /TEF/flow001/cmd, recebe o comando, liga o buzzer e o LED. A instalação física mudou por decisão tomada na aplicação.', ['mqtt', 'router', 'esp']],
+  cmdexe: ['O ESP32 confirma', 'A confirmação vai em /TEF/flow001/cmdexe com flow001@alert|ok. Sem ela, a aplicação não tem como saber se o comando foi executado.', ['esp', 'mqtt', 'iota']],
+  cmd_ok: ['O ciclo fecha', 'O IoT Agent muda alert_status para OK e copia o texto da resposta para alert_info. O gêmeo e a instalação voltam a concordar.', ['iota', 'orion']],
+  end: ['Agora é com você', 'O tour termina aqui. Aperte Continuar e experimente as falhas: corte a internet do ESP32, pare o IoT Agent ou tire a subscription e veja onde o fluxo quebra.', []] };
+const TOURN = Object.keys(TOUR).length;
+function gate(k) {
+  if (!S.tour || !TOUR[k]) return Promise.resolve();
+  const [h, p, f] = TOUR[k];
+  S.tour.n++;
+  $('#tourN').textContent = `passo ${S.tour.n} de ${TOURN}`;
+  $('#tourH').textContent = h; $('#tourP').textContent = p;
+  for (const g of document.querySelectorAll('#diag .node')) g.classList.toggle('focus', f.includes(g.dataset.n));
+  $('#tourNext').textContent = k === 'end' ? 'Continuar' : 'Próximo';
+  return new Promise(r => { S.tour.next = r; });
+}
+
+/* ---------- física e edge ---------- */
+function demand() {
+  const h = Math.floor((S.t % 1440) / 60);
+  if (S.routine) {
+    // um uso por vez, com pelo menos 1 min de pausa entre dois usos
+    let gap = false;
+    if (S.ev && S.ev.left > 0) S.ev.left--; else if (S.ev) { S.ev = null; gap = true; }
+    if (!S.ev && !gap && rnd() < PH[h]) { const k = EV[Math.floor(rnd() * EV.length)]; S.ev = { n: k.n, f: k.f, q: k.q[0] + rnd() * (k.q[1] - k.q[0]), left: k.d[0] + Math.floor(rnd() * (k.d[1] - k.d[0] + 1)) - 1 }; if (k.f === 'wc') S.wcT = 0; }
+  } else S.ev = null;
+  const fx = { sh: 0, tap: 0, wc: 0, out: 0 };
+  if (S.ev) fx[S.ev.f] += S.ev.q;
+  fx.tap += S.tap * 0.18 + (S.drip ? 0.4 : 0);
+  if (S.leak) fx.sh += 2;
+  // privada: a caixa perde água para o vaso e a boia reabastece 6 L a cada 12 min
+  if (S.wcLeak) { S.wcT++; if (S.wcT % 12 === 0) fx.wc += 6; }
+  S.fx = fx;
+  return fx.sh + fx.tap + fx.wc + fx.out + (S.burst ? 28 : 0);
+}
+function physStep() {
+  const p = S.phys;
+  let q = demand(); if (p.valve === 'closed') q = 0;
+  S.real.push({ t: S.t, v: q }); if (S.real.length > 300) S.real.shift();
+  p.q = q < 1 ? 0 : r1(q * (1 + (rnd() - .5) * .03));
+  p.vol = r1(p.vol + p.q);
+  const lim = S.rules.edge;
+  if (p.q >= lim && p.alarm === 'off') p.alarm = 'local'; else if (p.alarm === 'local' && p.q < lim) p.alarm = 'off';
+  p.level = Math.max(30, Math.min(88, p.level - p.q * .1 + .7));
+}
+const reading = () => ({ t: S.t, f: S.phys.q, v: S.phys.vol, vs: S.phys.valve, a: S.phys.alarm });
+const ul = r => `f|${r.f}|v|${r.v}|vs|${r.vs}|a|${r.a}`;
+function bufPush(r) { S.phys.buf.push(r); if (S.phys.buf.length > 60) S.phys.buf.shift(); }
+function setOrion(r) { Object.assign(S.orion, { flow: r.f, volume: r.v, valve: r.vs, alarm: r.a, mod: r.t }); }
+function sthPush(batch) { for (const r of batch) S.sth.push({ t: r.t, v: r.f }); if (S.sth.length > 12500) S.sth.splice(0, S.sth.length - 12500); }
+function execute(cmd) {
+  const p = S.phys;
+  if (cmd === 'alert') p.alarm = 'on';
+  if (cmd === 'silence') p.alarm = p.q >= S.rules.edge ? 'local' : 'off';
+  if (cmd === 'close') p.valve = 'closed';
+  if (cmd === 'open') p.valve = 'open';
+}
+
+/* ---------- fluxos ---------- */
+async function telemetry0() {
+  const r = reading(), batch = [...S.phys.buf, r], key = S.faults.apikey ? BADKEY : KEY;
+  const topic = `/${key}/${DEV}/attrs`;
+  const payload = batch.length > 1 ? batch.map(b => `${iso(b.t)}|${ul(b)}`).join('#') : ul(r);
+  await gate('pub');
+  const m1 = log({ kind: 'tel', hop: 'ESP32 → Mosquitto', proto: 'MQTT PUBLISH · UltraLight 2.0', body: `tópico:  ${topic}\npayload: ${payload}` + (batch.length > 1 ? `\n\n${batch.length - 1} leitura(s) guardadas no buffer durante a falha seguem juntas, cada uma com seu carimbo de tempo, separadas por #.` : '') + '\n\nf = vazão (L/min) · v = volume (L) · vs = válvula · a = alarme' });
+  if (S.faults.net) { await fly('esp_mq', 'tel', 'UL', { stop: 1, why: 'sem internet' }); bufPush(r); fail(m1, 'O ESP32 não alcança o broker. A leitura fica no buffer local (store and forward) e o alarme local continua funcionando.'); render(); return; }
+  if (S.faults.broker) { await fly('esp_mq', 'tel', 'UL', { stop: 2, why: 'broker fora' }); bufPush(r); fail(m1, 'A conexão MQTT é recusada. O ESP32 guarda a leitura no buffer e tenta de novo no próximo ciclo.'); render(); return; }
+  await fly('esp_mq', 'tel', 'UL');
+  S.phys.buf = []; pulse('mqtt'); render();
+  await gate('mq_iota');
+  const m2 = log({ kind: 'tel', hop: 'Mosquitto → IoT Agent', proto: 'MQTT · assinatura /+/+/attrs', body: `O IoT Agent assina /+/+/attrs e recebe:\n\ntópico:  ${topic}\npayload: ${payload}\n\napikey = ${key} · device_id = ${DEV}` });
+  if (S.faults.iota) { await fly('mq_iota', 'tel', 'UL', { stop: 1, why: 'ninguém assina' }); fail(m2, 'O IoT Agent está parado: ninguém assina o tópico. Com QoS 0 o broker descarta a mensagem, e esses dados se perdem para sempre.'); return; }
+  await fly('mq_iota', 'tel', 'UL');
+  if (S.faults.apikey) { boom(P.mq_iota[1], 'apikey desconhecida'); fail(m2, `O IoT Agent recebeu, mas não existe service group com apikey "${key}" (apikey diferencia maiúsculas). Com autoprovision false a mensagem é descartada; no log aparece "Device group not found".`); return; }
+  pulse('iota');
+  await gate('iota_orion');
+  const last = batch[batch.length - 1];
+  const upd = { actionType: 'append', entities: [{ id: ENT, type: TYPE, flow: { type: 'Number', value: last.f }, volume: { type: 'Number', value: last.v }, valve: { type: 'Text', value: last.vs }, alarm: { type: 'Text', value: last.a }, TimeInstant: { type: 'DateTime', value: iso(last.t) } }] };
+  const m3 = log({ kind: 'tel', hop: 'IoT Agent → Orion', proto: 'HTTP POST · NGSI v2', body: `POST /v2/op/update\n${HDR}\n\n${JSON.stringify(upd, null, 2)}` + (batch.length > 1 ? `\n\n(e uma atualização para cada uma das ${batch.length - 1} leituras do buffer, com seu TimeInstant)` : '') });
+  await fly('iota_or', 'tel', 'NGSI');
+  setOrion(last); pulse('orion'); pulse('mongo'); render();
+  await gate('or_sth');
+  if (S.faults.sub) { boom([690, 300], 'ninguém assinou'); fail(m3, 'O Orion atualizou o estado atual, mas não há subscription para flow: o STH-Comet nunca fica sabendo. O tempo real funciona e o histórico fica com um buraco.'); return; }
+  const ntf = { contextResponses: [{ contextElement: { id: ENT, type: TYPE, isPattern: 'false', attributes: [{ name: 'flow', type: 'Number', value: last.f }] }, statusCode: { code: '200', reasonPhrase: 'OK' } }] };
+  log({ kind: 'ntf', hop: 'Orion → STH-Comet', proto: 'HTTP POST · notificação httpCustom', body: `POST http://sth-comet:8666/notify\n${HDR}\n\n${JSON.stringify(ntf, null, 2)}\n\nO corpo vem do modelo httpCustom da subscription: o Orion troca \${flow} pelo valor.` });
+  await fly('or_sth', 'ntf', 'notify');
+  pulse('sth');
+  await gate('sth_db');
+  log({ kind: 'ntf', hop: 'STH-Comet → mongo-db-sth', proto: 'MongoDB insert', body: `banco:    sth_smart\ncoleção:  sth_/_${ENT}_${TYPE}\n\n` + batch.slice(-3).map(b => JSON.stringify({ recvTime: iso(b.t), attrName: 'flow', attrType: 'Number', attrValue: b.f })).join('\n') });
+  await fly('sth_db', 'ntf', 'insert');
+  sthPush(batch); pulse('mongosth');
+}
+function keyValues(o) { return { id: ENT, type: TYPE, flow: o.flow, volume: o.volume, valve: o.valve, alarm: o.alarm, TimeInstant: iso(o.mod) }; }
+async function dashPoll0(withSth) {
+  await gate('dash');
+  log({ kind: 'qry', hop: 'App → Orion', proto: 'HTTP GET · NGSI v2', body: `GET /v2/entities/${ENT}?options=keyValues\n${HDR}` });
+  await fly('dash_or', 'qry', 'GET');
+  const o = { ...S.orion };
+  log({ kind: 'qry', hop: 'Orion → App', proto: 'HTTP 200 · resposta', body: JSON.stringify(keyValues(o), null, 2) });
+  await fly('dash_or~', 'qry', '200');
+  S.dash = { flow: o.flow, volume: o.volume, valve: o.valve, alarm: o.alarm, mod: o.mod };
+  if (withSth) {
+    await gate('dash_sth');
+    log({ kind: 'qry', hop: 'App → STH-Comet', proto: 'HTTP GET · API do STH', body: `GET /STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow?lastN=100\n${HDR}` });
+    await fly('dash_sth', 'qry', 'GET');
+    const got = S.sth.slice(-100);
+    log({ kind: 'qry', hop: 'STH-Comet → App', proto: 'HTTP 200 · série histórica', body: JSON.stringify({ contextResponses: [{ contextElement: { attributes: [{ name: 'flow', values: got.slice(-3).map(p => ({ recvTime: iso(p.t), attrValue: p.v })) }], id: ENT, isPattern: false, type: TYPE } }] }, null, 2) + `\n\n(${got.length} valores; aqui só os 3 últimos)` });
+    await fly('dash_sth~', 'qry', '200');
+    const have = new Set(S.app.map(p => p.t));
+    for (const p of got) if (!have.has(p.t)) S.app.push(p);
+    S.app.sort((a, b) => a.t - b.t); if (S.app.length > 400) S.app.splice(0, S.app.length - 400);
+    drawChart();
+  }
+  await gate('twin');
+  render();
+}
+async function agentCycle0(withSth) {
+  await gate('agent');
+  const j0 = S.jumps;
+  log({ kind: 'qry', hop: 'Agente → Orion', proto: 'HTTP GET · NGSI v2', body: `GET /v2/entities/${ENT}?options=keyValues\n${HDR}` });
+  await fly('ag_or', 'qry', 'GET');
+  const v = { ...S.orion };
+  await fly('ag_or~', 'qry', '200');
+  if (S.rules.hist.on && S.agent.baseKey !== Math.floor(S.t / 60)) {
+    const d0 = Math.floor(S.t / 1440) * 1440;
+    log({ kind: 'qry', hop: 'Agente → STH-Comet', proto: 'HTTP GET · API do STH · padrão histórico', body: `GET /STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow?aggrMethod=sum&aggrPeriod=hour&dateFrom=${iso(d0 - 7 * 1440)}&dateTo=${iso(S.t)}\n${HDR}\n\nUma vez por hora o agente relê o consumo de cada hora: os 7 dias anteriores dão o padrão de cada horário (o maior e o médio) e as horas cheias de hoje são comparadas com ele.` });
+    await fly('ag_sth', 'qry', 'GET');
+    S.agent.base = baselineOf(); S.agent.hnow = histCheck(S.agent.base); S.agent.baseKey = Math.floor(S.t / 60);
+    await fly('ag_sth~', 'qry', '200');
+  }
+  if (withSth) {
+    log({ kind: 'qry', hop: 'Agente → STH-Comet', proto: 'HTTP GET · API do STH', body: `GET /STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow?lastN=${lookback()}\n${HDR}` });
+    await fly('ag_sth', 'qry', 'GET');
+    S.agent.hist = S.sth.slice(-lookback());
+    await fly('ag_sth~', 'qry', '200');
+  }
+  if (S.jumps !== j0) return; // houve avanço rápido no meio da consulta: a leitura ficou velha
+  S.agent.seen = v;
+  await think(v);
+  render();
+}
+function alog(tag, text) { S.agent.log.unshift({ t: S.t, tag, text }); if (S.agent.log.length > 50) S.agent.log.pop(); renderAgent(); }
+function once(k, tag, text) { if (S.agent.notes[k]) return; S.agent.notes[k] = 1; alog(tag, text); }
+const clear = k => { delete S.agent.notes[k]; };
+const inWin = (h, a, b) => a === b ? true : a < b ? h >= a && h < b : h >= a || h < b;
+const hh = h => String(h).padStart(2, '0') + 'h';
+function think(v) {
+  const A = S.agent, R = S.rules, h = Math.floor((S.t % 1440) / 60), age = S.t - v.mod;
+  if (age > 4) { once('stale', 'alerta', `Os dados do Orion estão parados há ${age} min (TimeInstant ${hhmm(v.mod)}). Não atuo sobre a instalação com dados velhos; aviso o operador para checar a conexão e o IoT Agent.`); return; }
+  clear('stale');
+  const hist = A.hist.filter(p => S.t - p.t <= lookback() + 1);
+  if (v.flow > 0 && hist.length === 0) once('nohist', 'alerta', 'O tempo real chega, mas o STH-Comet não devolve leituras recentes. Falta a subscription?'); else clear('nohist');
+  const run = (n, th) => { const r = hist.slice(-n); return r.length >= n && r.every(p => p.v >= th && p.v > 0); };
+  const condN = R.night.on && inWin(h, R.night.from, R.night.to) && run(R.night.dur, R.night.min);
+  const condH = R.high.on && run(R.high.dur, R.high.min);
+  const hc = R.hist.on ? A.hnow : null, condX = !!(hc && hc.cond);
+  if (v.valve === 'open') {
+    clear('insp');
+    if (v.alarm !== 'on') {
+      if (condN) return propose('alert', `Gatilho 1: vazão contínua de ${nf(v.flow)} L/min há ${R.night.dur} min às ${hhmm(S.t)}, dentro da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). Padrão típico de vazamento.`, 'night');
+      if (condH) return propose('alert', `Gatilho 2: consumo acima de ${nf(R.high.min)} L/min há ${R.high.dur} min (${nf(v.flow)} L/min agora). Pode ser mangueira esquecida ou rompimento.`, 'high');
+      if (condX) { const pt = pattern(hist); return propose('alert', `Gatilho 5: ${hc.rows.length === 1 ? 'a última hora cheia ficou' : `as últimas ${hc.rows.length} horas cheias ficaram`} acima do padrão: ${hc.rows.map(rowTxt).join('; ')}. O limite é o maior consumo dessa hora nos 7 dias anteriores + ${R.hist.pct}% + ${R.hist.add} L.` + (pt.text ? ` Hipótese pelo padrão da última hora: ${pt.text}.` : ''), 'hist'); }
+    }
+    // gatilho 3: só fecha se a causa do alarme continua; alarme ligado por uma pessoa nunca fecha o registro
+    const since = A.alertAt != null ? hist.filter(p => p.t > A.alertAt).reduce((s, p) => s + p.v, 0) : 0;
+    if (R.close.on && v.alarm === 'on' && A.alertAt != null && S.t - A.alertAt >= R.close.after) {
+      const k = A.alertKey, n = R.close.after;
+      if (k === 'night' && run(n, R.night.min)) return propose('close', `Gatilho 3: o alarme do gatilho 1 está ligado há ${S.t - A.alertAt} min e a vazão contínua não parou (≥ ${nf(R.night.min)} L/min nos últimos ${n} min, ${nf(v.flow)} L/min agora). Fecho o registro geral para limitar a perda.`);
+      if (k === 'high' && run(n, R.high.min)) return propose('close', `Gatilho 3: o alarme do gatilho 2 está ligado há ${S.t - A.alertAt} min e o consumo alto não parou (≥ ${nf(R.high.min)} L/min nos últimos ${n} min, ${nf(v.flow)} L/min agora). Fecho o registro geral para limitar a perda.`);
+      const ptn = k === 'hist' ? pattern(hist) : null;
+      if (k === 'hist' && since > 0 && ptn.kind === 'none') once('histuse', 'observa', `O alarme do gatilho 5 continua, e passou água desde então (${nf(since)} L), mas o formato da última hora parece uso normal, e não vazamento. Não fecho o registro; se for alarme falso, desligue o alarme.`);
+      if (k === 'hist' && since > 0 && ptn.kind !== 'none') return propose('close', `Gatilho 3: o alarme do gatilho 5 está ligado há ${S.t - A.alertAt} min e ainda passou água (${nf(since)} L desde o alarme), e o formato da última hora continua o de um vazamento (${ptn.text}). Fecho o registro geral para limitar a perda.`);
+      if (k === 'manual') once('manual', 'observa', 'O alarme foi ligado por uma pessoa, e não por um gatilho meu. Não fecho o registro por conta própria.');
+    }
+    if (v.alarm === 'local') once('local', 'observa', `O próprio ESP32 ligou o alarme local (vazão ≥ ${R.edge} L/min, regra do firmware). O edge reagiu sem esperar a nuvem.`); else clear('local');
+    if (R.silence.on && v.alarm === 'on' && !condN && !condH && !(hc && hc.cond) && v.flow === 0 && hist.length >= R.silence.after && hist.slice(-R.silence.after).every(p => p.v === 0))
+      return propose('silence', `Gatilho 4: a vazão está zerada há ${R.silence.after} min e nenhum gatilho está ativo. Desligo o alarme.`);
+  } else if (R.silence.on && v.alarm === 'on' && v.flow === 0 && hist.length >= R.silence.after && hist.slice(-R.silence.after).every(p => p.v === 0)) {
+    return propose('silence', `Gatilho 4: o registro geral está fechado e a vazão está zerada há ${R.silence.after} min, então o vazamento está contido. Desligo o alarme; o registro fica fechado até alguém inspecionar.`);
+  } else if (v.flow === 0) once('insp', 'observa', 'Válvula fechada e vazão zerada. Recomendo uma inspeção antes de reabrir; não reabro sozinho.');
+}
+function propose(cmd, why, key = null) {
+  const A = S.agent;
+  if (A.pending || (A.cool[cmd] || 0) > S.t) return;
+  A.cool[cmd] = S.t + 8;
+  alog('analisa', why);
+  if (A.mode === 'hitl' && !S.tour) { A.pending = { cmd, why, key }; alog('aguarda', `Proponho ${CMDN[cmd]}. Aguardo a aprovação de uma pessoa.`); renderAgent(); return; }
+  alog('age', `Envio o comando ${cmd} (${CMDN[cmd]}).`);
+  A.nextKey = key;
+  return sendCommand(cmd, 'Agente');
+}
+async function sendCommand0(cmd, who) {
+  if (S.maturity !== 'twin') {
+    S.manual.push({ cmd, who, t: S.t });
+    log({ kind: 'cmd', hop: `${who} → ordem manual`, proto: 'sem caminho automático', body: `Ordem: ${CMDN[cmd]}.\n\nNo nível "${S.maturity === 'model' ? 'modelo' : 'sombra'}" o digital não atua sobre o físico: uma pessoa precisa ir até a instalação e executar.` });
+    renderMat(); return;
+  }
+  const from = who === 'Agente' ? 'ag_or' : 'dash_or', body = { [cmd]: { type: 'command', value: '' } };
+  await gate('cmd_or');
+  log({ kind: 'cmd', hop: `${who === 'Agente' ? 'Agente' : 'App'} → Orion`, proto: 'HTTP PATCH · NGSI v2', body: `PATCH /v2/entities/${ENT}/attrs?type=${TYPE}\n${HDR}\n\n${JSON.stringify(body, null, 2)}` });
+  await fly(from, 'cmd', cmd);
+  await gate('cmd_iota');
+  const m2 = log({ kind: 'cmd', hop: 'Orion → IoT Agent', proto: 'HTTP POST · provedor de contexto', body: `O atributo ${cmd} foi registrado pelo IoT Agent como provedor de contexto (registration). O Orion não guarda o comando: repassa a atualização.\n\nPOST http://iot-agent:4041/v2/op/update\n${HDR}\n\n${JSON.stringify({ actionType: 'update', entities: [{ id: ENT, type: TYPE, ...body }] }, null, 2)}` });
+  if (S.faults.iota) { await fly('or_iota', 'cmd', cmd, { stop: 3, why: 'provedor não responde' }); fail(m2, 'O IoT Agent está parado. O Orion não consegue repassar e devolve erro a quem pediu; o comando não sai.'); if (who === 'Agente') alog('alerta', `O comando ${cmd} falhou: o Orion não alcançou o IoT Agent.`); return; }
+  await fly('or_iota', 'cmd', cmd);
+  S.orion.cmd[cmd] = { status: 'PENDING', info: '', t: S.t }; render();
+  await gate('cmd_mq');
+  const topic = `/${KEY}/${DEV}/cmd`;
+  const m3 = log({ kind: 'cmd', hop: 'IoT Agent → Mosquitto', proto: 'MQTT PUBLISH · comando UL', body: `tópico:  ${topic}\npayload: ${DEV}@${cmd}|\n\n${cmd}_status = PENDING no Orion` });
+  if (S.faults.broker) { await fly('iota_mq', 'cmd', 'UL', { stop: 1, why: 'broker fora' }); fail(m3, `O broker está fora: o comando não é entregue e ${cmd}_status fica PENDING.`); return; }
+  await fly('iota_mq', 'cmd', 'UL');
+  await gate('cmd_esp');
+  const m4 = log({ kind: 'cmd', hop: 'Mosquitto → ESP32', proto: 'MQTT · assinatura do ESP32', body: `O ESP32 assina ${S.faults.apikey ? `/${BADKEY}/${DEV}/cmd` : topic} e recebe:\n\n${DEV}@${cmd}|` });
+  if (S.faults.apikey) { boom(P.mq_esp[0], 'ninguém assina /TEF/…/cmd'); fail(m4, `O firmware assinou /${BADKEY}/${DEV}/cmd. Ninguém assina o tópico certo, o broker descarta e ${cmd}_status fica PENDING.`); return; }
+  if (S.faults.net) { await fly('mq_esp', 'cmd', 'UL', { stop: 1, why: 'ESP32 offline' }); fail(m4, `O ESP32 está sem internet: o comando não chega e ${cmd}_status fica PENDING.`); return; }
+  await fly('mq_esp', 'cmd', 'UL');
+  execute(cmd); render();
+  await gate('cmdexe');
+  log({ kind: 'cmd', hop: 'ESP32 → Mosquitto → IoT Agent', proto: 'MQTT PUBLISH · confirmação', body: `tópico:  /${KEY}/${DEV}/cmdexe\npayload: ${DEV}@${cmd}|ok` });
+  await fly('esp_mq', 'cmd', 'cmdexe');
+  await fly('mq_iota', 'cmd', 'cmdexe');
+  await gate('cmd_ok');
+  log({ kind: 'cmd', hop: 'IoT Agent → Orion', proto: 'HTTP POST · NGSI v2', body: `POST /v2/op/update\n${HDR}\n\n${JSON.stringify({ actionType: 'append', entities: [{ id: ENT, type: TYPE, [cmd + '_status']: { type: 'commandStatus', value: 'OK' }, [cmd + '_info']: { type: 'commandResult', value: 'ok' } }] }, null, 2)}` });
+  await fly('iota_or', 'cmd', 'status');
+  S.orion.cmd[cmd] = { status: 'OK', info: 'ok', t: S.t };
+  if (cmd === 'alert') { S.agent.alertAt = S.t; S.agent.alertKey = S.agent.nextKey || 'manual'; clear('manual'); }
+  if (cmd === 'silence') { S.agent.alertAt = null; S.agent.alertKey = null; clear('histuse'); clear('manual'); }
+  S.agent.nextKey = null;
+  render();
+}
+
+let busy = 0;
+const track = fn => async (...a) => { busy++; try { return await fn(...a); } finally { busy--; } };
+const telemetry = track(telemetry0), dashPoll = track(dashPoll0), agentCycle = track(agentCycle0), sendCommand = track(sendCommand0);
+
+/* ---------- laço principal ---------- */
+const cycleMs = () => 3200 / S.speed;
+function cycle() {
+  S.cyc++; S.t++; physStep();
+  if (S.maturity !== 'model') telemetry();
+  const c = S.cyc;
+  later(cycleMs() * .5, () => { if (!S.tour && !S.prep) dashPoll(c % 3 === 0); });
+  if (c % 2 === 0) later(cycleMs() * .75, () => { if (!S.tour && !S.prep) agentCycle(c % 4 === 0); });
+  render();
+}
+function schedule() { nextCycle = ac + cycleMs(); }
+function fastForward(to) {
+  S.jumps = (S.jumps || 0) + 1;
+  while (S.t < to) {
+    S.t++; physStep();
+    if (S.maturity === 'model') continue;
+    const r = reading();
+    if (S.faults.net || S.faults.broker) { bufPush(r); continue; }
+    if (S.faults.iota || S.faults.apikey) continue;
+    const batch = [...S.phys.buf, r]; S.phys.buf = [];
+    setOrion(r); if (!S.faults.sub) sthPush(batch);
+  }
+  const o = S.orion;
+  S.dash = { flow: o.flow, volume: o.volume, valve: o.valve, alarm: o.alarm, mod: o.mod };
+  const have = new Set(S.app.map(p => p.t));
+  for (const p of S.sth.slice(-100)) if (!have.has(p.t)) S.app.push(p);
+  S.app.sort((a, b) => a.t - b.t); S.agent.hist = S.sth.slice(-lookback());
+  drawChart(); render();
+}
+
+/* ---------- renderização ---------- */
+const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+const VAL = { open: 'aberta', closed: 'fechada' }, ALM = { off: 'desligado', on: 'ligado', local: 'local (edge)' };
+function waterAnim(pre, q) {
+  const w = document.getElementById(pre + 'Water'), tb = document.getElementById(pre + 'Turb'), st = document.getElementById(pre + 'Stream') || { style: {}, setAttribute() {} };
+  const on = q > 0;
+  w.classList.toggle('off', !on); tb.classList.toggle('off', !on);
+  if (on) { w.style.animationDuration = Math.max(.25, 8 / q) + 's'; tb.style.animationDuration = Math.max(.12, 4 / q) + 's'; }
+  st.style.display = on ? '' : 'none';
+  if (on && pre === 'p') st.setAttribute('width', Math.max(2, Math.min(9, 2 + q / 4)));
+}
+function render() {
+  const p = S.phys, o = S.orion, d = S.dash, offline = S.faults.net || S.faults.broker;
+  setT('clock', `dia ${Math.floor(S.t / 1440)} · ${hhmm(S.t)}`);
+  waterAnim('p', p.q);
+  document.getElementById('pTank').setAttribute('height', 56 * p.level / 100);
+  document.getElementById('pTank').setAttribute('y', 100 + 56 * (1 - p.level / 100));
+  document.getElementById('pValve').setAttribute('fill', p.valve === 'closed' ? '#d6453a' : '#c99a3b');
+  const op = p.valve === 'open', f = S.fx, show = (id, on) => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
+  const wa = (id, on) => document.getElementById(id).classList.toggle('off', !on);
+  wa('wRam', op && p.q > 0 || op && (f.sh + f.tap + f.wc + f.out) > 0); wa('wSh', op && f.sh > 0); wa('wTap', op && f.tap > 0); wa('wWc', op && f.wc > 0);
+  show('sShower', op && f.sh >= 4); show('sTap', op && f.tap >= 1); show('sWc', op && f.wc > 0);
+  show('lkSh', op && S.leak); show('lkTap', op && S.drip); show('lkWc', op && S.wcLeak);
+  setT('lkTxt', [S.leak ? 'chuveiro pingando' : '', S.drip ? 'torneira gotejando' : '', S.wcLeak ? 'privada vazando' : ''].filter(Boolean).join(' · '));
+  setT('oled1', `${nf(p.q)} L/min`);
+  setT('oled2', p.alarm !== 'off' ? `ALARME · ${p.alarm === 'local' ? 'local' : 'nuvem'}` : offline ? `offline · ${p.buf.length} no buffer` : `V ${Math.round(p.vol)} L · online`);
+  const al = p.alarm !== 'off';
+  document.getElementById('buzz').setAttribute('fill', al ? '#e0590b' : '#2b2f35');
+  document.getElementById('led').setAttribute('fill', al ? '#ff4b3e' : '#5a2a26');
+  document.getElementById('espLed').setAttribute('fill', offline ? '#d6453a' : '#4cc38a');
+  setT('edgeBuf', p.buf.length ? `Buffer local: ${p.buf.length} leitura(s) esperando a rede` : 'Buffer local: vazio');
+  document.getElementById('fKeyTxt').style.display = S.faults.apikey ? '' : 'none';
+  for (const [id, f] of [['fNet', 'net'], ['fBroker', 'broker'], ['fIota', 'iota'], ['fSub', 'sub']]) document.getElementById(id).classList.toggle('on', S.faults[f]);
+  setT('oFlow', nf(o.flow)); setT('oVol', nf(o.volume)); setT('oValve', o.valve); setT('oAlarm', o.alarm); setT('oMod', hhmm(o.mod));
+  // gêmeo = o que a aplicação leu
+  const has = d.mod != null, age = has ? S.t - d.mod : null;
+  waterAnim('t', has ? d.flow : 0);
+  document.getElementById('tValve').style.fill = has && d.valve === 'closed' ? '#7a2630' : '';
+  setT('tFlow', has ? `${nf(d.flow)} L/min` : '—');
+  setT('tValveTxt', `válvula ${has ? VAL[d.valve] : '—'}`);
+  setT('tVol', `volume ${has ? nf(d.volume) + ' L' : '—'}`);
+  setT('tAlarm', `alarme ${has ? ALM[d.alarm] : '—'}`);
+  setT('tDev', has ? `último dado ${hhmm(d.mod)}` : 'sem dados');
+  const ts = document.getElementById('tSync');
+  ts.textContent = !has ? '—' : age <= 2 ? 'sincronizado' : `dessincronizado há ${age} min`;
+  ts.style.fill = !has || age <= 2 ? '' : '#ffb4a8';
+  const diff = has ? Math.abs(p.q - d.flow) : 0;
+  setT('tDiff', has && diff >= .5 ? `físico ${nf(p.q)} × gêmeo ${nf(d.flow)} L/min` : '');
+  setT('dashState', has ? `leu ${hhmm(S.t)}` : '—');
+  // dashboard
+  setT('dFlow', has ? nf(d.flow) : '—');
+  $('#dMeter').style.width = has ? Math.min(100, d.flow / 30 * 100) + '%' : '0';
+  $('#dSrc').textContent = has ? `Orion · TimeInstant ${hhmm(d.mod)} (${age <= 1 ? 'agora' : 'há ' + age + ' min'}) · escala até 30 L/min` : 'Orion · aguardando a primeira leitura';
+  const chip = (id, txt, cls) => { const e = $(id); e.textContent = txt; e.className = 'chip ' + (cls || ''); };
+  chip('#dVol', `volume ${has ? nf(d.volume) + ' L' : '—'}`);
+  chip('#dValve', `válvula ${has ? VAL[d.valve] : '—'}`, has && d.valve === 'closed' ? 'bad' : 'ok');
+  chip('#dAlarm', `alarme ${has ? ALM[d.alarm] : '—'}`, has && d.alarm !== 'off' ? 'bad' : '');
+  $('#cmdT').innerHTML = Object.keys(CMDN).map(c => { const s = o.cmd[c]; return `<tr><td class="m">${c}</td><td><span class="chip ${s ? (s.status === 'OK' ? 'ok' : 'warn') : ''}">${s ? s.status : '—'}</span></td><td class="m">${s ? esc(s.info) || '—' : '—'}</td><td class="m">${s ? hhmm(s.t) : '—'}</td></tr>`; }).join('');
+  // instalação
+  $('#evNow').textContent = 'Agora: ' + ([S.ev ? `${S.ev.n} ${nf(S.ev.q)} L/min` : '', S.tap ? `torneira ${nf(S.tap * .18)} L/min` : '', S.leak ? 'chuveiro pingando 2,0 L/min' : '', S.drip ? 'torneira gotejando 0,4 L/min' : '', S.wcLeak ? 'privada vazando (6 L a cada 12 min)' : '', S.burst ? 'rompimento 28 L/min' : ''].filter(Boolean).join(' + ') || 'sem consumo') + (p.valve === 'closed' ? ' (válvula fechada: nada passa)' : '');
+  const sv = S.agent.seen, hn = S.agent.hnow;
+  setT('histLive', !S.rules.hist.on ? 'desligado' : hn ? `agente às ${hhmm(hn.t)}: ${hn.rows.map(r => `${hh(r.h)} ${nf(r.act)} L / limite ${nf(r.lim)} L${r.over ? ' ↑' : ''}`).join(' · ')} → ${hn.cond ? 'ACIMA do padrão' : `${hn.over} de ${hn.rows.length} acima`}` : 'o agente lê o padrão no STH-Comet a cada hora cheia');
+  setT('agState', S.agent.pending ? 'aguarda aprovação' : sv ? `leu ${hhmm(S.t)}` : 'observando');
+  $('#aView').textContent = sv ? `Última leitura: vazão ${nf(sv.flow)} L/min, válvula ${VAL[sv.valve]}, alarme ${ALM[sv.alarm]}; ${S.agent.hist.length} pontos de histórico.` : 'Ainda não leu o Orion.';
+}
+function renderAgent() {
+  const A = S.agent;
+  $('#alog').innerHTML = A.log.map(e => `<li><time>${hhmm(e.t)}</time><span class="tag ${e.tag === 'age' ? 'age' : e.tag === 'alerta' ? 'alerta' : ''}">${e.tag}</span><span>${esc(e.text)}</span></li>`).join('') || '<li><span></span><span></span><span class="small">Sem decisões ainda. Ligue o vazamento e avance até 02:00.</span></li>';
+  $('#pend').hidden = !A.pending;
+  if (A.pending) $('#pendTxt').textContent = `Proposta: ${CMDN[A.pending.cmd]}. Motivo: ${A.pending.why}`;
+}
+function renderMat() {
+  for (const b of document.querySelectorAll('[data-mat]')) b.setAttribute('aria-pressed', b.dataset.mat === S.maturity);
+  $('#matTxt').textContent = MAT[S.maturity];
+  $('#manualSync').hidden = S.maturity !== 'model';
+  $('#orders').innerHTML = S.manual.map((o, i) => `<li><span>${hhmm(o.t)} · ${esc(o.who)}: ${CMDN[o.cmd]}</span><button class="btn" type="button" data-ord="${i}">Executar na instalação</button></li>`).join('');
+}
+function showInfo(n) {
+  const i = INFO[n]; if (!i) return;
+  $('#infoT').textContent = i[0]; $('#infoL').textContent = i[1]; $('#infoD').textContent = i[2];
+}
+const drawChart = () => {
+  const s = $('#chart'), W = s.clientWidth, H = s.clientHeight;
+  if (!W || !H) return;
+  const L = 34, R = 10, T = 10, B = 24, t1 = S.t, t0 = t1 - 120;
+  const app = S.app.filter(p => p.t >= t0), real = S.real.filter(p => p.t >= t0);
+  const top = Math.max(20, Math.ceil(Math.max(0, ...app.map(p => p.v), ...real.map(p => p.v)) / 10) * 10);
+  const x = t => L + (t - t0) / 120 * (W - L - R), y = v => T + (1 - v / top) * (H - T - B);
+  let g = '';
+  for (let v = 0; v <= top; v += 10) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  const step = W < 520 ? 60 : 30;
+  for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) g += `<text x="${x(t)}" y="${H - 6}" text-anchor="middle">${hhmm(t)}</text>`;
+  const path = (a, gap) => { let d = '', prev = null; for (const p of a) { d += (prev == null || p.t - prev > gap ? 'M' : 'L') + x(p.t).toFixed(1) + ' ' + y(p.v).toFixed(1); prev = p.t; } return d; };
+  g += `<path d="${path(real, 1.5)}" fill="none" stroke="var(--line-strong)" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+  g += `<path d="${path(app, 1.5)}" fill="none" stroke="var(--tel)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  const lastA = app[app.length - 1];
+  if (lastA) g += `<circle cx="${x(lastA.t)}" cy="${y(lastA.v)}" r="3.5" fill="var(--tel)"/>`;
+  if (!app.length) g += `<text x="${(L + W) / 2}" y="${H / 2}" text-anchor="middle">sem histórico nas últimas 2 h</text>`;
+  s.innerHTML = g;
+};
+const chartRO = new ResizeObserver(drawChart);
+chartRO.observe($('#chart'));
+
+/* ---------- tour ---------- */
+async function runTour() {
+  if (S.tour || S.prep) return;
+  S.prep = true; S.running = true;
+  $('#tourBtn').disabled = true; $('#tourBtn').textContent = 'Preparando…';
+  while (busy > 0) await new Promise(r => setTimeout(r, 100));
+  S.prep = false; $('#tourBtn').textContent = 'Tour guiado';
+  S.running = false;
+  for (const k in S.faults) S.faults[k] = false;
+  for (const c of document.querySelectorAll('[data-fault]')) c.checked = false;
+  S.maturity = 'twin'; renderMat();
+  S.routine = false; $('#routine').checked = false; S.tap = 0; $('#tap').value = 0; S.burst = false; setPressed('#burst', false);
+  S.leak = true; setPressed('#leak', true); S.drip = false; setPressed('#drip', false); S.wcLeak = false; setPressed('#wcLeak', false);
+  S.phys.valve = 'open'; S.phys.alarm = 'off'; S.orion.cmd = {}; S.agent.alertAt = null; S.agent.alertKey = null; S.agent.nextKey = null; S.agent.cool = {}; S.agent.pending = null;
+  fastForward((Math.floor(S.t / 1440) + 1) * 1440 + 3 * 60 - 1);
+  S.tour = { n: 0, next: null };
+  $('#tourbar').hidden = false; $('#diag').classList.add('touring'); syncButtons();
+  await gate('intro');
+  if (S.tour) { S.t++; physStep(); render(); }
+  await telemetry();
+  await dashPoll(true);
+  await agentCycle(true);
+  await gate('end');
+  endTour();
+}
+function endTour() {
+  if (!S.tour) return;
+  const nx = S.tour.next; S.tour = null; if (nx) nx();
+  $('#tourbar').hidden = true; $('#diag').classList.remove('touring');
+  for (const g of document.querySelectorAll('#diag .node.focus')) g.classList.remove('focus');
+  S.running = true; syncButtons(); schedule();
+}
+function syncButtons() {
+  $('#play').textContent = S.running ? 'Pausar' : 'Continuar';
+  for (const b of ['#play', '#night', '#tourBtn', '#speed']) $(b).disabled = !!S.tour;
+  for (const b of document.querySelectorAll('[data-cmd]')) b.disabled = !!S.tour;
+}
+function setPressed(sel, v) { const b = $(sel); b.setAttribute('aria-pressed', v); b.classList.toggle('on', v); }
+
+/* ---------- eventos ---------- */
+$('#play').addEventListener('click', () => { S.running = !S.running; syncButtons(); schedule(); });
+$('#speed').addEventListener('change', e => { S.speed = +e.target.value; schedule(); });
+$('#night').addEventListener('click', () => {
+  const day = Math.floor(S.t / 1440), target = (S.t % 1440) < 120 ? day * 1440 + 120 : (day + 1) * 1440 + 120;
+  fastForward(target);
+  alog('observa', `Avanço rápido até ${hhmm(target)}: as leituras do período foram para o Orion e o STH-Comet sem animação.`);
+});
+$('#tourBtn').addEventListener('click', runTour);
+$('#tourNext').addEventListener('click', () => { if (S.tour && S.tour.next) { const r = S.tour.next; S.tour.next = null; r(); } });
+$('#tourExit').addEventListener('click', endTour);
+document.addEventListener('keydown', e => { if (S.tour && (e.key === 'Enter' || e.key === 'ArrowRight') && !e.target.closest('input,select')) { e.preventDefault(); $('#tourNext').click(); } if (S.tour && e.key === 'Escape') endTour(); });
+$('#routine').addEventListener('change', e => { S.routine = e.target.checked; render(); });
+$('#tap').addEventListener('input', e => { S.tap = +e.target.value; $('#tapOut').textContent = nf(S.tap * .18) + ' L/min'; render(); });
+$('#leak').addEventListener('click', () => { S.leak = !S.leak; setPressed('#leak', S.leak); render(); });
+$('#burst').addEventListener('click', () => { S.burst = !S.burst; setPressed('#burst', S.burst); render(); });
+$('#drip').addEventListener('click', () => { S.drip = !S.drip; setPressed('#drip', S.drip); render(); });
+$('#wcLeak').addEventListener('click', () => { S.wcLeak = !S.wcLeak; S.wcT = 0; setPressed('#wcLeak', S.wcLeak); render(); });
+for (const c of document.querySelectorAll('[data-fault]')) c.addEventListener('change', () => { S.faults[c.dataset.fault] = c.checked; render(); });
+for (const c of document.querySelectorAll('[data-show]')) c.addEventListener('change', () => { S.show[c.dataset.show] = c.checked; });
+for (const b of document.querySelectorAll('[data-mat]')) b.addEventListener('click', () => { S.maturity = b.dataset.mat; renderMat(); render(); });
+for (const b of document.querySelectorAll('[data-amode]')) b.addEventListener('click', () => {
+  S.agent.mode = b.dataset.amode;
+  for (const x of document.querySelectorAll('[data-amode]')) x.setAttribute('aria-pressed', x === b);
+});
+for (const b of document.querySelectorAll('[data-cmd]')) b.addEventListener('click', () => sendCommand(b.dataset.cmd, 'Operador'));
+$('#orders').addEventListener('click', e => {
+  const b = e.target.closest('[data-ord]'); if (!b) return;
+  const o = S.manual.splice(+b.dataset.ord, 1)[0];
+  execute(o.cmd);
+  log({ kind: 'cmd', hop: 'Pessoa → instalação', proto: 'ação manual', body: `Alguém foi até a instalação e executou: ${CMDN[o.cmd]}.\nNenhuma mensagem passou pelo FIWARE.` });
+  renderMat(); render();
+});
+$('#manualSync').addEventListener('click', () => {
+  setOrion(reading()); if (!S.faults.sub) sthPush([reading()]);
+  log({ kind: 'tel', hop: 'Pessoa → Orion', proto: 'HTTP PATCH · digitado à mão', body: `Alguém leu o display do ESP32 e digitou:\n\nPATCH /v2/entities/${ENT}/attrs\n${HDR}\n\n${JSON.stringify({ flow: { type: 'Number', value: S.phys.q }, volume: { type: 'Number', value: S.phys.vol } }, null, 2)}` });
+  pulse('orion'); render();
+});
+$('#approve').addEventListener('click', () => { const p = S.agent.pending; if (!p) return; S.agent.pending = null; alog('age', `Aprovado. Envio o comando ${p.cmd} (${CMDN[p.cmd]}).`); S.agent.nextKey = p.key; sendCommand(p.cmd, 'Agente'); });
+$('#reject').addEventListener('click', () => { const p = S.agent.pending; if (!p) return; S.agent.pending = null; alog('observa', `Proposta recusada (${CMDN[p.cmd]}). Volto a observar.`); });
+$('#mlist').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; S.sel = +b.dataset.m; S.follow = false; $('#follow').checked = false; renderMsgs(); });
+$('#follow').addEventListener('change', e => { S.follow = e.target.checked; if (S.follow && S.msgs[0]) S.sel = S.msgs[0].id; renderMsgs(); });
+$('#copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#mBody').textContent); $('#copy').textContent = 'Copiado'; } catch (e) { $('#copy').textContent = 'Não copiou'; }
+  setTimeout(() => { $('#copy').textContent = 'Copiar'; }, 1500);
+});
+
+/* ---------- gatilhos ---------- */
+const RLIM = { 'hist.pct': [0, 300], 'hist.add': [0, 500], 'hist.n': [1, 6], 'night.min': [0.5, 30], 'night.dur': [1, 30], 'night.from': [0, 23], 'night.to': [0, 23], 'high.min': [1, 40], 'high.dur': [1, 30], 'close.after': [1, 60], 'silence.after': [1, 30], edge: [5, 40] };
+const getR = k => k.split('.').reduce((o, x) => o[x], S.rules);
+function putR(k, v) { const ks = k.split('.'), last = ks.pop(); ks.reduce((o, x) => o[x], S.rules)[last] = v; }
+function fillRules() {
+  for (const i of document.querySelectorAll('[data-rv]')) { const v = getR(i.dataset.rv); if (i.type === 'checkbox') i.checked = v; else i.value = v; }
+  for (const d of document.querySelectorAll('[data-rule]')) d.classList.toggle('off', !S.rules[d.dataset.rule].on);
+  setT('edgeRule', `Regra local: Q ≥ ${S.rules.edge} L/min liga o alarme`);
+}
+function ruleLine(n) {
+  const R = S.rules, off = r => r.on ? '' : ' (desligado)';
+  return [
+    `1. Vazamento noturno${off(R.night)}: vazão ≥ ${nf(R.night.min)} L/min por ${R.night.dur} min, das ${hh(R.night.from)} às ${hh(R.night.to)} → ligo o alarme.`,
+    `2. Consumo alto${off(R.high)}: vazão ≥ ${nf(R.high.min)} L/min por ${R.high.dur} min → ligo o alarme.`,
+    `3. Alarme sem efeito${off(R.close)}: alarme de um gatilho ligado há ${R.close.after} min e a causa continua (a mesma vazão, ou água passando no caso do gatilho 5) → fecho a válvula. Alarme ligado por uma pessoa não fecha a válvula.`,
+    `4. Tudo parado${off(R.silence)}: vazão zero por ${R.silence.after} min, sem gatilho ativo ou com o registro fechado → desligo o alarme.`,
+    `5. Consumo acima do histórico${off(R.hist)}: consumo da hora ≥ maior consumo dessa hora nos 7 dias anteriores + ${R.hist.pct}% + ${R.hist.add} L, em ${R.hist.n} ${R.hist.n === 1 ? 'hora cheia' : 'horas cheias seguidas'} → ligo o alarme.`,
+    `No ESP32 (edge): alarme local com vazão ≥ ${R.edge} L/min, mesmo sem internet.`][n];
+}
+const RLINE = { night: 0, high: 1, close: 2, silence: 3, hist: 4, edge: 5 };
+function setRule(k, v, src) {
+  const lim = RLIM[k];
+  if (lim) { v = Math.min(lim[1], Math.max(lim[0], v)); if (!k.endsWith('.min')) v = Math.round(v); else v = Math.round(v * 2) / 2; }
+  putR(k, v); if (k.startsWith('hist.')) S.agent.baseKey = null; fillRules();
+  const line = ruleLine(RLINE[k.split('.')[0]]);
+  alog('regra', `${src === 'chat' ? 'Gatilho alterado pelo chat' : 'Gatilho alterado'}: ${line}`);
+  render(); return line;
+}
+for (const i of document.querySelectorAll('[data-rv]')) i.addEventListener('change', () => {
+  if (i.type === 'checkbox') return setRule(i.dataset.rv, i.checked);
+  const v = parseFloat(String(i.value).replace(',', '.'));
+  if (Number.isNaN(v)) { fillRules(); return; }
+  setRule(i.dataset.rv, v);
+});
+$('#rulesReset').addEventListener('click', () => { S.rules = JSON.parse(JSON.stringify(RULES0)); fillRules(); alog('regra', 'Gatilhos de volta aos valores padrão.'); render(); });
+
+/* ---------- chat com o agente ---------- */
+const chatLog = [];
+const norm = s => s.replace(/%/g, ' % ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const STHURL = `/STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow`;
+function renderChat() {
+  const c = $('#chat');
+  c.innerHTML = chatLog.map(m => `<div class="${m.who}${m.wait ? ' wait' : ''}">${esc(m.text)}${m.src ? `<span class="src">fonte: ${esc(m.src)}</span>` : ''}</div>`).join('')
+    || '<p class="empty">Pergunte, por exemplo, "qual a vazão agora?", "tem vazamento?" ou "mude o consumo alto para 12".</p>';
+  c.scrollTop = c.scrollHeight;
+}
+async function getOrion() {
+  const m = log({ kind: 'qry', hop: 'Agente → Orion', proto: 'HTTP GET · NGSI v2 · pergunta do chat', body: `GET /v2/entities/${ENT}?options=keyValues\n${HDR}` });
+  await fly('ag_or', 'qry', 'GET'); const o = { ...S.orion }; await fly('ag_or~', 'qry', '200');
+  m.body += `\n\n200 OK\n${JSON.stringify(keyValues(o), null, 2)}`; renderMsgs(); return o;
+}
+async function getSth(q, pick) {
+  const m = log({ kind: 'qry', hop: 'Agente → STH-Comet', proto: 'HTTP GET · API do STH · pergunta do chat', body: `GET ${STHURL}?${q}\n${HDR}` });
+  await fly('ag_sth', 'qry', 'GET'); const pts = pick(); await fly('ag_sth~', 'qry', '200');
+  return { m, pts };
+}
+const rawBody = pts => JSON.stringify({ contextResponses: [{ contextElement: { attributes: [{ name: 'flow', values: pts.slice(-4).map(p => ({ recvTime: iso(p.t), attrType: 'Number', attrValue: p.v })) }], id: ENT, isPattern: false, type: TYPE }, statusCode: { code: '200', reasonPhrase: 'OK' } }] }, null, 2) + (pts.length > 4 ? `\n(${pts.length} valores; mostrando os 4 últimos)` : '');
+function stale(o) { const age = S.t - o.mod; return age > 4 ? `\n\nAtenção: o último dado no Orion é das ${hhmm(o.mod)}, há ${age} min. O ESP32 pode estar sem conexão, ou algo no caminho parou.` : ''; }
+function sthGap(pts) { const last = pts[pts.length - 1]; return !last || S.t - last.t > 4 ? `\n\nO STH-Comet não recebe leituras desde ${last ? hhmm(last.t) : 'o começo'}. A subscription para o STH pode estar faltando, ou os dados não chegam ao Orion.` : ''; }
+const dayStart = () => Math.floor(S.t / 1440) * 1440;
+const ORSRC = o => `Orion · GET /v2/entities/…:001?options=keyValues · TimeInstant ${hhmm(o.mod)}`;
+function notYet(o, k) {
+  const pair = k === 'valve' ? ['close', 'open'] : ['alert', 'silence'];
+  const c = pair.map(x => [x, S.orion.cmd[x]]).filter(([, s]) => s && s.status === 'OK' && s.t >= o.mod).sort((a, b) => b[1].t - a[1].t)[0];
+  return c ? `\n\nO comando ${c[0]} foi confirmado às ${hhmm(c[1].t)} (${c[0]}_status = OK), mas o atributo ${k} só muda no Orion quando chegar a próxima leitura do ESP32. Comando confirmado e estado informado são coisas diferentes.` : '';
+}
+async function attr(k) {
+  const o = await getOrion(), R = S.rules;
+  let txt;
+  if (k === 'flow') txt = `Agora a vazão é ${nf(o.flow)} L/min.` + (o.valve === 'closed' ? ' A válvula está fechada, então nada passa.' : o.flow === 0 ? ' Ninguém está usando água neste momento. Lembre que o sensor não mede menos de 1 L/min.' : o.flow >= R.high.min ? ` Está acima do gatilho de consumo alto (${nf(R.high.min)} L/min).` : '');
+  if (k === 'valve') txt = `A válvula está ${VAL[o.valve]}.` + (o.valve === 'closed' ? ' Para reabrir, peça "abra a válvula".' : '');
+  if (k === 'alarm') txt = o.alarm === 'on' ? 'O alarme está ligado, por um comando que veio da nuvem.' : o.alarm === 'local' ? `O alarme está ligado pelo próprio ESP32: regra local do firmware, vazão ≥ ${R.edge} L/min.` : 'O alarme está desligado.';
+  if (k === 'volume') txt = `O hidrômetro marca ${nf(o.volume)} L acumulados.`;
+  if (k === 'mod') txt = `A última leitura chegou ao Orion às ${hhmm(o.mod)} (atributo TimeInstant), há ${S.t - o.mod} min.`;
+  if (k === 'valve' || k === 'alarm') txt += notYet(o, k);
+  return { text: txt + stale(o), src: ORSRC(o) };
+}
+async function lastHour(kind) {
+  const { m, pts } = await getSth('lastN=60', () => S.sth.filter(p => p.t > S.t - 60));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  if (!pts.length) return { text: 'O STH-Comet não tem leituras da última hora.' + sthGap(pts), src: 'STH-Comet · lastN=60' };
+  const sum = pts.reduce((s, p) => s + p.v, 0), use = pts.filter(p => p.v > 0);
+  const txt = kind === 'sum'
+    ? `Na última hora passaram cerca de ${nf(sum)} L. Somei ${pts.length} leituras do STH-Comet: cada uma é a vazão média de 1 minuto, então L/min × 1 min dá litros.`
+    : `A vazão média da última hora foi ${nf(sum / pts.length)} L/min. Contando só os ${use.length} minutos com uso, ${nf(use.length ? use.reduce((s, p) => s + p.v, 0) / use.length : 0)} L/min.`;
+  return { text: txt + (pts.length < 55 ? `\n\nSó ${pts.length} das 60 leituras esperadas estão no histórico.` : '') + sthGap(pts), src: 'STH-Comet · lastN=60' };
+}
+async function today(kind) {
+  const d0 = dayStart(), q = `aggrMethod=${kind}&aggrPeriod=hour&dateFrom=${iso(d0).replace('Z', '.000Z')}`;
+  const { m, pts } = await getSth(q, () => S.sth.filter(p => p.t >= d0));
+  const byH = {};
+  for (const p of pts) { const h = Math.floor((p.t - d0) / 60); const b = byH[h] || (byH[h] = { samples: 0, sum: 0, max: 0 }); b.samples++; b.sum += p.v; b.max = Math.max(b.max, p.v); }
+  const points = Object.entries(byH).map(([h, b]) => ({ offset: +h, samples: b.samples, [kind]: r1(kind === 'sum' ? b.sum : b.max) }));
+  m.body += `\n\n200 OK\n${JSON.stringify({ contextResponses: [{ contextElement: { attributes: [{ name: 'flow', values: [{ _id: { origin: iso(d0), resolution: 'hour' }, points }] }], id: ENT, isPattern: false, type: TYPE }, statusCode: { code: '200', reasonPhrase: 'OK' } }] }, null, 2)}`; renderMsgs();
+  if (!pts.length) return { text: 'O STH-Comet ainda não tem leituras de hoje.' + sthGap(pts), src: `STH-Comet · aggrMethod=${kind}&aggrPeriod=hour` };
+  if (kind === 'sum') {
+    const tot = pts.reduce((s, p) => s + p.v, 0), top = points.reduce((a, b) => b.sum > a.sum ? b : a);
+    return { text: `Hoje, desde 00:00, passaram cerca de ${nf(tot)} L. A hora de maior consumo foi a das ${hh(top.offset)}, com ${nf(top.sum)} L.` + sthGap(pts), src: `STH-Comet · aggrMethod=sum&aggrPeriod=hour (agregado por hora)` };
+  }
+  const pk = pts.reduce((a, b) => b.v > a.v ? b : a);
+  return { text: `O pico de hoje foi ${nf(pk.v)} L/min, às ${hhmm(pk.t)}.` + (pk.v >= S.rules.edge ? ` Passou do limite do alarme local do ESP32 (${S.rules.edge} L/min).` : '') + sthGap(pts), src: `STH-Comet · aggrMethod=max&aggrPeriod=hour; o minuto exato vem das leituras brutas` };
+}
+async function history() {
+  const { m, pts } = await getSth('lastN=10', () => S.sth.slice(-10));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  if (!pts.length) return { text: 'O histórico está vazio.' + sthGap(pts), src: 'STH-Comet · lastN=10' };
+  return { text: 'Últimas leituras no STH-Comet:\n' + pts.map(p => `${hhmm(p.t)}  ${nf(p.v)} L/min`).join('\n') + sthGap(pts), src: 'STH-Comet · lastN=10' };
+}
+async function getBase() {
+  const d0 = dayStart(), q = `aggrMethod=sum&aggrPeriod=hour&dateFrom=${iso(d0 - 7 * 1440)}&dateTo=${iso(S.t)}`;
+  const { m, pts } = await getSth(q, () => baselineOf());
+  m.body += `\n\n200 OK\n(um documento por dia, com 24 pontos { offset: hora, samples, sum })\n\nPadrão por hora calculado pelo agente (maior · médio dos 7 dias anteriores):\n` + pts.max.map((v, i) => `${hh(i)}  ${nf(v)} L · ${nf(pts.mean[i])} L`).join('\n'); renderMsgs();
+  return pts;
+}
+async function compareHist() {
+  const R = S.rules.hist, base = await getBase(), hc = histCheck(base), h = Math.floor((S.t % 1440) / 60);
+  const { m, pts } = await getSth('lastN=60', () => S.sth.filter(p => p.t > S.t - 60));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  const pt = pattern(pts), cur = [...hourly(Math.floor(S.t / 60) * 60, S.t + 1).values()][0] || 0;
+  let txt = `Comparo cada hora cheia com a mesma hora nos ${base.days} dias anteriores. O limite é o maior consumo daquela hora na semana + ${R.pct}% + ${R.add} L.\n\n` + hc.rows.map(r => `• ${rowTxt(r)}; média da semana ${nf(r.mean)} L${r.over ? ' ↑' : ''}`).join('\n')
+    + `\n• hora em curso (desde ${hh(h)}): ${nf(cur)} L até agora; o maior da semana nessa hora foi ${nf(base.max[h])} L`;
+  txt += hc.cond ? `\n\nO consumo está acima do padrão em ${hc.rows.length === 1 ? 'a última hora cheia' : `${hc.rows.length} horas cheias seguidas`}.` + (pt.text ? ` Hipótese: ${pt.text}.` : '') + (R.on ? '' : ' O gatilho 5 está desligado, então não vou agir.')
+    : hc.over ? `\n\n${hc.over} de ${hc.rows.length} horas acima do limite: ainda não basta para o gatilho 5.` + (pt.text ? ` Mas já vejo: ${pt.text}.` : '')
+    : `\n\nEstá dentro do normal para estes horários.` + (pt.text ? ` Mesmo assim, o padrão da última hora chama atenção: ${pt.text}.` : '');
+  if (base.max[h] > 60 && !hc.cond) txt += '\n\nNeste horário a casa costuma usar bastante água, e um vazamento pequeno se perde no meio do uso normal. De madrugada o padrão é perto de zero, e aí qualquer consumo aparece.';
+  return { text: txt + sthGap(pts), src: 'STH-Comet · agregado por hora (7 dias anteriores e hoje) + lastN=60' };
+}
+async function origin() {
+  const { m, pts } = await getSth('lastN=60', () => S.sth.filter(p => p.t > S.t - 60));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  const pt = pattern(pts);
+  const txt = pt.kind === 'none'
+    ? 'Não vejo na última hora um padrão típico de vazamento (vazão contínua ou picos regulares sem uso).'
+    : `Pelo padrão da última hora: ${pt.text}.`;
+  return { text: txt + '\n\nÉ uma hipótese: há um só medidor, no registro geral, e ele mede apenas o total da casa. Não dá para afirmar qual ponto vaza. E um gotejamento abaixo de 1 L/min, como uma torneira pingando, nem aparece no sensor.' + sthGap(pts), src: 'STH-Comet · lastN=60' };
+}
+async function diagnose() {
+  const o = await getOrion(), R = S.rules, n = lookback();
+  const base = R.hist.on ? await getBase() : null;
+  const { m, pts } = await getSth(`lastN=${n}`, () => S.sth.slice(-n));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  const hc = base ? histCheck(base) : null, pt = pattern(pts);
+  const h = Math.floor((S.t % 1440) / 60), night = inWin(h, R.night.from, R.night.to);
+  let c = 0; for (let i = pts.length - 1; i >= 0 && pts[i].v > 0 && pts[i].v >= R.night.min; i--) c++;
+  let hi = 0; for (let i = pts.length - 1; i >= 0 && pts[i].v >= R.high.min; i--) hi++;
+  let any = 0; for (let i = pts.length - 1; i >= 0 && pts[i].v > 0; i--) any++;
+  const alarm = o.alarm === 'off' ? 'O alarme está desligado.' : `O alarme está ${o.alarm === 'local' ? 'ligado pelo ESP32' : 'ligado'}.`;
+  let txt;
+  if (o.valve === 'closed') txt = `A válvula está fechada: nenhuma água passa. ${alarm} Antes de reabrir, vale inspecionar a instalação.`;
+  else if (c >= R.night.dur && night) txt = `Sim, parece vazamento: são ${c} min seguidos com vazão ≥ ${nf(R.night.min)} L/min (agora ${nf(o.flow)} L/min), dentro da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). ${alarm}` + (R.night.on ? '' : ' O gatilho 1 está desligado, por isso eu não agi.');
+  else if (hi >= R.high.dur) txt = `O consumo está alto: ${hi} min seguidos acima de ${nf(R.high.min)} L/min (agora ${nf(o.flow)} L/min). Pode ser mangueira esquecida ou rompimento. ${alarm}`;
+  else if (c >= R.night.dur) txt = `Há ${c} min seguidos de vazão (agora ${nf(o.flow)} L/min), mas fora da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). De dia isso pode ser uso normal, como banho ou máquina de lavar; o gatilho 1 só olha a madrugada. ${alarm}`;
+  else if (hc && hc.cond) txt = `O consumo está acima do padrão da semana: ${hc.rows.map(rowTxt).join('; ')}.` + (pt.text ? ` Hipótese: ${pt.text}.` : '') + ` ${alarm}`;
+  else if (o.flow === 0) txt = `Nada fora do normal: a vazão está zerada${hc ? ` e as últimas horas cheias estão dentro do padrão da semana` : ''}${pt.text ? `. Só um ponto: ${pt.text}` : ''}. ${alarm} Um gotejamento abaixo de 1 L/min não apareceria, porque a turbina do sensor mal gira.`;
+  else if (night && any >= R.night.dur) txt = `Há ${any} min seguidos de vazão de madrugada (agora ${nf(o.flow)} L/min), mas abaixo do limite do gatilho 1 (${nf(R.night.min)} L/min), por isso não disparei. Se isso for vazamento, o limite está alto demais. ${alarm}`;
+  else txt = `Nada fora do normal: vazão de ${nf(o.flow)} L/min${any > 1 ? `, há ${any} min seguidos` : ''}, abaixo dos gatilhos. ${alarm}`;
+  return { text: txt + stale(o) + sthGap(pts), src: `Orion (estado atual) + STH-Comet (lastN=${n}${base ? ' e padrão de 7 dias' : ''})` };
+}
+function why() {
+  const d = S.agent.log.find(e => e.tag === 'analisa' || (e.tag === 'age' && e.text.startsWith('A pedido no chat')));
+  if (d && d.tag === 'age') return { text: `Às ${hhmm(d.t)} você me pediu no chat e eu obedeci: ${d.text.replace('A pedido no chat, envio', 'enviei')} Não foi decisão minha; nenhum gatilho tinha disparado.`, src: 'registro de decisões do agente' };
+  if (!d) return { text: 'Ainda não tomei nenhuma decisão. Eu só ajo quando um gatilho dispara; pergunte "quais são os gatilhos?".' };
+  const after = S.agent.log.slice(0, S.agent.log.indexOf(d)).reverse().find(e => e.tag === 'age' || e.tag === 'aguarda');
+  return { text: `Minha última decisão foi às ${hhmm(d.t)}: ${d.text}` + (after ? `\n\nDepois: ${after.text}` : ''), src: 'registro de decisões do agente' };
+}
+async function order(cmd) {
+  const o = await getOrion();
+  const done = { close: o.valve === 'closed', open: o.valve === 'open', alert: o.alarm === 'on', silence: o.alarm === 'off' }[cmd];
+  const now = { close: 'A válvula já está fechada', open: 'A válvula já está aberta', alert: 'O alarme já está ligado', silence: 'O alarme já está desligado' }[cmd];
+  if (done) return { text: `${now}, segundo o Orion. Não envio nada.` + stale(o), src: ORSRC(o) };
+  if (S.maturity !== 'twin') { await sendCommand(cmd, 'Agente'); return { text: `No nível "${S.maturity === 'model' ? 'modelo' : 'sombra'}" o digital não atua sobre a instalação. Deixei a ordem de ${CMDN[cmd]} para uma pessoa executar (veja Nível de integração).` }; }
+  const before = S.orion.cmd[cmd];
+  alog('age', `A pedido no chat, envio o comando ${cmd} (${CMDN[cmd]}).`);
+  await sendCommand(cmd, 'Agente');
+  const st = S.orion.cmd[cmd], hitl = S.agent.mode === 'hitl' ? ' O pedido veio de uma pessoa, então não precisei de aprovação.' : '';
+  const src = `Orion · PATCH /v2/entities/…:001/attrs {"${cmd}": {"type": "command", "value": ""}}`;
+  if (st && st !== before && st.status === 'OK') return { text: `Feito: mandei ${CMDN[cmd]}. O ESP32 confirmou e o Orion mostra ${cmd}_status = OK. O atributo ${cmd === 'close' || cmd === 'open' ? 'valve' : 'alarm'} da entidade muda na próxima leitura que o ESP32 publicar.` + hitl, src };
+  if (st && st !== before) return { text: `Enviei o comando, mas ${cmd}_status continua ${st.status}: o ESP32 não confirmou. Veja o ✗ no diagrama e a mensagem em vermelho.` + hitl, src };
+  return { text: 'O comando não chegou ao dispositivo: o Orion não conseguiu repassá-lo ao IoT Agent. Veja a mensagem em vermelho em Mensagens.', src };
+}
+function ruleByChat(n, v) {
+  const has = re => re.test(n), mins = has(/\bminutos?\b/);
+  let k = null;
+  if (has(/\b(local|esp|esp32|edge|firmware|placa)\b/)) k = 'edge';
+  else if (has(/fech|valvula/)) k = 'close.after';
+  else if (has(/deslig|silenc|zerad|parad/)) k = 'silence.after';
+  else if (has(/historic|padrao/)) k = has(/\bhoras?\b/) ? 'hist.n' : has(/%|por ?cento/) ? 'hist.pct' : 'hist.add';
+  else if (has(/noturn|vazament|madrugada|noite/)) k = mins ? 'night.dur' : 'night.min';
+  else if (has(/\balto\b|consumo|mangueira|excess/)) k = mins ? 'high.dur' : 'high.min';
+  if (!k) return { text: 'Qual gatilho? Diga, por exemplo, "mude o gatilho noturno para 1,5", "mude o consumo alto para 12" ou "consumo alto por 3 minutos".' };
+  const line = setRule(k, v, 'chat');
+  return { text: `Pronto. ${line}` + (k === 'edge' ? '\n\nEssa regra roda no firmware do ESP32. Numa instalação real, mudá-la exige regravar a placa ou criar um comando de configuração; aqui ela vale na hora.' : ''), src: 'cartão Gatilhos dos alertas' };
+}
+const HELP = 'Posso responder sobre:\n• vazão, válvula, alarme, volume e última leitura (consulto o Orion);\n• consumo, média, pico e histórico (consulto o STH-Comet);\n• se há vazamento (Orion + STH-Comet) e onde ele pode estar;\n• se o consumo está normal, comparado hora a hora com os 7 dias anteriores;\n• os gatilhos e por que tomei a última decisão.\n\nTambém executo ordens: "feche a válvula", "abra a válvula", "ligue o alarme", "desligue o alarme". E mudo gatilhos: "mude o consumo alto para 12".';
+async function reply(raw) {
+  const n = ' ' + norm(raw).replace(/[?!;:]/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  const has = re => re.test(n), num = (n.match(/(\d+(?:[.,]\d+)?)/) || [])[1];
+  if (has(/^ (oi|ola|bom dia|boa tarde|boa noite|e ai) $/)) return { text: 'Olá! Sou o agente do Lab4Bits Flux. Pergunte sobre a vazão, a válvula, o alarme, o consumo ou os gatilhos, ou peça para eu agir ("feche a válvula").' };
+  if (has(/ajuda|o que (voce )?(sabe|pode|faz)|exemplos?\b|que perguntas/)) return { text: HELP };
+  const CMDRE = [
+    ['silence', /\b(desligue|desligar|desliga|silencie|silenciar|silencia|apague|apagar|cale)\b.*\b(alarme|sirene|buzzer)/],
+    ['alert', /\b(ligue|ligar|liga|ative|ativar|ativa|acione|acionar|aciona|dispare|disparar|toque|tocar)\b.*\b(alarme|sirene|buzzer)/],
+    ['close', /\b(feche|fechar|fecha|bloqueie|bloquear|corte|cortar)\b.*\b(valvula|agua|registro)/],
+    ['open', /\b(abra|abrir|abre|libere|liberar|reabra|reabrir)\b.*\b(valvula|agua|registro)/]];
+  for (const [cmd, re] of CMDRE) if (re.test(n)) return order(cmd);
+  if (num && (has(/\b(mud|alter|ajust|coloq|defin|pass|ponh|troqu|baix|aument|sub|reduz)/) || has(/\b(gatilho|limite|consumo alto|noturno|alarme local)\b.*\b(para|por|em)\b \d/))) return ruleByChat(n, parseFloat(num.replace(',', '.')));
+  if (has(/gatilho|trigger|\bregras?\b|\blimites?\b|criterio|quando (voce )?(age|agir|alerta|dispara|liga)/)) return { text: 'Gatilhos que eu confiro a cada leitura:\n' + [0, 1, 2, 3, 4, 5].map(ruleLine).join('\n') + '\n\nAjuste no cartão Gatilhos dos alertas ou peça aqui, por exemplo: "mude o consumo alto para 12".', src: 'configuração do agente (aplicação) e do firmware (edge)' };
+  if (has(/por ?que|motivo|expli|justifi/)) return why();
+  if (has(/\bonde\b|origem|localiz|qual ponto|que ponto|de qual/)) return origin();
+  if (has(/padrao|esperad|comparad|habitual|acima do (normal|historico)|consumo (esta )?normal|fora do (normal|padrao)|semana/)) return compareHist();
+  if (has(/vazament|vazando|\bvaza\b|tudo (bem|certo|ok)|\bnormal\b|problema|anomal|resumo|situacao|status geral|como (esta|anda|vai)/)) return diagnose();
+  if (has(/consum|gast|litros|quanto (de )?agua|quanto (foi|usou|passou|gastou)/)) return has(/hoje|\bdia\b/) ? today('sum') : lastHour('sum');
+  if (has(/pico|maxim|\bmaior\b|mais alt/)) return today('max');
+  if (has(/\bmedia\b/)) return lastHour('mean');
+  if (has(/historic|ultimas|leituras|grafico|serie|tendencia/)) return history();
+  if (has(/volume|hidrometro|acumulad|totaliz/)) return attr('volume');
+  if (has(/valvula|registro/)) return attr('valve');
+  if (has(/alarme|sirene|buzzer|\balerta\b/)) return attr('alarm');
+  if (has(/ultima (leitura|atualizacao)|atualiz|timeinstant|quando chegou/)) return attr('mod');
+  if (has(/vazao|fluxo|\bflow\b|agora|atual|passando|correndo/)) return attr('flow');
+  return { text: 'Não entendi essa. Sou um agente simulado, com regras fixas: respondo sobre vazão, válvula, alarme, volume, consumo, média, pico, histórico, vazamento e gatilhos, e executo ordens como "feche a válvula". Digite "ajuda" para ver exemplos.' };
+}
+async function ask(q) {
+  q = q.trim(); if (!q || S.asking) return;
+  chatAdd('u', q);
+  if (S.tour) { chatAdd('a', 'Estou no tour guiado agora. Pergunte de novo quando ele terminar.'); return; }
+  S.asking++; $('#askBtn').disabled = true;
+  const w = chatAdd('a', 'consultando…'); w.wait = true; renderChat();
+  try { const r = await reply(q); w.wait = false; w.text = r.text; w.src = r.src; }
+  catch (e) { w.wait = false; w.text = 'Algo deu errado ao consultar a plataforma.'; }
+  finally { S.asking--; $('#askBtn').disabled = false; renderChat(); render(); }
+}
+function chatAdd(who, text) { const m = { who, text }; chatLog.push(m); if (chatLog.length > 60) chatLog.shift(); renderChat(); return m; }
+$('#ask').addEventListener('submit', e => { e.preventDefault(); const i = $('#q'); const v = i.value; i.value = ''; ask(v); });
+$('#sugg').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) ask(b.dataset.q); });
+
+/* ---------- início ---------- */
+buildSVG();
+fastForward(8 * 1440 + 19 * 60);
+fillRules(); renderChat(); renderMat(); renderAgent(); showInfo('orion'); renderMsgs(); syncButtons();
+requestAnimationFrame(frame);
+if (location.hash === '#tour') runTour(); else schedule();
+}
+</script>
+<footer class="bb-foot">Simulador · versão 1.2.3 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Lab4Bits</a><br>FIWARE é marca da FIWARE Foundation. Citação apenas descritiva: projeto educacional independente, sem vínculo com os titulares nem aprovação deles.</footer>
+</body>
+</html>

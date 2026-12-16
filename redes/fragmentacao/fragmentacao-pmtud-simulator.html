@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.7.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Fragmentação IPv4 / IPv6 PMTUD</title>
+<style>
+  :root {
+    --bg:  #f7f5ef; --bg2: #eeeae0; --bg3: #e3dfd4;
+    --brd: rgba(40,38,32,.15); --brd2: rgba(40,38,32,.28);
+    --tx:  #2c2c2a; --tx2: #5f5e5a; --tx3: #888780;
+    --ok:  #1D9E75; --warn: #BA7517; --err: #A32D2D; --inf: #185FA5;
+    --rad: 8px; --font: 'Courier New', Courier, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1a18; --bg2: #242422; --bg3: #2e2e2b;
+      --brd: rgba(210,205,190,.12); --brd2: rgba(210,205,190,.25);
+      --tx: #d3d1c7; --tx2: #888780; --tx3: #5f5e5a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+      --bg: #1a1a18; --bg2: #242422; --bg3: #2e2e2b;
+      --brd: rgba(210,205,190,.12); --brd2: rgba(210,205,190,.25);
+      --tx: #d3d1c7; --tx2: #888780; --tx3: #5f5e5a;
+      color-scheme: dark;
+    }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--tx); min-height: 100vh; padding: 20px; max-width: 920px; margin: 0 auto; }
+  h1  { font-size: 15px; font-weight: bold; border-bottom: 0.5px solid var(--brd2); padding-bottom: 8px; margin-bottom: 14px; }
+  h1 span { color: var(--tx3); font-weight: normal; font-size: 11px; margin-left: 8px; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab  { padding: 5px 14px; border: 0.5px solid var(--brd2); border-radius: var(--rad); font-size: 12px; cursor: pointer; background: var(--bg2); color: var(--tx2); font-family: var(--font); transition: all .15s; }
+  .tab.active { background: var(--tx); color: var(--bg); border-color: transparent; }
+  .tab:hover:not(.active) { background: var(--bg3); }
+
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  @media(max-width:600px){ .controls { grid-template-columns: 1fr; } }
+  .ctrl { background: var(--bg2); border: 0.5px solid var(--brd); border-radius: var(--rad); padding: 10px 12px; }
+  .ctrl label { font-size: 10px; color: var(--tx3); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .07em; }
+  .crow { display: flex; align-items: center; gap: 8px; }
+  .crow input[type=range] { flex: 1; accent-color: var(--inf); }
+  .crow span { font-size: 12px; font-weight: bold; min-width: 50px; text-align: right; }
+  select { font-family: var(--font); font-size: 12px; background: var(--bg); border: 0.5px solid var(--brd2); border-radius: var(--rad); padding: 5px 8px; color: var(--tx); width: 100%; cursor: pointer; }
+
+  #cvs { width: 100%; height: 320px; border: 0.5px solid var(--brd); border-radius: var(--rad); background: var(--bg2); display: block; }
+
+  .stats { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .sc { background: var(--bg2); border: 0.5px solid var(--brd); border-radius: var(--rad); padding: 8px 12px; flex: 1; min-width: 80px; }
+  .sc .sv { font-size: 18px; font-weight: bold; }
+  .sc .sl { font-size: 10px; color: var(--tx3); text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }
+
+  #fd { margin-top: 10px; background: var(--bg2); border: 0.5px solid var(--brd); border-radius: var(--rad); padding: 10px 12px; min-height: 72px; }
+  .fdt { font-weight: bold; font-size: 11px; margin-bottom: 6px; }
+  .fr  { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .fs  { height: 22px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: bold; white-space: nowrap; padding: 0 5px; }
+  .fs.g  { background: #1D9E75; color:#fff; }
+  .fs.b  { background: #378ADD; color:#fff; }
+  .fs.o  { background: #EF9F27; color:#fff; }
+  .fs.r  { background: #E24B4A; color:#fff; }
+  .fs.p  { background: #8B3DBA; color:#fff; }
+  .sep   { color: var(--tx3); font-size: 11px; margin: 0 2px; }
+
+  .brow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button { font-family: var(--font); font-size: 11px; padding: 7px 16px; border: 0.5px solid var(--brd2); border-radius: var(--rad); background: var(--bg); color: var(--tx); cursor: pointer; transition: all .15s; }
+  button:hover { background: var(--bg3); }
+  button.pri { background: var(--tx); color: var(--bg); border-color: transparent; }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+
+  #log { margin-top: 10px; background: var(--bg2); border: 0.5px solid var(--brd); border-radius: var(--rad); padding: 8px 10px; height: 170px; overflow-y: auto; font-size: 11px; line-height: 1.7; }
+  .en  { border-bottom: 0.5px solid var(--brd); padding: 2px 0; display: flex; gap: 8px; }
+  .en:last-child { border-bottom: none; }
+  .ts  { color: var(--tx3); min-width: 52px; }
+  .ok  { color: var(--ok); }
+  .wn  { color: var(--warn); }
+  .er  { color: var(--err); }
+  .in  { color: var(--inf); }
+
+  footer { margin-top: 18px; padding-top: 10px; border-top: 0.5px solid var(--brd); font-size: 10px; color: var(--tx3); line-height: 1.9; }
+</style>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" href="../../assets/lab4bits-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/lab4bits-icone-180-apple-touch.png">
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('lab4bits-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<nav class="bb-bar" style="margin-bottom:20px" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.7.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+
+<h1>Simulador — Fragmentação IPv4 / IPv6 &amp; PMTUD <span>PMTUD iterativo fim a fim · remontagem exclusiva no destino final (RFC 791 / RFC 8200)</span></h1>
+
+<div class="tabs">
+  <button class="tab active" onclick="setMode('ipv4')">IPv4 — Fragmentação</button>
+  <button class="tab"        onclick="setMode('ipv6')">IPv6 — PMTUD</button>
+  <button class="tab"        onclick="setMode('pmtud4')">IPv4 — PMTUD (DF=1)</button>
+</div>
+
+<div class="controls">
+  <div class="ctrl">
+    <label>Tamanho do pacote (bytes)</label>
+    <div class="crow">
+      <input type="range" id="pkt-sz" min="100" max="4000" value="1500" step="10" oninput="onSz(this.value)">
+      <span id="sz-lbl">1500 B</span>
+    </div>
+  </div>
+  <div class="ctrl">
+    <label>Cenário de rota</label>
+    <select id="scen" onchange="onScen(this.value)">
+      <option value="basic">Básico (Ethernet → ADSL → Fibra)</option>
+      <option value="tunnel">Túnel GRE (+24B overhead por enlace)</option>
+      <option value="mixed">Misto (Ethernet + PPPoE + ATM AAL5)</option>
+      <option value="df">DF=1 Black Hole (ICMP filtrado)</option>
+    </select>
+  </div>
+</div>
+
+<canvas id="cvs"></canvas>
+
+<div class="stats">
+  <div class="sc"><div class="sv" id="s-fr">0</div><div class="sl">Fragmentos</div></div>
+  <div class="sc"><div class="sv" id="s-oh">0 B</div><div class="sl">Overhead hdr</div></div>
+  <div class="sc"><div class="sv" id="s-pm">—</div><div class="sl">Path MTU</div></div>
+  <div class="sc"><div class="sv" id="s-dr">0</div><div class="sl">Drops/ICMP</div></div>
+</div>
+
+<div id="fd">
+  <div class="fdt">Estrutura do pacote / fragmentos</div>
+  <div id="fdb" style="color:var(--tx2);font-size:11px">Clique em "▶ Enviar pacote" para iniciar.</div>
+</div>
+
+<div class="brow">
+  <button class="pri" id="b-send" onclick="sendPkt()">▶ Enviar pacote</button>
+  <button id="b-step" onclick="stepSim()" disabled>→ Próximo passo</button>
+  <button onclick="resetSim()">↺ Resetar</button>
+</div>
+
+<div id="log"><div class="en"><span class="ts">00:00</span><span class="in">Simulador — PMTUD iterativo fim a fim · remontagem exclusiva no destino final.</span></div></div>
+
+<footer>
+  RFC 791 §3.2 — IPv4: qualquer roteador pode fragmentar; remontagem SOMENTE no destino. ·
+  RFC 8200 §4.5 — IPv6: roteadores NUNCA fragmentam; fonte fragmenta após ICMPv6 PTB; remontagem SOMENTE no destino. ·
+  RFC 1191 — PMTUD IPv4 com DF=1 e ICMP tipo 3/4. · RFC 4821 — PMTUD robusta (sem ICMP). · RFC 8899 — DPLPMTUD.
+</footer>
+
+<script>
+/* tema: data-theme no <html> (botão ◐ da barra do Lab4Bits) ou, sem ele, o tema do sistema */
+const temaEscuro = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const aoMudarTema = fn => { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fn); new MutationObserver(fn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); };
+/* ══════════════════════════════════════════════════
+   ESTADO GLOBAL
+══════════════════════════════════════════════════ */
+const C   = document.getElementById('cvs');
+const ctx = C.getContext('2d');
+const CH  = 320;  // altura canvas
+
+let mode      = 'ipv4';
+let scenario  = 'basic';
+let pktSize   = 1500;
+let running   = false;
+let steps     = [], si = 0;
+let drops     = 0, pmtStat = 0, nfrags = 0, ohStat = 0, lt = 0;
+let parts     = [], icmps  = [];
+let tmr       = null;
+
+/* ══════════════════════════════════════════════════
+   TOPOLOGIAS
+══════════════════════════════════════════════════ */
+const TOPOS = {
+  basic: {
+    nodes: [
+      {id:'src',label:'Host A',  sub:'Origem',    x:.07},
+      {id:'r1', label:'Router 1',sub:'Eth GW',    x:.28},
+      {id:'r2', label:'Router 2',sub:'CPE ADSL',  x:.50},
+      {id:'r3', label:'Router 3',sub:'Fibra PoP', x:.72},
+      {id:'dst',label:'Host B',  sub:'DESTINO',   x:.93},
+    ],
+    links:[
+      {from:'src',to:'r1', mtu:1500,label:'1500',tech:'Ethernet' },
+      {from:'r1', to:'r2', mtu:1492,label:'1492',tech:'PPPoE'    },
+      {from:'r2', to:'r3', mtu:576, label:'576', tech:'ADSL WAN' },
+      {from:'r3', to:'dst',mtu:9000,label:'9000',tech:'Jumbo Eth'},
+    ]
+  },
+  tunnel:{
+    nodes:[
+      {id:'src',label:'Host A',   sub:'Origem',  x:.07},
+      {id:'r1', label:'Tunnel EP',sub:'GRE In',  x:.28},
+      {id:'r2', label:'Core ISP', sub:'Transit', x:.50},
+      {id:'r3', label:'Tunnel EP',sub:'GRE Out', x:.72},
+      {id:'dst',label:'Host B',   sub:'DESTINO', x:.93},
+    ],
+    links:[
+      {from:'src',to:'r1', mtu:1500,label:'1500',tech:'Ethernet'},
+      {from:'r1', to:'r2', mtu:1476,label:'1476',tech:'GRE+IP'  },
+      {from:'r2', to:'r3', mtu:1476,label:'1476',tech:'GRE+IP'  },
+      {from:'r3', to:'dst',mtu:1500,label:'1500',tech:'Ethernet'},
+    ]
+  },
+  mixed:{
+    nodes:[
+      {id:'src',label:'Host A',sub:'LAN',      x:.07},
+      {id:'r1', label:'CPE',   sub:'PPPoE',    x:.28},
+      {id:'r2', label:'DSLAM', sub:'ATM AAL5', x:.50},
+      {id:'r3', label:'BRAS',  sub:'WAN Core', x:.72},
+      {id:'dst',label:'Host B',sub:'DESTINO',  x:.93},
+    ],
+    links:[
+      {from:'src',to:'r1', mtu:1500,label:'1500',tech:'Ethernet'},
+      {from:'r1', to:'r2', mtu:1492,label:'1492',tech:'PPPoE'   },
+      {from:'r2', to:'r3', mtu:1400,label:'1400',tech:'ATM AAL5'},
+      {from:'r3', to:'dst',mtu:1500,label:'1500',tech:'Ethernet'},
+    ]
+  },
+  df:{
+    nodes:[
+      {id:'src',label:'Host A',  sub:'DF=1 TCP',x:.07},
+      {id:'r1', label:'Edge FW', sub:'Filtro',  x:.28},
+      {id:'r2', label:'Router 2',sub:'WAN',     x:.50},
+      {id:'r3', label:'Router 3',sub:'Core',    x:.72},
+      {id:'dst',label:'Host B',  sub:'DESTINO', x:.93},
+    ],
+    links:[
+      {from:'src',to:'r1', mtu:1500,label:'1500',tech:'Ethernet'},
+      {from:'r1', to:'r2', mtu:576, label:'576', tech:'WAN'     },
+      {from:'r2', to:'r3', mtu:1500,label:'1500',tech:'Ethernet'},
+      {from:'r3', to:'dst',mtu:1500,label:'1500',tech:'Ethernet'},
+    ]
+  }
+};
+
+const T    = () => TOPOS[scenario];
+const cw   = () => C.clientWidth;
+const nx   = id  => T().nodes.find(n=>n.id===id).x * cw();
+const dark = ()  => temaEscuro();
+const cl   = (l,d) => dark()?d:l;
+const pathMTU = () => Math.min(...T().links.map(l=>l.mtu));
+
+function lkColor(mtu){
+  if(pktSize > mtu)         return '#E24B4A';
+  if(pktSize > mtu*0.85)    return '#EF9F27';
+  return '#1D9E75';
+}
+
+/* ══════════════════════════════════════════════════
+   CANVAS
+══════════════════════════════════════════════════ */
+function resize(){
+  const d=devicePixelRatio||1;
+  C.width =C.clientWidth*d; C.height=CH*d;
+  ctx.setTransform(d,0,0,d,0,0);
+}
+
+function draw(){
+  resize();
+  ctx.clearRect(0,0,cw(),CH);
+  const t=T(), cy=CH/2;
+
+  /* enlaces */
+  t.links.forEach(lk=>{
+    const ax=nx(lk.from),bx=nx(lk.to),mx=(ax+bx)/2;
+    const col=lkColor(lk.mtu);
+    ctx.save();
+    ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.globalAlpha=.5;
+    ctx.beginPath(); ctx.moveTo(ax,cy); ctx.lineTo(bx,cy); ctx.stroke();
+    ctx.globalAlpha=1;
+    ctx.font='bold 10px monospace'; ctx.fillStyle=col; ctx.textAlign='center';
+    ctx.fillText('MTU '+lk.label, mx, cy-22);
+    ctx.font='9px monospace'; ctx.fillStyle=cl('#888780','#5f5e5a');
+    ctx.fillText(lk.tech, mx, cy-10);
+    ctx.restore();
+  });
+
+  /* partículas */
+  [...parts,...icmps].forEach(p=>{
+    ctx.save(); ctx.globalAlpha=p.a??1; ctx.fillStyle=p.c;
+    ctx.beginPath(); ctx.roundRect(p.x-p.w/2,p.y-9,p.w,18,3); ctx.fill();
+    if(p.lbl){ctx.font='bold 8px monospace';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(p.lbl,p.x,p.y+3);}
+    ctx.restore();
+  });
+
+  /* nós */
+  t.nodes.forEach(n=>{
+    const px=nx(n.id), isDst=n.id==='dst';
+    ctx.save();
+    ctx.fillStyle  =isDst?cl('#d8f0e8','#0f3d28'):cl('#f0ede6','#2a2a28');
+    ctx.strokeStyle=isDst?'#1D9E75':cl('#888780','#5f5e5a');
+    ctx.lineWidth  =isDst?1.5:.5;
+    ctx.beginPath(); ctx.roundRect(px-34,cy-23,68,46,8); ctx.fill(); ctx.stroke();
+    ctx.font='bold 11px monospace';
+    ctx.fillStyle=isDst?'#0f6e56':cl('#2c2c2a','#d3d1c7'); ctx.textAlign='center';
+    ctx.fillText(n.label,px,cy-5);
+    ctx.font='9px monospace';
+    ctx.fillStyle=isDst?'#1D9E75':cl('#5f5e5a','#888780');
+    ctx.fillText(n.sub,px,cy+9);
+    ctx.restore();
+  });
+
+  /* barra */
+  ctx.save(); ctx.font='bold 10px monospace';
+  ctx.fillStyle=pktSize>pathMTU()?'#E24B4A':'#1D9E75'; ctx.textAlign='left';
+  ctx.fillText(`Pacote: ${pktSize}B  |  Path MTU: ${pathMTU()}B  |  Modo: ${mode.toUpperCase()}  |  Remontagem: somente no Host B`,10,CH-10);
+  ctx.restore();
+}
+
+/* ══════════════════════════════════════════════════
+   ANIMAÇÃO
+══════════════════════════════════════════════════ */
+function ease(t){return t<.5?2*t*t:-1+(4-2*t)*t;}
+
+function tick(){
+  draw();
+  const cy=CH/2;
+  parts=parts.filter(p=>{
+    p.t+=.013; if(p.t>=1)return false;
+    const ax=nx(p.from),bx=nx(p.to);
+    p.x=ax+(bx-ax)*ease(p.t); p.y=cy+Math.sin(p.t*Math.PI)*(p.arc||-16); return true;
+  });
+  icmps=icmps.filter(p=>{
+    p.t+=.016; if(p.t>=1)return false;
+    const ax=nx(p.from),bx=nx(p.to);
+    p.x=ax+(bx-ax)*ease(p.t); p.y=cy+Math.sin(p.t*Math.PI)*24; p.a=1-p.t; return true;
+  });
+  requestAnimationFrame(tick);
+}
+
+/* ══════════════════════════════════════════════════
+   BUILD STEPS
+   ─────────────────────────────────────────────────
+   REGRA CENTRAL (RFC 791 §3.2 / RFC 8200 §4.5):
+   • Roteadores IPv4 podem fragmentar, NUNCA remontam.
+   • Roteadores IPv6 NÃO fragmentam, NUNCA remontam.
+   • Remontagem ocorre EXCLUSIVAMENTE no host destino.
+══════════════════════════════════════════════════ */
+function buildSteps(){
+  steps=[];
+  const t=T(), ipH=mode==='ipv6'?40:20, pmtu=pathMTU();
+
+  /* ── IPv4: fragmentação por roteadores ── */
+  if(mode==='ipv4'){
+    // pending = fragmentos atualmente em trânsito (ainda não chegaram ao destino)
+    let pending=[{off:0,size:pktSize,mf:false,id:0x1234}];
+
+    for(let i=0;i<t.links.length;i++){
+      const lk=t.links[i];
+      const next=[];
+      let hadFrag=false;
+
+      pending.forEach(frag=>{
+        if(frag.size<=lk.mtu){
+          // cabe: encaminha intacto
+          next.push(frag);
+        } else {
+          // não cabe: roteador fragmenta (mas NÃO remonta)
+          // RFC 791: maxD deve ser múltiplo de 8 (unidade do campo Fragment Offset)
+          const maxD=Math.floor((lk.mtu-ipH)/8)*8;
+          if(maxD<=0){
+            // MTU menor que cabeçalho IP — situação patológica, descarta
+            next.push(frag); return;
+          }
+          let localOff=0; const pay=frag.size-ipH; // payload do fragmento atual
+          while(localOff<pay){
+            const chunk=Math.min(maxD,pay-localOff);
+            // off absoluto = off do fragmento pai + offset local (ambos em bytes; campo armazena /8)
+            next.push({
+              off: frag.off + localOff,
+              size: chunk + ipH,
+              mf: (localOff + chunk) < pay || frag.mf, // MF=1 se há mais após este OU o pai já tinha MF
+              id: frag.id
+            });
+            localOff += chunk;
+          }
+          hadFrag=true;
+        }
+      });
+
+      if(hadFrag){
+        steps.push({
+          type:'fragment',
+          link:lk, fn:lk.from, tn:lk.to,
+          inF:[...pending], outF:[...next],
+          note:`${lk.from}→${lk.to} (MTU ${lk.mtu}B): roteador fragmenta `
+              +`${pending.length} pkt(s) em ${next.length} fragmentos `
+              +`(maxPayload/frag=${Math.floor((lk.mtu-ipH)/8)*8}B). `
+              +`Fragmentos seguem individualmente — roteador NÃO remonta (RFC 791 §3.2).`
+        });
+      } else {
+        steps.push({
+          type:'forward',
+          link:lk, fn:lk.from, tn:lk.to,
+          nf:pending.length,
+          note:`${lk.from}→${lk.to} (MTU ${lk.mtu}B): ${pending.length} fragmento(s) `
+              +`≤ MTU — encaminhados sem alteração.`
+        });
+      }
+      pending=next;
+    }
+
+    // Remontagem SOMENTE no Host B (destino final)
+    steps.push({
+      type:'reassemble',
+      nf:pending.length,
+      payload:pktSize-ipH,
+      note:`Host B (destino final) remonta ${pending.length} fragmento(s) → `
+          +`payload ${pktSize-ipH}B restaurado. `
+          +`Nenhum roteador intermediário remontou (RFC 791 §3.2).`
+    });
+    nfrags=pending.length; ohStat=(pending.length-1)*ipH; pmtStat=pmtu;
+
+  /* ── IPv6: PMTUD iterativo fim a fim ── */
+  } else if(mode==='ipv6'){
+    let currentSize=pktSize;
+    let disco=Infinity;
+    let blocked=false;
+    let probeRound=1;
+
+    // Sondagem iterativa: fonte envia, roteador bloqueia, fonte reduz, tenta de novo
+    // Continua até o pacote chegar ao destino ou encontrar o PMTU real
+    let foundAllBottlenecks=false;
+
+    while(!foundAllBottlenecks){
+      let hitBlock=false;
+
+      // Tenta enviar pacote de currentSize — percorre enlace por enlace
+      for(let i=0;i<t.links.length;i++){
+        const lk=t.links[i];
+        if(currentSize>lk.mtu){
+          // Monta o caminho que a sonda percorreu até chegar ao bloqueio
+          const probePath=[];
+          for(let j=0;j<=i;j++){
+            probePath.push({from:t.links[j].from, to:t.links[j].to});
+          }
+
+          steps.push({
+            type:'icmpv6', link:lk, fn:lk.from, tn:lk.to,
+            probePath: probePath,
+            probeSize: currentSize,
+            note:`Sondagem #${probeRound}: pacote ${currentSize}B percorre `
+                +probePath.slice(0,-1).map(p=>`${p.from}→${p.to}`).join(', ')
+                +(probePath.length>1?' e ':'')
+                +`chega em ${t.nodes[i+1].label}. `
+                +`Próximo enlace (${lk.from}→${lk.to}) tem MTU ${lk.mtu}B — `
+                +`roteador IPv6 NÃO fragmenta (RFC 8200 §4.5). `
+                +`Descarta e envia ICMPv6 Tipo 2 "Packet Too Big" (MTU=${lk.mtu}B) de volta à FONTE.`
+          });
+
+          disco=Math.min(disco,lk.mtu);
+          currentSize=lk.mtu; // fonte ajusta para o MTU informado
+          blocked=true;
+          hitBlock=true;
+          drops++;
+          probeRound++;
+
+          // Step: fonte recebe ICMPv6 e ajusta
+          steps.push({
+            type:'v6adjust', mtu:lk.mtu, probeRound,
+            note:`FONTE recebe ICMPv6 PTB (MTU=${lk.mtu}B). `
+                +`Ajusta tamanho do pacote para ${lk.mtu}B e tenta novamente.`
+          });
+
+          break; // tenta de novo com tamanho reduzido
+        }
+        // Enlace OK para esta sonda — continua para o próximo
+      }
+
+      if(!hitBlock){
+        // Pacote de currentSize passou por TODOS os enlaces — PMTU descoberto!
+        // Se nunca houve bloqueio, disco ainda é Infinity: usamos o menor MTU do caminho
+        if(disco===Infinity) disco=Math.min(...t.links.map(l=>l.mtu));
+        const probePath=t.links.map(lk=>({from:lk.from,to:lk.to}));
+        steps.push({
+          type:'v6probe_ok', probePath, probeSize: currentSize,
+          note:`Sondagem #${probeRound}: pacote ${currentSize}B percorre todos os enlaces `
+              +`sem bloqueio → PMTU descoberto: ${disco}B.`
+        });
+        foundAllBottlenecks=true;
+      }
+    }
+
+    if(blocked){
+      const feh=8;
+      // maxPay: payload máximo por fragmento (disco - IPv6 fixo 40B - Fragment EH 8B), múltiplo de 8
+      const maxPay=Math.floor((disco-40-feh)/8)*8;
+      const pay=pktSize-40;
+      const nf=maxPay>0?Math.ceil(pay/maxPay):1;
+
+      // Fonte fragmenta com Fragment Extension Header
+      steps.push({
+        type:'v6src', disco, nf, maxPay,
+        note:`FONTE fragmenta o datagrama original (${pktSize}B) com PMTU=${disco}B. `
+            +`Adiciona Fragment Extension Header (8B) e cria ${nf} frag(s) `
+            +`de ≤${disco}B (maxPayload/frag=${maxPay}B).`
+      });
+
+      // Fragmentos percorrem TODOS os enlaces até o destino
+      for(let i=0;i<t.links.length;i++){
+        const lk=t.links[i];
+        steps.push({
+          type:'fwd_frags', link:lk, fn:lk.from, tn:lk.to, nf,
+          note:`${lk.from}→${lk.to}: ${nf} fragmento(s) IPv6 encaminhados (≤${disco}B cada). `
+              +`Roteadores encaminham sem processar Fragment EH — SEM remontagem.`
+        });
+      }
+
+      // Remontagem SOMENTE no destino
+      steps.push({
+        type:'reassemble', nf, payload:pktSize-40,
+        note:`Host B (destino final) remonta ${nf} fragmento(s) → payload ${pktSize-40}B. `
+            +`Identificação via Next Header=44 + campo Identification (RFC 8200 §4.5).`
+      });
+      nfrags=nf; ohStat=nf*feh; pmtStat=disco;
+    } else {
+      // Pacote original já cabe em todos os enlaces sem fragmentação
+      for(let i=0;i<t.links.length;i++){
+        const lk=t.links[i];
+        steps.push({
+          type:'forward', link:lk, fn:lk.from, tn:lk.to, nf:1,
+          note:`${lk.from}→${lk.to} (MTU ${lk.mtu}B): ${pktSize}B passa — MTU suficiente.`
+        });
+      }
+      steps.push({type:'ok',note:`Pacote ${pktSize}B chega ao destino sem fragmentação. Path MTU suficiente.`});
+      nfrags=1; ohStat=0; pmtStat=pathMTU();
+    }
+
+  /* ── IPv4 PMTUD com DF=1 ── */
+  } else {
+    let pmtud=pktSize, blocked=false;
+    for(let i=0;i<t.links.length;i++){
+      const lk=t.links[i];
+      if(pktSize>lk.mtu){
+        if(scenario==='df'){
+          steps.push({
+            type:'blackhole', link:lk,
+            note:`▲ BLACK HOLE: ${t.nodes[i+1].label} descarta silenciosamente `
+                +`(${pktSize}B > MTU ${lk.mtu}B, DF=1). ICMP filtrado. `
+                +`Fonte não recebe notificação → TCP trava em retransmissões.`
+          });
+          drops++; blocked=true; break;
+        }
+        steps.push({
+          type:'icmp4', link:lk, fn:lk.from, tn:lk.to,
+          note:`${t.nodes[i+1].label}: descarta (${pktSize}B > MTU ${lk.mtu}B, DF=1) `
+              +`→ ICMP Tipo 3 Código 4 "Frag Needed" (Next-Hop MTU=${lk.mtu}B) → FONTE.`
+        });
+        drops++; pmtud=Math.min(pmtud,lk.mtu); blocked=true;
+      } else {
+        steps.push({
+          type:'forward', link:lk, fn:lk.from, tn:lk.to, nf:1,
+          note:`${lk.from}→${lk.to} (MTU ${lk.mtu}B): DF=1 OK — ${pktSize}B passa.`
+        });
+      }
+    }
+    if(blocked && scenario!=='df'){
+      steps.push({
+        type:'retry', pmtu:pmtud,
+        note:`Fonte ajusta MSS → reenvia com ${pmtud}B (DF=1). Path MTU descoberto. `
+            +`Sem fragmentação. Cache PMTU atualizada (RFC 1191 §5).`
+      });
+      // Pacote ajustado percorre todo o caminho até o destino
+      for(let i=0;i<t.links.length;i++){
+        const lk=t.links[i];
+        steps.push({
+          type:'fwd_retry', link:lk, fn:lk.from, tn:lk.to, pmtu:pmtud,
+          note:`${lk.from}→${lk.to}: pacote ${pmtud}B encaminhado (DF=1, PMTU OK).`
+        });
+      }
+      steps.push({
+        type:'ok_dst',
+        note:`Host B recebe pacote ${pmtud}B. Entrega sem fragmentação.`
+      });
+    }
+    pmtStat=pmtud;
+    nfrags=blocked?(scenario==='df'?0:1):1;
+    ohStat=0;
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   EXECUÇÃO
+══════════════════════════════════════════════════ */
+function sendPkt(){
+  if(running)return;
+  resetState(); buildSteps(); updStats();
+  running=true; si=0;
+  document.getElementById('b-send').disabled=true;
+  document.getElementById('b-step').disabled=false;
+  runNext();
+}
+function stepSim(){ if(si<steps.length)runNext(); }
+
+function runNext(){
+  if(si>=steps.length){finish();return;}
+  const s=steps[si++];
+  // Limpa partículas do step anterior para evitar sobreposição no canvas
+  parts=[];
+  execStep(s);
+
+  // Calcula quantas partículas serão lançadas e o delay da última
+  const MAX_VIS=8;
+  let lastSpawnDelay=0;
+  if(['fragment','forward','fwd_retry','fwd_frags','reassemble'].includes(s.type)){
+    const nParts=Math.min(
+      s.type==='fragment'  ? s.outF.length :
+      s.type==='reassemble'? s.nf :
+      (s.nf||1), MAX_VIS
+    );
+    if(nParts>1) lastSpawnDelay=(nParts-1)*120;
+  } else if(s.type==='v6src'){
+    lastSpawnDelay=Math.min(s.nf,MAX_VIS)*130;
+  }
+  // Cada partícula dura ~1250ms (t cresce 0.013/frame @ ~60fps)
+  const PARTICLE_LIFE=1250;
+  const delay=Math.max(1600, lastSpawnDelay+PARTICLE_LIFE+200);
+
+  // Overrides para steps com animação própria de sondagem
+  const finalDelay=
+    (s.type==='icmpv6' && s.probePath)   ? Math.max(2000, s.probePath.length*600+1400) :
+    (s.type==='v6probe_ok' && s.probePath)? Math.max(2000, s.probePath.length*500+1400) :
+    delay;
+
+  tmr=setTimeout(()=>{ if(running){if(si<steps.length)runNext();else finish();} },finalDelay);
+}
+
+function finish(){
+  running=false;
+  document.getElementById('b-send').disabled=false;
+  document.getElementById('b-step').disabled=true;
+  addLog('ok','✓ Simulação concluída.');
+}
+
+function execStep(s){
+  const cls=s.type==='blackhole'?'er':
+    ['fragment','icmp4','icmpv6','fwd_frags','v6adjust'].includes(s.type)?'wn':
+    ['v6probe_ok','ok','ok_dst'].includes(s.type)?'ok':'in';
+  addLog(cls,s.note);
+  renderDetail(s);
+  spawnP(s);
+  updStats();
+}
+
+/* ── spawn partículas ── */
+function spawnP(s){
+  const cy=CH/2;
+  // CAP pedagógico: mostra até MAX_VIS fragmentos, consistente em todos os steps
+  const MAX_VIS=8;
+  const pkt=(from,to,c,w,lbl,delay)=>{
+    setTimeout(()=>parts.push({from,to,t:0,c,w,lbl,x:nx(from),y:cy,arc:-16,a:1}),delay);
+  };
+
+  if(s.type==='forward'||s.type==='fwd_retry'){
+    if(s.nf && s.nf>1){
+      const num=Math.min(s.nf,MAX_VIS);
+      for(let i=0;i<num;i++) pkt(s.fn,s.tn,'#EF9F27',22,`F${i+1}`,i*120);
+    } else {
+      pkt(s.fn,s.tn,'#378ADD',34,null,0);
+    }
+
+  } else if(s.type==='fragment'){
+    const num=Math.min(s.outF.length,MAX_VIS);
+    for(let i=0;i<num;i++) pkt(s.fn,s.tn,'#EF9F27',22,`F${i+1}`,i*120);
+
+  } else if(s.type==='fwd_frags'){
+    const num=Math.min(s.nf,MAX_VIS);
+    for(let i=0;i<num;i++) pkt(s.fn,s.tn,'#EF9F27',22,`F${i+1}`,i*120);
+
+  } else if(s.type==='icmp4'){
+    setTimeout(()=>icmps.push({from:s.tn,to:s.fn,t:0,c:'#E24B4A',w:32,lbl:'ICMP',x:nx(s.tn),y:cy,a:1}),450);
+
+  } else if(s.type==='icmpv6'){
+    if(s.probePath && s.probePath.length>0){
+      let totalDelay=0;
+      s.probePath.forEach((seg)=>{
+        setTimeout(()=>parts.push({from:seg.from,to:seg.to,t:0,c:'#378ADD',w:34,lbl:'Probe',x:nx(seg.from),y:cy,arc:-16,a:1}),totalDelay);
+        totalDelay+=600;
+      });
+      setTimeout(()=>icmps.push({from:s.tn,to:'src',t:0,c:'#E24B4A',w:38,lbl:'ICMPv6',x:nx(s.tn),y:cy,a:1}),totalDelay+200);
+    } else {
+      pkt(s.fn,s.tn,'#378ADD',34,'Probe',0);
+      setTimeout(()=>icmps.push({from:s.tn,to:'src',t:0,c:'#E24B4A',w:38,lbl:'ICMPv6',x:nx(s.tn),y:cy,a:1}),700);
+    }
+
+  } else if(s.type==='v6src'){
+    // Step informativo: fonte prepara os fragmentos.
+    // A animação de trânsito fica nos steps fwd_frags subsequentes — sem spawn aqui.
+
+  } else if(s.type==='reassemble'){
+    // Remontagem é processamento interno do Host B — sem nova animação de trânsito.
+    // Os fragmentos já foram animados no step forward/fragment anterior.
+    // Apenas um pulso visual no nó destino para indicar a remontagem.
+    const t=T(); const lastLk=t.links[t.links.length-1];
+    setTimeout(()=>parts.push({from:lastLk.to,to:lastLk.to,t:0,c:'#1D9E75',w:48,lbl:'OK',x:nx(lastLk.to),y:CH/2,arc:0,a:1}),100);
+
+  } else if(s.type==='ok_dst'){
+    const t=T(); const lastLk=t.links[t.links.length-1];
+    pkt(lastLk.from,lastLk.to,'#1D9E75',36,null,0);
+
+  } else if(s.type==='blackhole'){
+    // pacote silenciosamente descartado — sem partícula
+
+  } else if(s.type==='v6adjust'){
+    // step informativo — sem partícula
+
+  } else if(s.type==='v6probe_ok'){
+    if(s.probePath && s.probePath.length>0){
+      let totalDelay=0;
+      s.probePath.forEach((seg)=>{
+        setTimeout(()=>parts.push({from:seg.from,to:seg.to,t:0,c:'#1D9E75',w:34,lbl:'Probe',x:nx(seg.from),y:cy,arc:-16,a:1}),totalDelay);
+        totalDelay+=500;
+      });
+    }
+  }
+}
+
+/* ── painel de detalhe ── */
+function renderDetail(s){
+  const fd=document.getElementById('fdb');
+  const ipH=mode==='ipv6'?40:20;
+
+  const bar=(items)=>{
+    let h='<div class="fr">';
+    items.forEach((it,i)=>{
+      h+=`<div class="fs ${it.cls}" style="min-width:${it.w||40}px">${it.txt}</div>`;
+      if(i<items.length-1)h+=`<span class="sep">${it.sep||'|'}</span>`;
+    });
+    return h+'</div>';
+  };
+
+  if(s.type==='fragment'){
+    const iH=ipH, out=s.outF;
+    let h=`<div style="margin-bottom:5px;color:var(--tx2);font-size:10px">`
+        +`Entrada: ${s.inF.length} pkt(s) → Saída: ${out.length} fragmentos · enlace ${s.fn}→${s.tn} (MTU ${s.link.mtu}B) · `
+        +`<span style="color:#E24B4A;font-weight:bold">roteador encaminha fragmentos, NÃO remonta</span></div>`
+        +`<div class="fr">`;
+    const maxShow=8;
+    out.slice(0,maxShow).forEach((f,i)=>{
+      const ds=f.size-iH; // payload deste fragmento (bytes)
+      const barW=Math.max(24,Math.min(64,Math.round(ds/8))); // escala proporcional segura
+      h+=`<div class="fs o" style="min-width:26px" title="IP Hdr ${iH}B">${iH}B</div>`;
+      h+=`<div class="fs b" style="min-width:${barW}px" title="dados ${ds}B · off=${f.off}B">${ds}B</div>`;
+      if(f.mf) h+=`<div class="fs p" style="width:22px" title="MF=1">MF</div>`;
+      if(i<Math.min(out.length,maxShow)-1) h+=`<span class="sep">|</span>`;
+    });
+    if(out.length>maxShow) h+=`<span style="color:var(--tx3);font-size:10px"> +${out.length-maxShow}…</span>`;
+    const maxD=Math.floor((s.link.mtu-iH)/8)*8;
+    h+=`</div><div style="font-size:10px;color:var(--tx3);margin-top:3px">`
+      +`Offset: campo 13 bits · unidade 8B · ID=0x${(s.outF[0]||{id:0x1234}).id.toString(16).toUpperCase()} em todos · MF=1 exceto último · maxPayload/frag=${maxD}B</div>`;
+    fd.innerHTML=h;
+
+  } else if(s.type==='icmpv6'){
+    const pathStr=s.probePath?s.probePath.map(p=>`${p.from}→${p.to}`).join(' → '):`${s.fn}→${s.tn}`;
+    fd.innerHTML=`<div style="margin-bottom:4px;color:var(--tx2);font-size:10px">`
+      +`Sonda: ${s.probeSize||'?'}B · Caminho: ${pathStr}</div>`
+      +`<div class="fr">`
+      +`<div class="fs b" style="min-width:100px">Probe ${s.probeSize||'?'}B</div>`
+      +`<span class="sep">→</span>`
+      +`<div class="fs r" style="min-width:180px">ICMPv6 Tipo 2 — Packet Too Big</div>`
+      +`<span class="sep">←</span>`
+      +`<div class="fs g" style="min-width:80px">MTU: ${s.link.mtu}B</div></div>`
+      +`<div style="font-size:10px;color:var(--tx3);margin-top:4px">`
+      +`Roteadores IPv6 descartam e notificam a fonte — NUNCA fragmentam (RFC 8200 §4.5).</div>`;
+
+  } else if(s.type==='icmp4'){
+    fd.innerHTML=`<div class="fr">`
+      +`<div class="fs r" style="min-width:210px">ICMP Tipo 3 Código 4 — Frag Needed</div>`
+      +`<span class="sep">←</span>`
+      +`<div class="fs g" style="min-width:100px">Next-Hop MTU: ${s.link.mtu}B</div></div>`
+      +`<div style="font-size:10px;color:var(--tx3);margin-top:4px">`
+      +`Fonte atualiza cache PMTU e reenvia com pacote menor (DF=1).</div>`;
+
+  } else if(s.type==='v6src'){
+    const showN=Math.min(s.nf,8);
+    let frags='';
+    for(let i=0;i<showN;i++){
+      frags+=`<div class="fs b" style="min-width:38px" title="IPv6 40B + Ext 8B + dados ≤${s.maxPay}B">F${i+1}</div>`;
+      if(i<showN-1) frags+=`<span class="sep">|</span>`;
+    }
+    if(s.nf>showN) frags+=`<span style="color:var(--tx3);font-size:10px"> +${s.nf-showN}…</span>`;
+    fd.innerHTML=`<div style="margin-bottom:5px;color:var(--tx2);font-size:10px">`
+      +`Fonte fragmenta: ${s.nf} frag(s) · PMTU=${s.disco}B · maxPayload/frag=${s.maxPay}B (múltiplo de 8 — RFC 8200 §4.5)</div>`
+      +`<div class="fr">`
+      +`<div class="fs b" style="min-width:50px">IPv6 40B</div>`
+      +`<span class="sep">+</span>`
+      +`<div class="fs p" style="min-width:50px">Ext Hdr 8B</div>`
+      +`<span class="sep">+</span>`
+      +`<div class="fs o" style="min-width:55px">payload ≤${s.maxPay}B</div>`
+      +`</div>`
+      +`<div class="fr" style="margin-top:4px">`+frags+`</div>`
+      +`<div style="font-size:10px;color:var(--tx3);margin-top:3px">`
+      +`Next Header=44 · Identification único por datagrama · M flag (More Fragments).</div>`;
+
+  } else if(s.type==='fwd_frags'){
+    fd.innerHTML=`<div style="color:var(--tx2);font-size:10px;margin-bottom:4px">`
+      +`${s.nf} fragmento(s) em trânsito · enlace ${s.fn}→${s.tn}</div>`
+      +`<div class="fr">`
+      +Array.from({length:Math.min(s.nf,8)},(_,i)=>`<div class="fs o" style="min-width:26px">F${i+1}</div>`).join('<span class="sep">→</span>')
+      +(s.nf>8?`<span class="sep">…</span>`:'')
+      +`</div><div style="font-size:10px;color:var(--tx3);margin-top:3px">`
+      +`Roteadores encaminham sem processar Fragment Extension Header — SEM remontagem.</div>`;
+
+  } else if(s.type==='reassemble'){
+    fd.innerHTML=`<div style="margin-bottom:5px;font-size:10px">`
+      +`<span style="color:#1D9E75;font-weight:bold">▶ Host B (destino final)</span>`
+      +` remonta ${s.nf} fragmento(s) → payload ${s.payload}B restaurado</div>`
+      +`<div class="fr">`
+      +Array.from({length:Math.min(s.nf,8)},(_,i)=>`<div class="fs o" style="min-width:24px">F${i+1}</div>`).join('<span class="sep">+</span>')
+      +(s.nf>8?`<span class="sep">+…</span>`:'')
+      +`<span class="sep">=</span>`
+      +`<div class="fs g" style="min-width:80px">payload OK</div>`
+      +`</div>`
+      +`<div style="font-size:10px;color:var(--tx3);margin-top:3px">`
+      +`Roteadores intermediários <strong>nunca</strong> remontam — RFC 791 §3.2 / RFC 8200 §4.5.</div>`;
+
+  } else if(s.type==='blackhole'){
+    fd.innerHTML=`<div class="fr"><div class="fs r" style="min-width:200px">▲ PMTUD Black Hole</div></div>`
+      +`<div style="font-size:10px;color:var(--tx3);margin-top:4px">`
+      +`ICMP filtrado. Fonte não sabe do problema. Solução: MSS clamping (`
+      +`iptables --TCPMSS --clamp-mss-to-pmtu) ou DPLPMTUD (RFC 8899).</div>`;
+
+  } else if(s.type==='retry'||s.type==='fwd_retry'){
+    fd.innerHTML=`<div class="fr">`
+      +`<div class="fs g" style="min-width:120px">Pacote: ${s.pmtu}B</div>`
+      +`<span class="sep">+</span>`
+      +`<div class="fs g" style="min-width:50px">DF=1 OK</div>`
+      +`</div><div style="font-size:10px;color:var(--tx3);margin-top:4px">`
+      +`PMTU descoberto via ICMP. Sem fragmentação. Cache PMTU armazenada por ${s.pmtu}B.</div>`;
+
+  } else if(s.type==='v6adjust'){
+    fd.innerHTML=`<div class="fr">`
+      +`<div class="fs r" style="min-width:140px">ICMPv6 PTB recebido</div>`
+      +`<span class="sep">→</span>`
+      +`<div class="fs g" style="min-width:140px">Ajuste: ${s.mtu}B</div>`
+      +`</div><div style="font-size:10px;color:var(--tx3);margin-top:4px">`
+      +`Fonte atualiza Path MTU para ${s.mtu}B e prepara nova sondagem (RFC 8200 §4.5).</div>`;
+
+  } else if(s.type==='v6probe_ok'){
+    fd.innerHTML=`<div class="fr">`
+      +`<div class="fs g" style="min-width:200px">✓ Sonda ${s.probeSize}B — passou em todos os enlaces</div>`
+      +`</div><div style="font-size:10px;color:var(--tx3);margin-top:4px">`
+      +`PMTU descoberto com sucesso. Fonte agora pode fragmentar e enviar o datagrama original.</div>`;
+
+  } else if(s.type==='forward'){
+    if(s.nf && s.nf>1){
+      fd.innerHTML=`<div style="color:var(--tx2);font-size:10px;margin-bottom:4px">`
+        +`${s.nf} fragmento(s) em trânsito · enlace ${s.fn}→${s.tn} (MTU ${s.link.mtu}B)</div>`
+        +`<div class="fr">`
+        +Array.from({length:Math.min(s.nf,8)},(_,i)=>`<div class="fs o" style="min-width:26px">F${i+1}</div>`).join('<span class="sep">→</span>')
+        +(s.nf>8?`<span class="sep">…</span>`:'')
+        +`</div><div style="font-size:10px;color:var(--tx3);margin-top:3px">`
+        +`Todos ≤ MTU ${s.link.mtu}B — encaminhados sem alteração. Roteador NÃO remonta.</div>`;
+    } else {
+      fd.innerHTML=`<div style="color:var(--tx2);font-size:11px">${s.note}</div>`;
+    }
+
+  } else {
+    fd.innerHTML=`<div style="color:var(--tx2);font-size:11px">${s.note}</div>`;
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   UTILITÁRIOS
+══════════════════════════════════════════════════ */
+function updStats(){
+  document.getElementById('s-fr').textContent=nfrags;
+  document.getElementById('s-oh').textContent=ohStat+'B';
+  document.getElementById('s-pm').textContent=pmtStat?pmtStat+'B':'—';
+  document.getElementById('s-dr').textContent=drops;
+}
+
+function resetState(){
+  parts=[]; icmps=[]; drops=0; nfrags=0; ohStat=0; pmtStat=0; lt=0; updStats();
+  document.getElementById('fdb').textContent='Simulação em andamento…';
+}
+
+function resetSim(){
+  running=false; clearTimeout(tmr); resetState();
+  document.getElementById('b-send').disabled=false;
+  document.getElementById('b-step').disabled=true;
+  document.getElementById('log').innerHTML=
+    '<div class="en"><span class="ts">00:00</span><span class="in">Resetado.</span></div>';
+}
+
+function addLog(cls,msg){
+  lt++;
+  const mm=String(Math.floor(lt/60)).padStart(2,'0'), ss=String(lt%60).padStart(2,'0');
+  const el=document.createElement('div'); el.className='en';
+  el.innerHTML=`<span class="ts">${mm}:${ss}</span><span class="${cls}">${msg}</span>`;
+  const l=document.getElementById('log'); l.appendChild(el); l.scrollTop=l.scrollHeight;
+}
+
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',['ipv4','ipv6','pmtud4'][i]===m));
+  resetSim();
+}
+function onSz(v){ pktSize=parseInt(v); document.getElementById('sz-lbl').textContent=v+' B'; resetSim(); draw(); }
+function onScen(v){ scenario=v; resetSim(); draw(); }
+
+window.addEventListener('resize', draw);
+tick();
+</script>
+<footer class="bb-foot">Simulador · versão 1.7.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Lab4Bits</a></footer>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador TCP — Controle de Congestionamento</title>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.1.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="tcp-congestion-simulator.html">Abrir o simulador</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--controle-de-congestionamento-tcp">Teoria</a><ol class="part-sub"><li><a href="#11-o-problema-do-congestionamento">O problema do congestionamento</a></li><li><a href="#12-parâmetros-fundamentais">Parâmetros fundamentais</a></li><li><a href="#13-slow-start">Slow Start</a></li><li><a href="#14-congestion-avoidance-reno-e-cubic">Congestion Avoidance: Reno e CUBIC</a></li><li><a href="#15-detecção-de-perda-e-reação">Detecção de perda e reação</a></li><li><a href="#16-fast-retransmit-e-fast-recovery">Fast Retransmit e Fast Recovery</a></li><li><a href="#17-evolução-histórica-dos-algoritmos">Evolução histórica dos algoritmos</a></li><li><a href="#18-como-linux-e-windows-iniciam-a-transmissão">Como Linux e Windows iniciam a transmissão</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-visão-geral-da-interface">Visão geral da interface</a></li><li><a href="#22-modos-de-simulação-perfis">Modos de simulação (perfis)</a></li><li><a href="#23-parâmetros-do-remetente">Parâmetros do remetente</a></li><li><a href="#24-caminho-de-rede-gargalo">Caminho de rede (gargalo)</a></li><li><a href="#25-controles-de-simulação">Controles de simulação</a></li><li><a href="#26-leitura-do-gráfico">Leitura do gráfico</a></li><li><a href="#27-log-de-eventos">Log de eventos</a></li><li><a href="#28-métricas-em-tempo-real">Métricas em tempo real</a></li><li><a href="#29-simplificações-do-modelo">Simplificações do modelo</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--como-uma-conexão-real-começa-perfil-rfc-padrão"><span class="n">01</span>Como uma conexão real começa (perfil RFC, padrão)</a></li><li><a href="#experimento-2--rfc--linux--windows-como-termina-o-primeiro-slow-start"><span class="n">02</span>RFC × Linux × Windows: como termina o primeiro Slow Start</a></li><li><a href="#experimento-3--modelo-de-livro--comportamento-real"><span class="n">03</span>Modelo de livro × comportamento real</a></li><li><a href="#experimento-4--impacto-do-iw-em-conexões-curtas"><span class="n">04</span>Impacto do IW em conexões curtas</a></li><li><a href="#experimento-5--impacto-do-mss-no-throughput-teórico"><span class="n">05</span>Impacto do MSS no throughput teórico</a></li><li><a href="#experimento-6--timeout-vs-fast-recovery"><span class="n">06</span>Timeout vs. Fast Recovery</a></li><li><a href="#experimento-7--dente-de-serra-e-tamanho-do-buffer-bufferbloat"><span class="n">07</span>Dente de serra e tamanho do buffer (bufferbloat)</a></li><li><a href="#experimento-8--reno--cubic"><span class="n">08</span>Reno × CUBIC</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Redes de Computadores</div>
+  <h1>Simulador TCP — Controle de Congestionamento</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.1.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="tcp-congestion-simulator.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="tcp_congestion_control.png" alt="Simulador — perfil Linux com RTT de 200 ms: Slow Start a partir de IW = 10, saída pelo HyStart, CUBIC convexo, perda, retorno côncavo a W_max e convergência rápida"></figure><p class="capa-leg"><i>Perfil Linux (IW = 10, ssthresh = ∞, HyStart, CUBIC) com BDP = 200 MSS, buffer = 100 MSS e RTT base = 200 ms — ver <a href="#experimento-8--reno--cubic">Experimento 8</a>.</i></p>
+</header>
+<div class="note"><p><b>Errata (revisão 2026-09):</b> versões anteriores deste roteiro afirmavam que o Linux usa <i>ssthresh</i> inicial ≈ 3–8 MSS e que, com IW = 10, uma conexão real "começa em Congestion Avoidance". Isso está <b>errado</b>. Pela RFC 5681, o ssthresh inicial é <b>arbitrariamente alto</b>: Linux e Windows iniciam <b>toda conexão nova em Slow Start</b>, com IW = 10 MSS e ssthresh = ∞. A fórmula <code>min(4·MSS, max(2·MSS, 4380 B))</code> atribuída ao ssthresh é, na verdade, a <b>janela inicial (IW)</b> da RFC 5681/3390. A seção <a href="#18-como-linux-e-windows-iniciam-a-transmissão">1.8</a> e os experimentos foram corrigidos, e o simulador ganhou um modo padrão fiel às RFCs.</p></div>
+<section id="1-teoria--controle-de-congestionamento-tcp">
+<h2><span class="num">PARTE 1</span>Teoria — Controle de Congestionamento TCP</h2>
+<h3 id="11-o-problema-do-congestionamento">1.1 O problema do congestionamento</h3>
+<p>O TCP é um protocolo orientado a conexão que garante entrega confiável e ordenada de dados. Para isso, usa uma <b>janela deslizante</b> (<i>sliding window</i>): o remetente pode ter vários segmentos "em voo" (enviados mas ainda não confirmados) ao mesmo tempo, sem precisar aguardar um ACK por segmento.</p>
+<p>O tamanho dessa janela é limitado por dois fatores:</p>
+<ul><li><b>rwnd</b> (<i>receiver window</i>) — capacidade do buffer do receptor, anunciada nos ACKs.</li><li><b>cwnd</b> (<i>congestion window</i>) — estimativa do remetente sobre a capacidade da rede.</li></ul>
+<p>A janela efetiva de transmissão é sempre <code>min(cwnd, rwnd)</code>. O controle de congestionamento atua exclusivamente sobre o <code>cwnd</code>.</p>
+<p>Sem controle de congestionamento, todos os remetentes tentariam usar a capacidade máxima da rede simultaneamente, causando <b>colapso de congestionamento</b> — um fenômeno documentado por Van Jacobson em 1988, onde o throughput efetivo cai dramaticamente enquanto a rede continua saturada de retransmissões.</p>
+<h3 id="12-parâmetros-fundamentais">1.2 Parâmetros fundamentais</h3>
+<div class="tbl"><table><tr><th>Parâmetro</th><th>Sigla</th><th>Descrição</th></tr><tr><td>Maximum Segment Size</td><td>MSS</td><td>Tamanho máximo de dados por segmento TCP, em bytes. Negociado no handshake.</td></tr><tr><td>Initial Window</td><td>IW</td><td>Valor de <code>cwnd</code> logo após o handshake.</td></tr><tr><td>Congestion Window</td><td>cwnd</td><td>Número máximo de MSS que o remetente pode ter em trânsito. Controlado pelo algoritmo.</td></tr><tr><td>Slow Start Threshold</td><td>ssthresh</td><td>Limiar entre Slow Start e Congestion Avoidance. <b>Começa infinito</b> e é ajustado a cada sinal de congestionamento.</td></tr><tr><td>Round-Trip Time</td><td>RTT</td><td>Tempo entre envio de um segmento e recebimento do ACK correspondente.</td></tr><tr><td>Bandwidth-Delay Product</td><td>BDP</td><td><code>banda do gargalo × RTT</code> — quantos bytes cabem "no cano". Com <code>cwnd = BDP</code> o enlace fica cheio sem formar fila.</td></tr></table></div>
+<p>O <b>MSS</b> depende da MTU (<i>Maximum Transmission Unit</i>) do enlace:</p>
+<pre><code>MSS = MTU − cabeçalho IP (20 B) − cabeçalho TCP (20 B)
+MSS = 1500 − 40 = 1460 bytes  (Ethernet padrão)</code></pre>
+<h3 id="13-slow-start">1.3 Slow Start</h3>
+<p>Slow Start é a fase <b>inicial</b> de toda conexão TCP. Apesar do nome, o crescimento é <b>exponencial</b>.</p>
+<p><b>Regra (RFC 5681):</b> a cada ACK que confirma dados novos, <code>cwnd</code> aumenta em até 1 MSS. Como cada ACK confirma um segmento e libera outro, na prática <code>cwnd</code> dobra a cada RTT.</p>
+<pre><code>cwnd(t+1) = cwnd(t) × 2</code></pre>
+<p><b>Exemplo com IW = 10 MSS (Linux e Windows atuais) e ssthresh = ∞:</b></p>
+<pre><code>RTT 0:  cwnd =  10 MSS  →  envia 10 segmentos  (≈ 14,6 KB)
+RTT 1:  cwnd =  20 MSS  →  envia 20 segmentos
+RTT 2:  cwnd =  40 MSS  →  envia 40 segmentos
+RTT 3:  cwnd =  80 MSS  →  envia 80 segmentos
+...     até a primeira perda (ou até o HyStart/HyStart++ detectar fila)</code></pre>
+<p>Nos exemplos clássicos de livro usa-se IW = 1 (1 → 2 → 4 → 8 …); a dinâmica é a mesma, só começa de mais baixo.</p>
+<p>Slow Start termina em uma das condições:</p>
+<ol><li><code>cwnd &gt;= ssthresh</code> → entra em <b>Congestion Avoidance</b> (só acontece se ssthresh já for finito — por exemplo, depois de uma perda anterior)</li><li>Perda detectada por 3 ACKs duplicados → <b>Fast Retransmit / Fast Recovery</b> (ssthresh passa a valer metade da janela)</li><li>Perda detectada por timeout → ssthresh = metade da janela, <code>cwnd = 1</code>, recomeça o Slow Start</li><li><b>Heurística de atraso</b> (não faz parte da RFC 5681, mas é usada por Linux e Windows): ao perceber que o RTT começou a subir — sinal de fila se formando no gargalo — o remetente sai do Slow Start antes de causar perda (ver <a href="#18-como-linux-e-windows-iniciam-a-transmissão">1.8</a>).</li></ol>
+<div class="note"><p><b>Observação:</b> com <i>delayed ACK</i> (um ACK a cada 2 segmentos), o crescimento puro "1 MSS por ACK" seria ≈ 1,5× por RTT. Linux e Windows contam bytes confirmados (<i>Appropriate Byte Counting</i>, RFC 3465), o que mantém a duplicação por RTT. O simulador usa ×2.</p></div>
+<h3 id="14-congestion-avoidance-reno-e-cubic">1.4 Congestion Avoidance: Reno e CUBIC</h3>
+<h4 id="reno-rfc-5681">Reno (RFC 5681)</h4>
+<p>Uma vez que <code>cwnd &gt;= ssthresh</code>, o TCP assume que está próximo do limite da rede e passa a crescer <b>linearmente</b> — um incremento por RTT:</p>
+<pre><code>cwnd(t+1) = cwnd(t) + 1 MSS  (por RTT)</code></pre>
+<p>Na implementação real, o incremento por ACK é fracionado:</p>
+<pre><code>cwnd += MSS × (MSS / cwnd)   (por ACK)</code></pre>
+<p>Isso resulta em +1 MSS por RTT completo, independente do número de segmentos em voo. A fase de Congestion Avoidance é a operação normal e de longo prazo da conexão — o TCP tenta continuamente encontrar e utilizar a capacidade disponível sem sobrecarregar a rede.</p>
+<h4 id="cubic-rfc-9438--padrão-em-linux-e-windows">CUBIC (RFC 9438) — padrão em Linux e Windows</h4>
+<p>O crescimento linear do Reno é lento em caminhos com BDP grande (muitos MSS de banda × atraso): recuperar 100 MSS leva 100 RTTs. O <b>CUBIC</b> troca a regra "+1 por RTT" por uma função do <b>tempo real</b> <code>t</code> decorrido desde o último evento de congestionamento:</p>
+<pre><code>W_cubic(t) = C × (t − K)³ + W_max          C = 0,4 MSS/s³
+
+W_max = janela no momento da última perda
+K     = ∛( W_max × (1 − β) / C )          tempo para voltar a W_max
+β     = 0,7                                (Reno usa 0,5)</code></pre>
+<p>O formato da curva tem três trechos:</p>
+<pre><code>cwnd
+ │                                  ╱  convexa: sondando banda nova
+ │  W_max ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ──────╯
+ │                    ╭─────╯  platô: cauteloso perto de W_max
+ │             ╭──────╯  côncava: recupera rápido o que perdeu
+ │          ╭──╯
+ │  perda ─╯  (cwnd = 0,7 × W_max)
+ └─────────────────────────────────────── tempo
+            0           K</code></pre>
+<p>Regras complementares:</p>
+<ul><li><b>Região Reno-friendly:</b> o CUBIC estima quanto um Reno cresceria no mesmo período (<code>W_est += α</code> por RTT, com α ≈ 0,53 e depois 1) e nunca fica abaixo disso. Em caminhos de RTT curto e BDP pequeno, o CUBIC se comporta praticamente como Reno.</li><li><b>Convergência rápida:</b> se a perda ocorre <b>antes</b> de alcançar o W_max anterior (sinal de que outro fluxo entrou), o novo W_max é reduzido para <code>cwnd × (1 + β)/2</code>, liberando banda.</li><li><b>Saída do Slow Start sem perda</b> (HyStart, HyStart++): não há W_max anterior, então K = 0 e a curva começa direto na região <b>convexa</b>, sondando a banda.</li></ul>
+<p>Como o crescimento depende do tempo e não do número de RTTs, fluxos com RTTs diferentes tendem a compartilhar o gargalo de forma mais justa que no Reno.</p>
+<h3 id="15-detecção-de-perda-e-reação">1.5 Detecção de perda e reação</h3>
+<p>O TCP infere congestionamento a partir de <b>sinais de perda</b>, não de medições diretas da fila dos roteadores (exceto em variantes como DCTCP e BBR, e nas heurísticas de saída do Slow Start, que observam o RTT).</p>
+<h4 id="timeout-rto--retransmission-timeout">Timeout (RTO — Retransmission Timeout)</h4>
+<p>Ocorre quando o temporizador do remetente expira antes de receber o ACK. Indica perda <b>severa</b> — o segmento pode ter sido descartado em algum ponto da rota.</p>
+<p><b>Reação (RFC 5681):</b></p>
+<pre><code>ssthresh = max(FlightSize / 2, 2 MSS)     (CUBIC: 0,7 × FlightSize)
+cwnd     = 1 MSS   (Loss Window)
+fase     = Slow Start</code></pre>
+<p>O remetente recomeça do zero, mas agora com um ssthresh <b>finito</b>, aprendido com a perda.</p>
+<h4 id="3-acks-duplicados">3 ACKs Duplicados</h4>
+<p>Quando o receptor recebe um segmento fora de ordem, ele reenvia o ACK do último segmento recebido em ordem — chamado <b>ACK duplicado</b>. Três ACKs duplicados consecutivos indicam que um segmento específico foi perdido, mas os segmentos seguintes chegaram. A rede ainda está funcionando.</p>
+<p><b>Reação (TCP Reno — Fast Retransmit):</b></p>
+<pre><code>ssthresh = max(FlightSize / 2, 2 MSS)
+cwnd     = ssthresh + 3
+fase     = Fast Recovery</code></pre>
+<p><b>Reação (CUBIC):</b> <code>W_max = FlightSize</code>, <code>ssthresh = 0,7 × FlightSize</code> e a janela vai para <code>ssthresh</code> (Linux e Windows usam <i>Proportional Rate Reduction</i>, RFC 6937, em vez de inflar a janela com os ACKs duplicados).</p>
+<p>O segmento perdido é retransmitido imediatamente, sem aguardar o timeout. <code>FlightSize</code> é a quantidade de dados em voo — no simulador, aproximada por <code>cwnd</code>.</p>
+<h3 id="16-fast-retransmit-e-fast-recovery">1.6 Fast Retransmit e Fast Recovery</h3>
+<p><b>Fast Retransmit</b> (RFC 5681): ao detectar 3 ACKs duplicados, o remetente retransmite o segmento perdido sem esperar o RTO expirar. Isso reduz drasticamente a latência de recuperação.</p>
+<p><b>Fast Recovery</b>: após o Fast Retransmit, o TCP Reno não retorna ao Slow Start. Em vez disso, mantém <code>cwnd = ssthresh + 3</code> e continua enviando novos segmentos (inflando temporariamente a janela com os ACKs duplicados). Quando o ACK do segmento retransmitido chega (<i>ACK limpo</i>):</p>
+<pre><code>cwnd = ssthresh
+fase = Congestion Avoidance</code></pre>
+<p>Isso evita o custo de recomeçar do Slow Start para perdas isoladas, melhorando o throughput em redes com perda ocasional.</p>
+<p><b>Comparação TCP Tahoe vs. Reno:</b></p>
+<pre><code>Evento          │ Tahoe                    │ Reno
+─────────────────┼──────────────────────────┼──────────────────────────
+Timeout         │ cwnd=1, Slow Start       │ cwnd=1, Slow Start
+3 ACKs dup.     │ cwnd=1, Slow Start       │ cwnd=ssthresh, Fast Recovery</code></pre>
+<h3 id="17-evolução-histórica-dos-algoritmos">1.7 Evolução histórica dos algoritmos</h3>
+<div class="tbl"><table><tr><th>Algoritmo</th><th>Ano</th><th>Principal inovação</th></tr><tr><td>TCP Tahoe</td><td>1988</td><td>Slow Start, Congestion Avoidance, Fast Retransmit</td></tr><tr><td>TCP Reno</td><td>1990</td><td>Fast Recovery (não cai para cwnd=1 em 3 dup. ACKs)</td></tr><tr><td>TCP NewReno</td><td>1996</td><td>Melhora recuperação com múltiplas perdas por janela (RFC 6582)</td></tr><tr><td>TCP CUBIC</td><td>2008</td><td>Crescimento cúbico — padrão Linux desde o kernel 2.6.19; padrão Windows desde o Windows 10 1709 (RFC 9438)</td></tr><tr><td>HyStart</td><td>2008</td><td>Saída do Slow Start por aumento de RTT / trem de ACKs — no CUBIC do Linux desde o 2.6.29</td></tr><tr><td>TCP DCTCP</td><td>2010</td><td>Usa ECN para datacenters de baixa latência</td></tr><tr><td>TCP BBR</td><td>2016</td><td>Modelo baseado em banda e RTT, não em perda (Google)</td></tr><tr><td>HyStart++</td><td>2023</td><td>Saída do Slow Start com fase conservadora (RFC 9406) — usado no Windows</td></tr></table></div>
+<p>O simulador modela o <b>início da conexão</b> (IW, ssthresh, HyStart/HyStart++) como no Linux e no Windows atuais e oferece <b>Reno</b> ou <b>CUBIC</b> para a fase de Congestion Avoidance.</p>
+<h3 id="18-como-linux-e-windows-iniciam-a-transmissão">1.8 Como Linux e Windows iniciam a transmissão</h3>
+<p>Este é o ponto que costuma aparecer errado em materiais didáticos (inclusive em versões anteriores deste roteiro).</p>
+<h4 id="o-que-dizem-as-rfcs">O que dizem as RFCs</h4>
+<p><b>ssthresh inicial — RFC 5681, §3.1:</b> o valor inicial de ssthresh <b>deve ser arbitrariamente alto</b> (por exemplo, o tamanho da maior janela que pode ser anunciada) e só é reduzido em resposta a congestionamento. Consequência direta: <b>toda conexão nova começa em Slow Start</b>, e o ssthresh é <i>descoberto</i> pelo próprio caminho.</p>
+<p><b>Initial Window — RFC 5681 / RFC 3390:</b></p>
+<pre><code>IW = min(4 × MSS, max(2 × MSS, 4380 bytes))
+
+Com MSS = 1460 B:
+  4 × 1460 = 5840 B
+  max(2×1460, 4380) = 4380 B
+  min(5840, 4380) = 4380 B  →  IW = 3 MSS</code></pre>
+<div class="note"><p>⚠️ Esta é a fórmula que versões anteriores deste documento chamavam de "ssthresh inicial". Ela define a <b>janela inicial</b>, não o limiar.</p></div>
+<p><b>Initial Window — RFC 6928 (2013):</b></p>
+<pre><code>IW = min(10 × MSS, max(2 × MSS, 14600 bytes))  →  10 MSS ≈ 14.600 B com MSS = 1460 B</code></pre>
+<p>O IW10 foi adotado após estudos do Google mostrarem que reduz o tempo de carregamento de páginas web em ~10%.</p>
+<h4 id="linux">Linux</h4>
+<div class="tbl"><table><tr><th>Item</th><th>Valor</th></tr><tr><td>IW</td><td><code>TCP_INIT_CWND = 10</code> (desde o kernel 2.6.39)</td></tr><tr><td>ssthresh inicial</td><td><code>TCP_INFINITE_SSTHRESH</code> (0x7fffffff) — efetivamente ∞</td></tr><tr><td>Fase inicial</td><td><b>Slow Start</b></td></tr><tr><td>Algoritmo padrão</td><td>CUBIC (<code>net.ipv4.tcp_congestion_control = cubic</code>)</td></tr><tr><td>Fim do Slow Start</td><td><b>HyStart</b> (<code>tcp_cubic.c</code>, parâmetro <code>hystart=1</code>): a partir de <code>cwnd ≥ 16</code>, se o RTT medido subir acima do mínimo em mais de <code>clamp(RTTmin/8, 4 ms, 16 ms)</code> — ou se o trem de ACKs indicar que o cano está cheio — faz <b>ssthresh = cwnd</b> e passa para Congestion Avoidance, normalmente <b>antes</b> de qualquer perda.</td></tr><tr><td>Cache de ssthresh</td><td>O kernel guardava o ssthresh de conexões anteriores ao mesmo destino (<code>tcp_metrics</code>). Desde o kernel 5.7 isso vem <b>desativado</b> (<code>net.ipv4.tcp_no_ssthresh_metrics_save = 1</code>), porque o valor de uma conexão curta prejudicava as seguintes.</td></tr></table></div>
+<h4 id="windows">Windows</h4>
+<div class="tbl"><table><tr><th>Item</th><th>Valor</th></tr><tr><td>IW</td><td>10 MSS (Windows 10 / Server 2016 em diante; configurável via <code>Set-NetTCPSetting -InitialCongestionWindowMss</code>)</td></tr><tr><td>ssthresh inicial</td><td>Alto (∞ na prática), conforme RFC 5681</td></tr><tr><td>Fase inicial</td><td><b>Slow Start</b></td></tr><tr><td>Algoritmo padrão</td><td>CUBIC desde o Windows 10 1709 / Server 2016 1709 (antes: Compound TCP em servidores, NewReno em clientes)</td></tr><tr><td>Fim do Slow Start</td><td><b>HyStart++</b> (RFC 9406, escrita por engenheiros da Microsoft): ao detectar aumento de RTT acima de <code>clamp(RTT/8, 4 ms, 16 ms)</code>, entra em <b>Conservative Slow Start (CSS)</b>, crescendo só 1/4 do ritmo normal (≈ ×1,25 por RTT). Se o RTT continuar alto por 5 rodadas, faz <b>ssthresh = cwnd</b> e entra em Congestion Avoidance; se o RTT voltar a cair, entende que foi alarme falso e retoma o Slow Start. HyStart++ é aplicado apenas ao Slow Start inicial.</td></tr></table></div>
+<h4 id="resumo-o-que-muda-em-relação-ao-modelo-de-livro">Resumo: o que muda em relação ao modelo "de livro"</h4>
+<pre><code>                    │ Livro (anos 90)        │ RFC 5681 + 6928 / Linux / Windows
+────────────────────┼────────────────────────┼──────────────────────────────────────────
+IW                  │ 1 MSS                  │ 10 MSS
+ssthresh inicial    │ valor fixo (ex.: 64)   │ ∞ — aprendido na 1ª perda ou por HyStart
+Fase ao abrir       │ Slow Start             │ Slow Start (sempre)
+Fim do 1º SS        │ cwnd chega ao ssthresh │ perda (RFC) · HyStart (Linux) · HyStart++ (Windows)</code></pre>
+<p>O <b>valor de 64 MSS</b> vem de exemplos de livros (Kurose &amp; Ross, Tanenbaum), escolhido para que o Slow Start termine num ponto visível de uma figura didática. Ele não reflete o comportamento de nenhum kernel atual — mas continua útil para ensinar a transição SS → CA, e por isso está disponível no perfil <b>Didático</b> do simulador.</p>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-visão-geral-da-interface">2.1 Visão geral da interface</h3>
+<p>O simulador é um arquivo HTML autossuficiente. Basta abrir no navegador — não requer servidor, instalação ou conexão com internet (exceto o Chart.js, carregado via CDN na primeira abertura).</p>
+<p>Suporta <b>dark mode</b> automático via <code>prefers-color-scheme</code> e se adapta a telas de celular.</p>
+<p>A interface é dividida em sete seções verticais:</p>
+<pre><code>┌─────────────────────────────┐
+│  Modo de simulação (perfil) │  ← RFC (padrão) · Linux · Windows · Didático
+├─────────────────────────────┤
+│  Parâmetros                 │  ← remetente + caminho de rede
+├─────────────────────────────┤
+│  Estado atual (métricas)    │  ← atualiza a cada RTT
+├─────────────────────────────┤
+│  Controles                  │  ← botões e velocidade
+├─────────────────────────────┤
+│  Gráfico cwnd × RTT         │  ← histórico visual
+├─────────────────────────────┤
+│  Log de eventos             │  ← transcrição textual
+├─────────────────────────────┤
+│  Tabela de referência       │  ← teoria resumida
+└─────────────────────────────┘</code></pre>
+<h3 id="22-modos-de-simulação-perfis">2.2 Modos de simulação (perfis)</h3>
+<p>Clicar num perfil ajusta os parâmetros do remetente <b>e reinicia</b> a simulação.</p>
+<div class="tbl"><table><tr><th>Perfil</th><th>IW</th><th>ssthresh inicial</th><th>Saída do Slow Start</th><th>CA</th><th>Gargalo</th><th>Quando usar</th></tr><tr><td><b>RFC 5681 + 6928</b> <i>(padrão)</i></td><td>10</td><td>∞</td><td>somente perda</td><td>Reno</td><td>ligado</td><td>Comportamento normativo, comum a Linux e Windows. O ssthresh nasce da 1ª perda.</td></tr><tr><td><b>Linux (HyStart)</b></td><td>10</td><td>∞</td><td>HyStart</td><td>CUBIC</td><td>ligado</td><td>Kernel Linux: sai do SS ao detectar fila, quase sempre sem perda; depois CUBIC.</td></tr><tr><td><b>Windows (HyStart++)</b></td><td>10</td><td>∞</td><td>HyStart++</td><td>CUBIC</td><td>ligado</td><td>Windows 10/11/Server: SS → Conservative SS → CUBIC.</td></tr><tr><td><b>Didático (anos 90)</b></td><td>1</td><td>64</td><td>somente perda</td><td>Reno</td><td>desligado</td><td>Figuras de livro-texto; perdas apenas injetadas manualmente.</td></tr><tr><td><b>Personalizado</b></td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Clique para configurar livremente a partir dos valores atuais (aplica e reinicia na hora e rola até os parâmetros). Também é selecionado automaticamente ao mexer em IW, ssthresh, saída do SS, algoritmo de CA ou no gargalo.</td></tr></table></div>
+<p>O MSS e os valores do gargalo (BDP, buffer, RTT base) <b>não</b> fazem parte do perfil — continuam como você deixou.</p>
+<h3 id="23-parâmetros-do-remetente">2.3 Parâmetros do remetente</h3>
+<p>Os parâmetros são aplicados ao clicar em <b>↺ Reiniciar</b> (ou ao escolher um perfil). Alterar os controles durante uma simulação em andamento não afeta o estado corrente.</p>
+<h4 id="mss--maximum-segment-size">MSS — Maximum Segment Size</h4>
+<p>Slider com 9 presets:</p>
+<div class="tbl"><table><tr><th>Valor</th><th>Contexto</th></tr><tr><td>512 B</td><td>Mínimo histórico</td></tr><tr><td>536 B</td><td>RFC 879 — conexões pré-Ethernet</td></tr><tr><td>1024 B</td><td>Redes intermediárias, VPNs</td></tr><tr><td>1220 B</td><td>IPv6 sobre PPPoE</td></tr><tr><td><b>1460 B</b></td><td><b>Ethernet padrão (MTU 1500 − 40 B)</b></td></tr><tr><td>1500 B</td><td>Jumbo leve / alguns ISPs</td></tr><tr><td>2048 B</td><td>Redes internas customizadas</td></tr><tr><td>4096 B</td><td>Configurações de datacenter</td></tr><tr><td>9000 B</td><td>Jumbo frames (storage, HPC)</td></tr></table></div>
+<p>O MSS afeta a conversão de MSS para bytes e a vazão estimada. A dinâmica do algoritmo opera em MSS, independente do valor absoluto em bytes.</p>
+<h4 id="cwnd-inicial-iw--initial-window">cwnd inicial (IW — Initial Window)</h4>
+<p>Range: <b>1 a 20 MSS</b>.</p>
+<div class="tbl"><table><tr><th>Valor</th><th>Padrão</th></tr><tr><td>1 MSS</td><td>RFC 2581 / exemplos de livro</td></tr><tr><td>2–4 MSS</td><td>RFC 3390 / RFC 5681 (3 MSS com MSS = 1460 B)</td></tr><tr><td><b>10 MSS</b></td><td><b>RFC 6928 — padrão Linux e Windows</b></td></tr></table></div>
+<h4 id="ssthresh-inicial">ssthresh inicial</h4>
+<p>Caixa <b>"∞ arbitrariamente alto (RFC 5681 §3.1)"</b> — marcada por padrão. É o comportamento real de Linux e Windows: o gráfico não mostra a linha de ssthresh até que ele seja definido.</p>
+<p>Desmarcando a caixa, o slider permite um valor fixo de <b>2 a 64 MSS</b> — útil para reproduzir exemplos de livro, mas <b>não</b> corresponde a nenhum kernel. Se <code>cwnd inicial ≥ ssthresh</code>, a simulação começa direto em Congestion Avoidance e o log avisa que nenhum sistema real faz isso numa conexão nova.</p>
+<h4 id="saída-do-slow-start">Saída do Slow Start</h4>
+<div class="tbl"><table><tr><th>Opção</th><th>Comportamento</th></tr><tr><td><b>Somente perda (RFC)</b></td><td>Slow Start continua até <code>cwnd ≥ ssthresh</code> ou até uma perda.</td></tr><tr><td><b>HyStart (Linux)</b></td><td>Com <code>cwnd ≥ 16</code>, quando a fila no gargalo aumenta o RTT acima do limiar, faz <code>ssthresh = cwnd</code> e entra em CA. Vale em qualquer Slow Start.</td></tr><tr><td><b>HyStart++ (Windows)</b></td><td>No Slow Start <b>inicial</b>, ao detectar o aumento de RTT entra em <b>Conservative Slow Start</b> (<code>cwnd += cwnd/4</code> por RTT) por até 5 rodadas; depois faz <code>ssthresh = cwnd</code> e entra em CA. Após um timeout volta ao Slow Start padrão.</td></tr></table></div>
+<p>As duas heurísticas dependem do RTT, portanto <b>só funcionam com o gargalo ligado</b>.</p>
+<h4 id="congestion-avoidance">Congestion Avoidance</h4>
+<div class="tbl"><table><tr><th>Opção</th><th>Crescimento</th><th>Redução em perda</th></tr><tr><td><b>Reno (RFC 5681)</b></td><td>+1 MSS por RTT</td><td><code>ssthresh = FlightSize/2</code>; Fast Recovery com <code>cwnd = ssthresh + 3</code></td></tr><tr><td><b>CUBIC (RFC 9438)</b></td><td><code>W(t) = 0,4·(t − K)³ + W_max</code>, limitado a +50% por RTT e nunca abaixo do Reno equivalente</td><td><code>ssthresh = 0,7 × FlightSize</code>; <code>cwnd = ssthresh</code>; atualiza W_max (com convergência rápida)</td></tr></table></div>
+<p>No CUBIC, <code>t</code> é o tempo simulado em segundos: cada rodada soma o RTT efetivo (RTT base + atraso de fila). Por isso o <b>RTT base</b> muda bastante o comportamento — com RTT curto o CUBIC fica quase igual ao Reno; com RTT longo a curva cúbica aparece claramente.</p>
+<h3 id="24-caminho-de-rede-gargalo">2.4 Caminho de rede (gargalo)</h3>
+<p>Modela um enlace gargalo com fila <i>drop-tail</i>. Ligado por padrão (caixa <b>"Modelar gargalo"</b>).</p>
+<div class="tbl"><table><tr><th>Parâmetro</th><th>Range</th><th>Padrão</th><th>Significado</th></tr><tr><td><b>BDP</b></td><td>8–200 MSS</td><td>40</td><td>Janela que enche o enlace sem formar fila. O hint mostra a banda equivalente (<code>BDP × MSS × 8 / RTT base</code>).</td></tr><tr><td><b>Buffer do gargalo</b></td><td>0–200 MSS</td><td>40</td><td>Tamanho da fila do roteador. <code>buffer = BDP</code> é a regra clássica de dimensionamento.</td></tr><tr><td><b>RTT base</b></td><td>5–300 ms</td><td>40</td><td>RTT sem fila. Define o limiar de atraso do HyStart: <code>clamp(RTT/8, 4 ms, 16 ms)</code>.</td></tr></table></div>
+<p>Comportamento a cada RTT:</p>
+<pre><code>fila      = max(0, min(cwnd, BDP + buffer) − BDP)
+RTT       = RTT base × (1 + fila / BDP)
+vazão     = min(cwnd, BDP) × MSS × 8 / RTT base
+perda     se cwnd &gt; BDP + buffer   →  3 ACKs duplicados (Fast Retransmit)
+detecção  HyStart/HyStart++ quando fila / BDP × RTT base ≥ limiar de atraso</code></pre>
+<p>Com o gargalo <b>desligado</b> não há fila nem perda automática: as perdas só acontecem quando você as injeta. Com ssthresh = ∞ e sem gargalo, o Slow Start cresce até a <b>rwnd simulada (1024 MSS)</b> — o que mostra, por absurdo, que sem um sinal de congestionamento o Slow Start não tem como terminar.</p>
+<h3 id="25-controles-de-simulação">2.5 Controles de simulação</h3>
+<h4 id="próximo-rtt-">Próximo RTT ▶</h4>
+<p>Avança um RTT manualmente. Antes de crescer, verifica se a janela atual excedeu a capacidade do gargalo (perda automática). Depois aplica a regra da fase atual:</p>
+<ul><li><b>Slow Start</b> → <code>cwnd × 2</code> (verifica ssthresh e, se ativo, o ponto de detecção do HyStart/HyStart++)</li><li><b>Conservative Slow Start</b> → <code>cwnd + cwnd/4</code> (HyStart++)</li><li><b>Congestion Avoidance</b> → Reno: <code>cwnd + 1</code> · CUBIC: <code>cwnd = W_cubic(t + RTT)</code> (ou o Reno equivalente, se maior)</li><li><b>Fast Recovery</b> → <code>cwnd = ssthresh</code>, transita para Congestion Avoidance</li></ul>
+<p>Ideal para acompanhar passo a passo em sala de aula.</p>
+<h4 id="auto-play---pausar-">Auto-play ⏵ / Pausar ⏸</h4>
+<p>Executa RTTs automaticamente no intervalo configurado pelo slider de velocidade. O botão alterna entre play e pause. A simulação para automaticamente ao atingir RTT 150.</p>
+<p>O slider de velocidade pode ser ajustado <b>durante</b> o auto-play — o intervalo é atualizado imediatamente.</p>
+<h4 id="injetar-timeout">Injetar Timeout</h4>
+<p>Simula um <b>timeout de retransmissão (RTO)</b>:</p>
+<pre><code>ssthresh ← max(⌊cwnd × β⌋, 2)      β = 0,5 (Reno) · 0,7 (CUBIC)
+cwnd     ← 1 MSS
+fase     ← Slow Start</code></pre>
+<p>Pode ser injetado em qualquer fase, inclusive durante Fast Recovery. Representa o pior caso de congestionamento — o remetente reinicia completamente.</p>
+<h4 id="injetar-3-ack-dup">Injetar 3× ACK dup.</h4>
+<p>Simula recebimento de <b>três ACKs duplicados</b> (Fast Retransmit):</p>
+<pre><code>Reno:   ssthresh ← max(⌊cwnd / 2⌋, 2)      cwnd ← ssthresh + 3 MSS
+CUBIC:  ssthresh ← max(⌊cwnd × 0,7⌋, 2)    cwnd ← ssthresh      W_max ← cwnd antes da perda
+fase  ← Fast Recovery</code></pre>
+<p>Ao contrário do timeout, não descarta todo o progresso. No Reno, o <code>+3</code> representa os três segmentos que geraram os ACKs duplicados — já saíram da rede e liberam espaço na janela. A perda automática do gargalo usa exatamente esta mesma reação.</p>
+<h4 id="-reiniciar">↺ Reiniciar</h4>
+<p>Reseta o estado da simulação aplicando os parâmetros atuais. O log é limpo e o gráfico reinicia.</p>
+<h4 id="slider-de-velocidade">Slider de velocidade</h4>
+<p>Controla o intervalo entre RTTs no auto-play (o valor exibido já é o intervalo real):</p>
+<ul><li>Slider à esquerda → 1200 ms/RTT (lento)</li><li>Slider à direita → 100 ms/RTT (rápido)</li></ul>
+<h3 id="26-leitura-do-gráfico">2.6 Leitura do gráfico</h3>
+<p>O gráfico exibe o histórico dos últimos <b>80 RTTs</b>.</p>
+<div class="tbl"><table><tr><th>Elemento</th><th>Significado</th></tr><tr><td>Linha azul (preenchida)</td><td><code>cwnd</code> ao longo do tempo, em MSS</td></tr><tr><td>Linha verde tracejada</td><td><code>ssthresh</code> — <b>não aparece enquanto for ∞</b></td></tr><tr><td>Linha roxa pontilhada</td><td>BDP — acima dela começa a formar fila</td></tr><tr><td>Linha cinza tracejada</td><td>BDP + buffer — acima dela há perda</td></tr><tr><td>Linha âmbar traço-ponto</td><td>W_max do CUBIC — janela da última perda (só com CUBIC)</td></tr><tr><td>Marcador vermelho ●</td><td>Timeout</td></tr><tr><td>Marcador laranja ●</td><td>Perda por 3 ACKs duplicados (injetada ou automática)</td></tr><tr><td>Marcador roxo ●</td><td>Saída do Slow Start por HyStart ou entrada em CSS (HyStart++)</td></tr></table></div>
+<p><b>Padrões visuais característicos:</b></p>
+<pre><code>Perfil RFC: overshoot do 1º Slow Start, depois dente de serra
+
+cwnd
+ │      ▲  ← ultrapassa BDP+buffer (até ~2× a capacidade)
+ │     / \
+ │    /   \__        /|      /|
+ │   /       \___  /  |    /  |
+ │  /            \/   |  /    |
+ └──────────────────────────────── RTT
+   SS (ssthresh=∞)  FR   CA  perda  CA</code></pre>
+<ul><li>Subida íngreme = Slow Start (exponencial)</li><li>Subida intermediária = Conservative Slow Start (HyStart++)</li><li>Subida suave = Congestion Avoidance Reno (linear)</li><li>Curva em "S" deitado = CUBIC: sobe rápido, achata perto da linha de W_max e volta a acelerar</li><li>Queda abrupta para 1 = Timeout</li><li>Queda para metade = 3 ACKs duplicados (Fast Recovery)</li></ul>
+<p>O tooltip mostra <code>cwnd</code>, <code>ssthresh</code> (∞ quando ainda não definido), a fase, o W_max (CUBIC), a fila e o RTT efetivo daquele ponto.</p>
+<h3 id="27-log-de-eventos">2.7 Log de eventos</h3>
+<p>O log registra cada transição de estado com o número do RTT correspondente. As cores codificam o evento:</p>
+<div class="tbl"><table><tr><th>Cor</th><th>Evento</th></tr><tr><td>Azul</td><td>Slow Start — cwnd crescendo exponencialmente</td></tr><tr><td>Âmbar</td><td>Conservative Slow Start (HyStart++)</td></tr><tr><td>Verde</td><td>Congestion Avoidance — Reno (+1 por RTT) ou CUBIC (com região côncava/convexa/Reno-friendly, t, K e W_max)</td></tr><tr><td>Vermelho</td><td>Timeout detectado</td></tr><tr><td>Laranja</td><td>3 ACKs duplicados — Fast Retransmit (injetado ou por estouro do buffer)</td></tr><tr><td>Roxo</td><td>HyStart / HyStart++ e fim do Fast Recovery</td></tr><tr><td>Cinza</td><td>Informações e avisos (parâmetros, configuração irreal etc.)</td></tr></table></div>
+<p>O log é rolável e mantém o histórico completo da sessão.</p>
+<h3 id="28-métricas-em-tempo-real">2.8 Métricas em tempo real</h3>
+<p>Seis cards mostram o estado atual:</p>
+<div class="tbl"><table><tr><th>Card</th><th>Descrição</th></tr><tr><td><b>cwnd</b></td><td>Janela de congestionamento em MSS + equivalente em bytes</td></tr><tr><td><b>ssthresh</b></td><td>Limiar atual em MSS + bytes — mostra <b>∞ / "ainda não definido"</b> no início</td></tr><tr><td><b>Fase</b></td><td>Slow Start / Cons. Slow Start / Cong. Avoid. · Reno ou CUBIC / Fast Recovery</td></tr><tr><td><b>RTT #</b></td><td>Contador de RTTs desde o início</td></tr><tr><td><b>Fila no gargalo</b></td><td>MSS enfileirados e RTT efetivo em ms</td></tr><tr><td><b>Vazão estimada</b></td><td><code>min(cwnd, BDP) × MSS / RTT base</code>, comparada à banda do gargalo</td></tr></table></div>
+<p>O card de vazão deixa claro que crescer <b>acima do BDP não aumenta a vazão</b> — só aumenta a fila e o RTT.</p>
+<h3 id="29-simplificações-do-modelo">2.9 Simplificações do modelo</h3>
+<ul><li>A simulação é discreta, um passo por RTT. A detecção do HyStart/HyStart++ é feita no ponto da rodada em que a fila cruza o limiar; a perda é detectada no RTT seguinte ao estouro do buffer.</li><li><code>FlightSize</code> ≈ <code>cwnd</code>. Uma rajada de perdas numa mesma janela é tratada como um único evento de Fast Recovery (como NewReno/SACK fariam), sem modelar timeouts causados por perdas múltiplas.</li><li>CUBIC: a curva é avaliada uma vez por RTT (no kernel é por ACK); a redução em perda vai direto para <code>ssthresh</code> (aproxima o PRR); não há <i>pacing</i> nem HyStart após timeout.</li><li>HyStart: modela apenas o critério de atraso (não o de trem de ACKs). HyStart++: o RTT nunca volta a cair durante o CSS, então o "alarme falso" não ocorre.</li></ul>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<section class="exp" id="experimento-1--como-uma-conexão-real-começa-perfil-rfc-padrão"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>Como uma conexão real começa (perfil RFC, padrão)</h2><a class="open" href="tcp-congestion-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Abra o simulador sem mudar nada (perfil <b>RFC 5681 + 6928</b>, IW = 10, ssthresh = ∞, BDP = 40, buffer = 40).</p>
+<ol><li>Observe que a fase inicial é <b>Slow Start</b> e o card de ssthresh mostra <b>∞</b>.</li><li>Avance RTT a RTT: 10 → 20 → 40 → 80 → 160.</li><li>No RTT 4 a janela (160) ultrapassa a capacidade (80) e, no RTT seguinte, ocorre a <b>primeira perda</b>: ssthresh passa a valer 80, e só agora a linha verde aparece.</li></ol>
+<p><b>Pergunta:</b> por que a janela chegou ao <b>dobro</b> da capacidade antes de o remetente perceber a perda? Quanto tempo o roteador ficou descartando pacotes?</p>
+<div class="note"><p>Este experimento substitui o antigo "Comportamento padrão Linux", que começava em Congestion Avoidance com ssthresh = 8 — algo que nenhum kernel faz.</p></div>
+</div></section>
+<section class="exp" id="experimento-2--rfc--linux--windows-como-termina-o-primeiro-slow-start"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>RFC × Linux × Windows: como termina o primeiro Slow Start</h2><a class="open" href="tcp-congestion-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Mantenha os mesmos parâmetros de rede e rode 15 RTTs em cada perfil:</p>
+<div class="tbl"><table><tr><th>Perfil</th><th>O que observar</th></tr><tr><td>RFC 5681 + 6928</td><td>Overshoot até 160 MSS, perda, ssthresh = 80</td></tr><tr><td>Linux (HyStart)</td><td>Sai do SS em ≈ 45 MSS (marcador roxo), <b>sem perda</b>, ssthresh = 45</td></tr><tr><td>Windows (HyStart++)</td><td>Entra em CSS em ≈ 45 MSS, cresce ×1,25 por RTT, perde em ≈ 87 MSS; com CUBIC, ssthresh = 0,7 × 87 ≈ 60 e W_max = 87</td></tr></table></div>
+<p>Anote, para cada um: o pico de <code>cwnd</code>, o RTT da 1ª perda (se houver) e a fila máxima. Depois aumente o <b>buffer para 120 MSS</b> e repita: o HyStart++ completa as 5 rodadas de CSS e entra em CA em 135 MSS sem perda, o Linux continua saindo em 45 MSS, e o perfil RFC chega a 320 MSS antes da 1ª perda.</p>
+<p><b>Discussão:</b> qual o custo de sair cedo demais (falso positivo)? E de sair tarde demais (overshoot)? Por que o HyStart++ adota um meio-termo?</p>
+</div></section>
+<section class="exp" id="experimento-3--modelo-de-livro--comportamento-real"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>Modelo de livro × comportamento real</h2><a class="open" href="tcp-congestion-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Rodada A:</b> perfil <b>Didático</b> (IW = 1, ssthresh = 64, sem gargalo) → o Slow Start termina exatamente em 64 MSS, porque o limiar foi definido a priori.</p>
+<p><b>Rodada B:</b> perfil <b>RFC</b> → o Slow Start termina na capacidade do caminho, seja ela qual for.</p>
+<p>Varie o BDP (20, 80, 160) na Rodada B e mostre que o ponto de saída acompanha a rede — enquanto na Rodada A seria sempre 64. Essa é a razão de a RFC 5681 recomendar ssthresh inicial alto: o remetente <b>não sabe</b> a capacidade do caminho e precisa descobri-la.</p>
+<p><b>Rodada C (o equívoco antigo):</b> perfil Personalizado com IW = 10, ssthresh fixo = 8. O log avisa que a conexão "nasce" em Congestion Avoidance. Compare quantos RTTs ela leva para chegar a 40 MSS com a Rodada B: ≈ 30 RTTs em CA contra 2 RTTs em Slow Start.</p>
+</div></section>
+<section class="exp" id="experimento-4--impacto-do-iw-em-conexões-curtas"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Impacto do IW em conexões curtas</h2><a class="open" href="tcp-congestion-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil RFC, gargalo ligado. Compare IW = 1, 3 (RFC 5681 com MSS = 1460 B) e 10 (RFC 6928): quantos RTTs são necessários para enviar 100 KB (≈ 70 MSS no total)? Some as janelas RTT a RTT.</p>
+<p>Esse é o argumento do RFC 6928: em páginas web, a maioria das conexões termina <b>ainda no Slow Start</b>, então o IW domina o tempo de carga.</p>
+</div></section>
+<section class="exp" id="experimento-5--impacto-do-mss-no-throughput-teórico"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Impacto do MSS no throughput teórico</h2><a class="open" href="tcp-congestion-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Com o perfil RFC rodando em auto-play, compare a vazão estimada e a janela em bytes para:</p>
+<ul><li>MSS = 512 B</li><li>MSS = 9000 B</li></ul>
+<p>O número de RTTs é idêntico (a dinâmica é em MSS), mas o volume de dados em voo e a banda equivalente do gargalo são ≈ 17× maiores com jumbo frames — daí a importância do MSS em redes de storage e HPC.</p>
+</div></section>
+<section class="exp" id="experimento-6--timeout-vs-fast-recovery"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>Timeout vs. Fast Recovery</h2><a class="open" href="tcp-congestion-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Didático</b> (sem gargalo, para controlar as perdas manualmente). Deixe o auto-play chegar a cwnd ≈ 70 MSS, depois:</p>
+<p><b>Cenário A:</b> clique em <i>Injetar Timeout</i>. Observe cwnd cair para 1 e o Slow Start subir só até o novo ssthresh (≈ 35).</p>
+<p><b>Cenário B:</b> reinicie, chegue ao mesmo cwnd e clique em <i>Injetar 3× ACK dup.</i>. Compare a queda (para ssthresh ≈ 35) e a recuperação muito mais rápida.</p>
+<p>Note que, depois de qualquer perda, o ssthresh deixa de ser ∞ (ou 64) e passa a refletir a rede — inclusive após um timeout, quando o Slow Start termina no novo limiar aprendido.</p>
+</div></section>
+<section class="exp" id="experimento-7--dente-de-serra-e-tamanho-do-buffer-bufferbloat"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>Dente de serra e tamanho do buffer (bufferbloat)</h2><a class="open" href="tcp-congestion-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>RFC</b> (Reno), auto-play em velocidade média, por ~100 RTTs. Observe o padrão <b>sawtooth</b> gerado automaticamente pelas perdas no gargalo.</p>
+<p>Repita com buffer = 0, 40 e 160 MSS e observe os cards de fila e vazão:</p>
+<ul><li><b>buffer = 0</b> → a janela oscila entre ≈ 20 e 40 MSS: metade do tempo abaixo do BDP, vazão perdida;</li><li><b>buffer = BDP (40)</b> → após a perda, ssthresh ≈ (BDP + buffer)/2 = BDP e o enlace fica sempre cheio (oscila entre 40 e 81);</li><li><b>buffer grande</b> → vazão máxima, mas o RTT efetivo chega a várias vezes o RTT base (<b>bufferbloat</b>).</li></ul>
+<p>Agora troque para o perfil <b>Linux</b> (CUBIC, β = 0,7) com buffer = 17 MSS (≈ 0,43 × BDP): a janela fica entre ≈ 40 e 57 MSS e o enlace continua cheio. Como o CUBIC reduz só 30%, ele precisa de um buffer bem menor que o Reno — <code>0,7 × (BDP + buffer) ≥ BDP</code> ⇒ <code>buffer ≥ 0,43 × BDP</code>.</p>
+</div></section>
+<section class="exp" id="experimento-8--reno--cubic"><div class="exp-head"><h2><span class="num">EXPERIMENTO 08</span>Reno × CUBIC</h2><a class="open" href="tcp-congestion-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Linux</b>, com BDP = 200 MSS, buffer = 100 MSS e RTT base = 200 ms (caminho "longo e gordo", ≈ 11,7 Mbps). Rode 75 RTTs — é o cenário da imagem no topo deste documento.</p>
+<ol><li>Após a saída do HyStart (≈ 216 MSS), o CUBIC começa na região <b>convexa</b> (K = 0): devagar no início, acelerando até perder em ≈ 310 MSS no RTT 31.</li><li>Depois da perda, W_max = 310 e ssthresh = 217. Acompanhe no log a região <b>côncava</b>: crescimento rápido longe de W_max e cada vez mais lento perto dele.</li><li>A 2ª perda acontece em ≈ 302 MSS, <b>antes</b> de alcançar W_max: a <b>convergência rápida</b> baixa W_max para ≈ 257, e a curva forma um platô nesse valor.</li></ol>
+<p>Agora mude <b>Congestion Avoidance para Reno</b> (o perfil vira Personalizado) e reinicie: após o HyStart a janela cresce +1 por RTT e só alcança a capacidade (300 MSS) por volta do <b>RTT 91</b> — o CUBIC chega lá em 31 RTTs.</p>
+<p>Por fim, volte ao RTT base = 40 ms, BDP = 40, buffer = 40 com o perfil Linux: o log mostra o CUBIC quase sempre na região <b>Reno-friendly</b>. Em caminhos curtos, CUBIC e Reno são praticamente iguais — a vantagem do CUBIC aparece quando o BDP é grande.</p>
+<p><b>Discussão:</b> por que o CUBIC usa o tempo real (segundos) em vez de contar RTTs? O que isso significa para dois fluxos com RTTs diferentes disputando o mesmo gargalo?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li><b>RFC 5681</b> — TCP Congestion Control (Allman, Paxson, Blanton, 2009) — §3.1: ssthresh inicial e IW</li><li><b>RFC 6928</b> — Increasing TCP's Initial Window (Chu, Dukkipati, Cheng, Mathis, 2013)</li><li><b>RFC 3390</b> — Increasing TCP's Initial Window (Allman, Floyd, Partridge, 2002)</li><li><b>RFC 2581</b> — TCP Congestion Control (Allman, Paxson, Stevens, 1999) — obsoleto pelo RFC 5681</li><li><b>RFC 3465</b> — TCP Congestion Control with Appropriate Byte Counting (Allman, 2003)</li><li><b>RFC 6582</b> — The NewReno Modification to TCP's Fast Recovery Algorithm (2012)</li><li><b>RFC 6937</b> — Proportional Rate Reduction for TCP (Mathis, Dukkipati, Cheng, 2013)</li><li><b>RFC 9406</b> — HyStart++: Modified Slow Start for TCP (Balasubramanian, Huang, Olson, 2023)</li><li><b>RFC 9438</b> — CUBIC for Fast and Long-Distance Networks (Xu, Ha, Rhee, Goel, Eggert, 2023)</li><li><b>Ha, Rhee &amp; Xu</b> — CUBIC: A New TCP-Friendly High-Speed TCP Variant, ACM SIGOPS OSR, 2008</li><li><b>Ha &amp; Rhee</b> — Taming the Elephants: New TCP Slow Start, Computer Networks, 2011 (HyStart)</li><li><b>Van Jacobson</b> — Congestion Avoidance and Control, ACM SIGCOMM 1988</li><li><b>Kurose &amp; Ross</b> — Computer Networking: A Top-Down Approach, 8ª ed. (Capítulo 3)</li><li><b>Tanenbaum &amp; Wetherall</b> — Computer Networks, 5ª ed. (Capítulo 6)</li><li><b>Stevens</b> — TCP/IP Illustrated, Volume 1 — The Protocols (Capítulo 21)</li><li><b>Linux Kernel</b> — <code>include/net/tcp.h</code> (<code>TCP_INIT_CWND</code>, <code>TCP_INFINITE_SSTHRESH</code>), <code>net/ipv4/tcp_cubic.c</code> (CUBIC + HyStart), <code>net/ipv4/tcp_metrics.c</code> (<code>tcp_no_ssthresh_metrics_save</code>)</li><li><b>Microsoft</b> — documentação de <code>Set-NetTCPSetting</code> (<code>InitialCongestionWindowMss</code>, <code>CongestionProvider</code>)</li></ul>
+</section>
+<footer>Documentação do simulador "TCP · Controle de congestionamento" · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Lab4Bits</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

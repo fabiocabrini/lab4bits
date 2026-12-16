@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador de Fragmentação IPv4 / IPv6 e PMTUD</title>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.7.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.7.0</span><a class="bb-btn" href="fragmentacao-pmtud-simulator.html">Abrir o simulador</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--mtu-fragmentação-e-pmtud">Teoria</a><ol class="part-sub"><li><a href="#11-mtu-e-path-mtu">MTU e Path MTU</a></li><li><a href="#12-fragmentação-no-ipv4-rfc-791">Fragmentação no IPv4 (RFC 791)</a></li><li><a href="#13-ipv6-roteadores-não-fragmentam-rfc-8200">IPv6: roteadores não fragmentam (RFC 8200)</a></li><li><a href="#14-pmtud-no-ipv4-rfc-1191">PMTUD no IPv4 (RFC 1191)</a></li><li><a href="#15-pmtud-iterativo">PMTUD iterativo</a></li><li><a href="#16-black-hole-de-pmtud">Black hole de PMTUD</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-modos-abas-no-topo">Modos (abas no topo)</a></li><li><a href="#22-controles">Controles</a></li><li><a href="#23-painel-de-estatísticas">Painel de estatísticas</a></li><li><a href="#24-atalhos-didáticos-do-simulador">Atalhos didáticos do simulador</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--fragmentação-em-cascata-no-ipv4"><span class="n">01</span>Fragmentação em cascata no IPv4</a></li><li><a href="#experimento-2--o-túnel-que-rouba-24-bytes"><span class="n">02</span>O túnel que rouba 24 bytes</a></li><li><a href="#experimento-3--ipv4--ipv6-com-o-mesmo-pacote"><span class="n">03</span>IPv4 × IPv6 com o mesmo pacote</a></li><li><a href="#experimento-4--três-gargalos-três-sondagens"><span class="n">04</span>Três gargalos, três sondagens</a></li><li><a href="#experimento-5--refragmentação-em-cadeia"><span class="n">05</span>Refragmentação em cadeia</a></li><li><a href="#experimento-6--pmtud-com-df1-no-ipv4"><span class="n">06</span>PMTUD com DF=1 no IPv4</a></li><li><a href="#experimento-7--black-hole"><span class="n">07</span>Black hole</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Redes de Computadores</div>
+  <h1>Simulador de Fragmentação IPv4 / IPv6 e PMTUD</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.7.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="fragmentacao-pmtud-simulator.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="fragmentacao_pmtud.png" alt="Simulador de fragmentação no modo IPv4, cenário Básico, pacote de 1500 B: quatro fragmentos chegam ao Host B depois de passar pelos enlaces de 1492 B e 576 B"></figure><p class="capa-leg"><i>Pacote de <b>1500 B</b> no cenário <b>Básico</b>, modo <b>IPv4 — Fragmentação</b>. O Router 1 divide o pacote em 2 fragmentos, o Router 2 divide o maior deles de novo, e o Host B remonta os <b>4 fragmentos</b>. Ver o <a href="#experimento-1--fragmentação-em-cascata-no-ipv4">Experimento 1</a>.</i></p>
+</header>
+
+<section id="1-teoria--mtu-fragmentação-e-pmtud">
+<h2><span class="num">PARTE 1</span>Teoria — MTU, fragmentação e PMTUD</h2>
+<h3 id="11-mtu-e-path-mtu">1.1 MTU e Path MTU</h3>
+<p>Cada tecnologia de enlace tem um tamanho máximo de pacote IP que consegue carregar num quadro: o <b>MTU</b> (<i>Maximum Transmission Unit</i>). O Ethernet comum carrega 1500 B; o PPPoE tira 8 B para o seu cabeçalho e fica em 1492 B; um túnel GRE sobre IPv4 gasta 24 B (20 do IP externo + 4 do GRE) e fica em 1476 B.</p>
+<p>Entre dois hosts há vários enlaces. O <b>Path MTU</b> é o <b>menor</b> MTU de todos eles: o maior pacote que atravessa o caminho inteiro sem ser dividido.</p>
+<div class="tbl"><table><tr><th>Cenário do simulador</th><th>Enlaces (MTU em bytes)</th><th>Path MTU</th></tr><tr><td>Básico</td><td>Ethernet 1500 → PPPoE 1492 → ADSL WAN 576 → Jumbo 9000</td><td><b>576</b></td></tr><tr><td>Túnel GRE</td><td>Ethernet 1500 → GRE 1476 → GRE 1476 → Ethernet 1500</td><td><b>1476</b></td></tr><tr><td>Misto</td><td>Ethernet 1500 → PPPoE 1492 → ATM AAL5 1400 → Ethernet 1500</td><td><b>1400</b></td></tr><tr><td>DF=1 Black Hole</td><td>Ethernet 1500 → WAN 576 (firewall filtra ICMP) → 1500 → 1500</td><td><b>576</b></td></tr></table></div>
+<p>Quando um pacote é maior que o MTU do próximo enlace, só há três saídas: <b>dividir</b> o pacote (fragmentação), <b>descartar</b> e avisar a fonte (PMTUD), ou <b>descartar em silêncio</b> (black hole).</p>
+<h3 id="12-fragmentação-no-ipv4-rfc-791">1.2 Fragmentação no IPv4 (RFC 791)</h3>
+<p>No IPv4, <b>qualquer roteador</b> do caminho pode fragmentar um pacote que não tenha o bit DF ligado. Cada fragmento ganha um cabeçalho IP próprio (20 B) e segue <b>sozinho</b> até o destino.</p>
+<div class="tbl"><table><tr><th>Campo do cabeçalho</th><th>Papel na fragmentação</th></tr><tr><td>Identification (16 bits)</td><td>igual em todos os fragmentos do mesmo datagrama</td></tr><tr><td>Flag <b>MF</b> (<i>More Fragments</i>)</td><td>1 em todos os fragmentos, menos no último</td></tr><tr><td>Flag <b>DF</b> (<i>Don't Fragment</i>)</td><td>1 proíbe a fragmentação (é a base do PMTUD)</td></tr><tr><td>Fragment Offset (13 bits)</td><td>posição dos dados no datagrama original, <b>em unidades de 8 B</b></td></tr></table></div>
+<p>Como o offset conta de 8 em 8 bytes, os dados de cada fragmento (menos o último) precisam ser múltiplos de 8:</p>
+<pre><code>maxDados = floor((MTU − 20) / 8) × 8
+N        = ceil(dados do pacote / maxDados)
+overhead = (N − 1) × 20 B</code></pre>
+<p>Exemplo: MTU 576 → maxDados = floor(556 / 8) × 8 = <b>552 B</b> por fragmento.</p>
+<p><b>Regra central:</b> roteadores <b>nunca remontam</b>. Só o <b>host de destino</b> junta os fragmentos (usando Identification, Offset e MF). Se um fragmento já fragmentado encontra um enlace ainda menor, ele é <b>fragmentado de novo</b> (refragmentação), e fragmentos pequenos se acumulam pelo caminho.</p>
+<h3 id="13-ipv6-roteadores-não-fragmentam-rfc-8200">1.3 IPv6: roteadores não fragmentam (RFC 8200)</h3>
+<p>O IPv6 tirou a fragmentação dos roteadores. Se o pacote não cabe no próximo enlace, o roteador:</p>
+<ol><li><b>descarta</b> o pacote;</li><li>envia de volta à fonte um <b>ICMPv6 Tipo 2 — Packet Too Big</b> (PTB) com o MTU do enlace.</li></ol>
+<p>A fonte reduz o tamanho e tenta de novo. Se o dado da aplicação não couber no Path MTU, é <b>a própria fonte</b> que fragmenta, usando o <b>Fragment Extension Header</b> (8 B, Next Header = 44):</p>
+<pre><code>maxDados = floor((PathMTU − 40 − 8) / 8) × 8</code></pre>
+<p>Com Path MTU 576: floor(528 / 8) × 8 = <b>528 B</b> por fragmento. A fonte fragmenta <b>uma única vez</b>, já sabendo o Path MTU, então não há refragmentação no caminho.</p>
+<h3 id="14-pmtud-no-ipv4-rfc-1191">1.4 PMTUD no IPv4 (RFC 1191)</h3>
+<p>O IPv4 também pode evitar a fragmentação: a fonte liga o bit <b>DF=1</b> (o TCP faz isso por padrão nos sistemas atuais). Um roteador que não consegue passar o pacote descarta e responde com <b>ICMP Tipo 3 Código 4 — Fragmentation Needed</b>, informando o <i>Next-Hop MTU</i>. A fonte guarda o valor no <b>cache de PMTU</b>, reduz o MSS do TCP e reenvia. Resultado: <b>nenhum fragmento</b>.</p>
+<h3 id="15-pmtud-iterativo">1.5 PMTUD iterativo</h3>
+<p>Cada ICMP revela <b>um</b> gargalo: o primeiro enlace estreito que o pacote encontrou. Se depois dele houver outro ainda menor, a fonte só descobre na próxima tentativa. Por isso o PMTUD é <b>iterativo</b>: envia, recebe PTB, reduz, envia de novo... até um pacote atravessar o caminho inteiro.</p>
+<pre><code>Fonte envia 1500 B ──▶ Router 1 (próximo enlace 1492) ── PTB 1492 ──▶ Fonte
+Fonte envia 1492 B ──▶ ... Router 2 (próximo enlace 576) ── PTB 576 ──▶ Fonte
+Fonte envia  576 B ──▶ ........................................ chega ao Host B ✓</code></pre>
+<h3 id="16-black-hole-de-pmtud">1.6 Black hole de PMTUD</h3>
+<p>O PMTUD depende do ICMP voltar. Se um firewall no caminho <b>filtra todo o ICMP</b>, o pacote grande é descartado e a fonte <b>nunca fica sabendo</b>. O TCP retransmite o mesmo segmento grande, ele some de novo, e a conexão trava.</p>
+<p>Sintoma clássico: o <i>handshake</i> (pacotes pequenos) funciona, páginas pequenas abrem, mas transferências grandes congelam.</p>
+<div class="tbl"><table><tr><th>Solução</th><th>Como funciona</th></tr><tr><td><b>MSS clamping</b></td><td>o roteador de borda reescreve o MSS do SYN do TCP para caber no Path MTU (ex.: 1452 no PPPoE)</td></tr><tr><td>Liberar ICMP Tipo 3 Código 4 / ICMPv6 Tipo 2</td><td>filtrar ICMP "por segurança" quebra o PMTUD</td></tr><tr><td><b>PLPMTUD / DPLPMTUD</b> (RFC 4821 / RFC 8899)</td><td>a camada de transporte testa tamanhos sozinha, sem depender do ICMP</td></tr></table></div>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-modos-abas-no-topo">2.1 Modos (abas no topo)</h3>
+<div class="tbl"><table><tr><th>Aba</th><th>O que mostra</th></tr><tr><td><b>IPv4 — Fragmentação</b></td><td>roteadores fragmentam e refragmentam; remontagem só no Host B</td></tr><tr><td><b>IPv6 — PMTUD</b></td><td>sondagens iterativas com ICMPv6 PTB e fragmentação feita pela fonte</td></tr><tr><td><b>IPv4 — PMTUD (DF=1)</b></td><td>ICMP Fragmentation Needed, reenvio com o Path MTU, sem fragmentos</td></tr></table></div>
+<h3 id="22-controles">2.2 Controles</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Função</th></tr><tr><td><b>Tamanho do pacote</b></td><td>de 100 a 4000 B, em passos de 10 B</td></tr><tr><td><b>Cenário de rota</b></td><td>Básico, Túnel GRE, Misto ou DF=1 Black Hole (tabela da seção 1.1)</td></tr><tr><td><b>▶ Enviar pacote</b></td><td>monta a sequência de passos e anima o primeiro</td></tr><tr><td><b>→ Próximo passo</b></td><td>avança um passo; cada passo aparece no log com a explicação e a RFC</td></tr><tr><td><b>↺ Resetar</b></td><td>limpa a animação, o log e os contadores</td></tr></table></div>
+<p>As cores dos enlaces antecipam o resultado para o tamanho escolhido: <b>verde</b> cabe com folga, <b>laranja</b> cabe por pouco (acima de 85% do MTU), <b>vermelho</b> não cabe.</p>
+<h3 id="23-painel-de-estatísticas">2.3 Painel de estatísticas</h3>
+<div class="tbl"><table><tr><th>Contador</th><th>Significado</th></tr><tr><td><b>Fragmentos</b></td><td>quantos pedaços chegam ao Host B (0 = nada chegou)</td></tr><tr><td><b>Overhead hdr</b></td><td>bytes de cabeçalho extra: (N − 1) × 20 B no IPv4; N × 8 B (Fragment EH) no IPv6</td></tr><tr><td><b>Path MTU</b></td><td>menor MTU do caminho (no modo DF=1, o tamanho com que a fonte reenviou)</td></tr><tr><td><b>Drops/ICMP</b></td><td>pacotes descartados por não caberem (cada um gera um ICMP, menos no black hole)</td></tr></table></div>
+<h3 id="24-atalhos-didáticos-do-simulador">2.4 Atalhos didáticos do simulador</h3>
+<ul><li>No modo <b>IPv4 — PMTUD (DF=1)</b>, o simulador marca numa única passada <b>todos</b> os enlaces em que o pacote não caberia, e a fonte reenvia direto com o menor MTU. Na rede real, o pacote morre no primeiro enlace estreito e cada gargalo exige uma nova tentativa, como o simulador mostra no modo IPv6.</li><li>No modo <b>IPv6</b>, quando o pacote é maior que 1500 B, a primeira "sondagem" esbarra no próprio enlace da fonte. Na prática a fonte já conhece o MTU da sua interface e nem envia esse pacote; o simulador trata esse limite como os outros para manter a regra uniforme.</li></ul>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<p>Cada experimento indica o modo, o cenário e o tamanho. Os números foram conferidos no simulador.</p>
+<section class="exp" id="experimento-1--fragmentação-em-cascata-no-ipv4"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>Fragmentação em cascata no IPv4</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — Fragmentação</b>, cenário <b>Básico</b>, <b>1500 B</b>.</p>
+<ol><li>Clique em <b>▶ Enviar pacote</b> e avance com <b>→ Próximo passo</b>.</li><li>Observe os dois roteadores que fragmentam:</li></ol>
+<div class="tbl"><table><tr><th>Onde</th><th>Entra</th><th>Sai (tamanho total de cada fragmento)</th></tr><tr><td>Router 1 → enlace PPPoE 1492</td><td>1 pacote de 1500 B</td><td>1492 B (MF=1) + <b>28 B</b> (MF=0)</td></tr><tr><td>Router 2 → enlace ADSL 576</td><td>1492 + 28</td><td>572 + 572 + 388 (MF=1) + 28 (MF=0)</td></tr></table></div>
+<ol start="3"><li>Confira os offsets dos 4 fragmentos que chegam: 0, 552, 1104 e 1472 bytes. No campo do cabeçalho eles valem <b>0, 69, 138 e 184</b> (divididos por 8).</li><li>O painel mostra <b>Fragmentos 4</b>, <b>Overhead 60 B</b> e <b>Path MTU 576</b>.</li></ol>
+<p><b>Para discutir:</b> se a fonte já soubesse o Path MTU, quantos fragmentos bastariam? (1480 B de dados ÷ 552 = <b>3</b>.) O fragmento de 28 B só existe porque o pacote foi cortado primeiro para 1492 e depois de novo para 576: refragmentação gera pedaços inúteis.</p>
+</div></section>
+<section class="exp" id="experimento-2--o-túnel-que-rouba-24-bytes"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>O túnel que rouba 24 bytes</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — Fragmentação</b>, cenário <b>Túnel GRE</b>.</p>
+<ol><li>Envie <b>1400 B</b>: passa inteiro (<b>Fragmentos 1</b>).</li><li>Envie <b>1500 B</b>: o Tunnel EP fragmenta em <b>1476 B + 44 B</b> (24 B de dados + 20 de cabeçalho). <b>Fragmentos 2</b>, <b>Overhead 20 B</b>.</li><li>Envie <b>4000 B</b>: o próprio Host A já divide em 3 (enlace de 1500), e o túnel transforma isso em <b>5 fragmentos</b> (Overhead 80 B).</li></ol>
+<p><b>Para discutir:</b> um pacote de 1500 B, o tamanho "normal" de uma LAN, já não cabe num túnel GRE. É por isso que VPNs e túneis configuram MSS clamping (aqui, MSS 1436 = 1476 − 40).</p>
+</div></section>
+<section class="exp" id="experimento-3--ipv4--ipv6-com-o-mesmo-pacote"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>IPv4 × IPv6 com o mesmo pacote</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> cenário <b>Básico</b>, <b>1500 B</b>, primeiro na aba <b>IPv4 — Fragmentação</b> e depois na aba <b>IPv6 — PMTUD</b>.</p>
+<ol><li>No IPv4, anote o resultado do Experimento 1: 4 fragmentos, 2 roteadores fragmentando.</li><li>No IPv6, avance passo a passo:<ul><li><b>Sondagem #1</b> (1500 B) para no Router 1 → <b>PTB 1492</b>;</li><li><b>Sondagem #2</b> (1492 B) para no Router 2 → <b>PTB 576</b>;</li><li><b>Sondagem #3</b> (576 B) atravessa tudo → Path MTU <b>576</b>.</li></ul></li><li>A fonte fragmenta uma única vez: 1460 B de dados ÷ 528 = <b>3 fragmentos</b> (528 + 528 + 404 B de dados), e os roteadores só encaminham.</li><li>O painel mostra <b>Fragmentos 3</b>, <b>Overhead 24 B</b> (3 × 8 B de Fragment EH) e <b>Drops/ICMP 2</b>.</li></ol>
+<p><b>Para discutir:</b> o IPv6 gasta duas viagens de ida e volta (os PTB) antes de enviar, mas evita a refragmentação. O IPv4 entrega mais rápido, só que com mais fragmentos e mais trabalho para os roteadores.</p>
+</div></section>
+<section class="exp" id="experimento-4--três-gargalos-três-sondagens"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Três gargalos, três sondagens</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv6 — PMTUD</b>, cenário <b>Básico</b>, <b>4000 B</b>.</p>
+<ol><li>Conte as sondagens até o pacote passar: PTB <b>1500</b> → PTB <b>1492</b> → PTB <b>576</b> → sondagem de 576 B chega ao Host B.</li><li>A fonte divide 3960 B de dados em <b>8 fragmentos</b> de até 528 B (<b>Overhead 64 B</b>, <b>Drops/ICMP 3</b>).</li><li>Troque para o cenário <b>Misto</b> com os mesmos 4000 B: PTB 1500 → 1492 → <b>1400</b>, e apenas <b>3 fragmentos</b> de até 1352 B.</li></ol>
+<p><b>Para discutir:</b> cada PTB custa uma viagem de ida e volta. Por que o número de sondagens depende da <b>ordem</b> dos enlaces e não só do menor MTU? (Um enlace de 576 logo no início do caminho seria descoberto na primeira sondagem.)</p>
+</div></section>
+<section class="exp" id="experimento-5--refragmentação-em-cadeia"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Refragmentação em cadeia</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — Fragmentação</b>, cenário <b>Misto</b>, <b>4000 B</b>.</p>
+<ol><li>Avance passo a passo e anote quantos fragmentos existem depois de cada enlace:</li></ol>
+<div class="tbl"><table><tr><th>Depois do enlace</th><th>Fragmentos (tamanhos em bytes)</th></tr><tr><td>Ethernet 1500</td><td>3 → 1500, 1500, 1040</td></tr><tr><td>PPPoE 1492</td><td>5 → 1492, 28, 1492, 28, 1040</td></tr><tr><td>ATM AAL5 1400</td><td>7 → 1396, 116, 28, 1396, 116, 28, 1040</td></tr></table></div>
+<ol start="2"><li>Resultado final: <b>7 fragmentos</b>, <b>Overhead 120 B</b>.</li><li>Repita na aba <b>IPv6 — PMTUD</b>: <b>3 fragmentos</b>.</li></ol>
+<p><b>Para discutir:</b> três enlaces com MTUs quase iguais (1500, 1492, 1400) bastaram para mais que dobrar o número de fragmentos. Se <b>um</b> dos 7 fragmentos se perder, o Host B descarta o datagrama inteiro e a aplicação precisa retransmitir os 4000 B.</p>
+</div></section>
+<section class="exp" id="experimento-6--pmtud-com-df1-no-ipv4"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>PMTUD com DF=1 no IPv4</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — PMTUD (DF=1)</b>, cenário <b>Básico</b>, <b>1500 B</b>.</p>
+<ol><li>Avance passo a passo: os roteadores respondem com <b>ICMP Tipo 3 Código 4</b> nos enlaces de 1492 e 576 (<b>Drops/ICMP 2</b>).</li><li>A fonte reenvia com <b>576 B</b> e o pacote chega ao Host B <b>sem fragmentação</b> (<b>Fragmentos 1</b>).</li><li>Repita com <b>500 B</b>: nenhum ICMP, o pacote passa direto.</li></ol>
+<p><b>Para discutir:</b> compare com o Experimento 1. O DF=1 troca fragmentos por um atraso inicial (os ICMPs) e por pacotes menores daí em diante. Releia a seção 2.4: na rede real, quantas tentativas a fonte faria até descobrir os 576 B?</p>
+</div></section>
+<section class="exp" id="experimento-7--black-hole"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>Black hole</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — PMTUD (DF=1)</b>, cenário <b>DF=1 Black Hole</b>.</p>
+<ol><li>Envie <b>500 B</b>: o pacote atravessa tudo.</li><li>Envie <b>1500 B</b>: o Edge FW descarta em silêncio (enlace de 576, DF=1, ICMP filtrado). O painel mostra <b>Fragmentos 0</b> e <b>Drops/ICMP 1</b>: nada chegou e a fonte não recebeu aviso.</li><li>Troque para a aba <b>IPv4 — Fragmentação</b> no mesmo cenário com 1500 B: com DF=0 o roteador fragmenta e <b>3 fragmentos</b> chegam.</li></ol>
+<p><b>Para discutir:</b> este é o sintoma de "o site abre mas o download trava". Quais das soluções da seção 1.6 resolvem o problema <b>sem</b> depender do firewall liberar ICMP?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>POSTEL, J. <b>RFC 791</b> — Internet Protocol. IETF, 1981.</li><li>MOGUL, J.; DEERING, S. <b>RFC 1191</b> — Path MTU Discovery. IETF, 1990.</li><li>MATHIS, M.; HEFFNER, J. <b>RFC 4821</b> — Packetization Layer Path MTU Discovery. IETF, 2007.</li><li>DEERING, S.; HINDEN, R. <b>RFC 8200</b> — Internet Protocol, Version 6 (IPv6) Specification. IETF, 2017.</li><li>MCCANN, J.; DEERING, S.; MOGUL, J.; HINDEN, R. <b>RFC 8201</b> — Path MTU Discovery for IP version 6. IETF, 2017.</li><li>FAIRHURST, G. et al. <b>RFC 8899</b> — Packetization Layer Path MTU Discovery for Datagram Transports. IETF, 2020.</li><li>KUROSE, J. F.; ROSS, K. W. <b>Redes de computadores e a Internet</b>. 8. ed. Pearson, 2021. Cap. 4.</li></ul>
+</section>
+<footer>Documentação do simulador "IP · Fragmentação e PMTUD" · versão 1.7.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Lab4Bits</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

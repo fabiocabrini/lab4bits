@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.2">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protoboard e componentes</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+:root {
+  color-scheme: light;
+  --bg-primary: #ffffff; --bg-secondary: #f4f4f1; --bg-tertiary: #eeecea;
+  --text-primary: #1a1a18; --text-secondary: #5c5c58;
+  --border-light: rgba(0,0,0,.10); --border-mid: rgba(0,0,0,.2);
+  --blue: #185FA5; --foco: #EF9F27; --ok: #14724f; --erro: #a83a18; --okbg: #e2f3ec; --errobg: #fbe9e2; --avisobg: #fdf1dc;
+  --k-dig: #185FA5; --k-ana: #14724f; --k-com: #8a5300; --k-pwr: #b3321c; --k-gnd: #2b2b29; --k-ref: #5f56b8; --k-nc: #77776f; --laranja: #b94e07; --azulado: #1d5fb0;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg-primary: #1e1e1c; --bg-secondary: #2a2a27; --bg-tertiary: #131312; --text-primary: #f0ede8; --text-secondary: #b3b3ac;
+  --border-light: rgba(255,255,255,.08); --border-mid: rgba(255,255,255,.2);
+  --blue: #2f78bd; --ok: #56d0a4; --erro: #ff9b7d; --okbg: #17372c; --errobg: #41231a; --avisobg: #3d3014;
+  --k-dig: #2769ab; --k-ana: #1b7c58; --k-com: #94600f; --k-pwr: #b93c26; --k-gnd: #55554f; --k-ref: #6c63c4; --k-nc: #66665f; --laranja: #ff9d52; --azulado: #6eb0ff;
+} }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-primary: #1e1e1c; --bg-secondary: #2a2a27; --bg-tertiary: #131312; --text-primary: #f0ede8; --text-secondary: #b3b3ac;
+  --border-light: rgba(255,255,255,.08); --border-mid: rgba(255,255,255,.2);
+  --blue: #2f78bd; --ok: #56d0a4; --erro: #ff9b7d; --okbg: #17372c; --errobg: #41231a; --avisobg: #3d3014;
+  --k-dig: #2769ab; --k-ana: #1b7c58; --k-com: #94600f; --k-pwr: #b93c26; --k-gnd: #55554f; --k-ref: #6c63c4; --k-nc: #66665f; --laranja: #ff9d52; --azulado: #6eb0ff;
+}
+body { font: 14px/1.55 'Courier New', Courier, monospace; background: var(--bg-tertiary); color: var(--text-primary); padding: 1.5rem 1rem; }
+.container { max-width: 1440px; margin: 0 auto; }
+.container > header { margin: .75rem 0 1rem; }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+h2 { font-size: 17px; margin-bottom: 6px; }
+h3 { font-size: 20px; line-height: 1.2; }
+h4 { font-size: 14px; margin: 14px 0 4px; }
+header p, .nota, #camDesc { color: var(--text-secondary); font-size: 13px; }
+.section { background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+.scroll { overflow-x: auto; }
+button, select { font: inherit; font-size: 13px; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border-mid); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+button:hover { border-color: var(--blue); }
+button:disabled { opacity: .45; cursor: default; }
+button.on, button.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+svg g:focus { outline: none; } svg g:focus-visible .hit { stroke: var(--foco); stroke-width: 4; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+#camDesc { margin-top: 8px; min-height: 20px; }
+.main-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 1rem; }
+.lateral { display: flex; flex-direction: column; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light); }
+#painel { flex: 1 1 0; min-height: 560px; overflow-y: auto; padding: 14px 4px 4px 0; scrollbar-gutter: stable; }
+#painel p { margin-top: 8px; }
+@media (max-width: 1000px) { .main-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } #painel { flex: none; height: 640px; } }
+@media (max-width: 640px) { body { padding: 1rem .75rem; } button { min-height: 40px; } }
+
+/* protoboard */
+#placa, #zoom { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; }
+#placa { touch-action: manipulation; cursor: default; } #placa.ferramenta { cursor: crosshair; }
+#placa text, #zoom text { font-family: 'Courier New', Courier, monospace; text-anchor: middle; pointer-events: none; }
+.pb-base { fill: #f3f1ea; stroke: #c9c5b8; stroke-width: 2; } .pb-base2 { fill: #f3f1ea; } .pb-vala { fill: #dcd8cb; } .pb-junta { stroke: #d5d1c4; stroke-width: 2; }
+path.pb-mais { stroke: #d93a2b; stroke-width: 3; } path.pb-menos { stroke: #2d6fc2; stroke-width: 3; } text.pb-mais { fill: #c22e20; } text.pb-menos { fill: #2460ad; } .pb-sinal { font-size: 26px; font-weight: 700; }
+.marca-t { font-size: 38px; font-weight: 700; fill: #0F1B2D; } #marca { pointer-events: none; }
+.pb-num { font-size: 13px; fill: #77736a; } .pb-num.forte { font-weight: 700; fill: #3d3a33; font-size: 15px; }
+.fu { fill: #34322d; } .pontes { display: none; } .partido .pontes { display: block; }
+.lam { fill: #c98a3c; opacity: .85; } .raiox .fu { fill: #1c1a16; }
+.raiox .peca { opacity: .78; }
+.viz { fill: none; stroke-width: 4; pointer-events: none; } .alvo { fill: none; stroke-width: 5; pointer-events: none; } .m1 { stroke: #e0620d; } .m2 { stroke: #0b62c9; }
+.guia { fill: rgba(224,98,13,.22); stroke: #e0620d; stroke-width: 4; pointer-events: none; animation: pulsa 1.2s ease-in-out infinite; } @keyframes pulsa { 50% { stroke-opacity: .25; } }
+.etq { pointer-events: none; } .etq rect { fill: #b94e07; } .etq text { fill: #fff; font-size: 17px; font-weight: 700; }
+.peca { cursor: grab; touch-action: none; } .perna { fill: none; stroke: #8d9499; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .ponta { fill: #5c6367; }
+.fio { fill: none; stroke-width: 8; stroke-linecap: round; } .fio-s { fill: none; stroke: rgba(0,0,0,.35); stroke-width: 11; stroke-linecap: round; } .toque { fill: none; stroke: transparent; stroke-width: 24; pointer-events: stroke; }
+.peca.sel .fio-s { stroke: #e0620d; stroke-width: 15; } .peca.sel .contorno { filter: drop-shadow(0 0 5px #e0620d) drop-shadow(0 0 2px #e0620d); }
+.alca { fill: rgba(224,98,13,.2); stroke: #e0620d; stroke-width: 3; cursor: move; touch-action: none; } .tecla { cursor: pointer; } .halo, .brilho { pointer-events: none; }
+.ptxt { font-size: 16px; font-weight: 700; fill: #fff; } .pol { font-size: 22px; font-weight: 700; fill: #c22e20; }
+.cabo { fill: none; stroke-width: 7; stroke-linecap: round; } .cabo.m { stroke-width: 5; opacity: .75; pointer-events: none; } .pontam { cursor: grab; touch-action: none; } .pontam.sel { filter: drop-shadow(0 0 5px #e0620d); }
+.ap { fill: #2d3a40; stroke: #161d20; stroke-width: 2; } .ap-t { fill: #e6ecee; font-size: 17px; } .ap-e { fill: #2a2103; font-size: 18px; font-weight: 700; }
+#placa .visor { text-anchor: end; font-size: 30px; font-weight: 700; fill: #7df0b8; } #placa .visor.ruim { fill: #ff8a75; font-size: 28px; } #placa .visor.esc { fill: #18220f; font-size: 44px; }
+.info { fill: var(--text-secondary); font-size: 18px; } .info.f { fill: var(--text-primary); font-weight: 700; font-size: 20px; }
+#barra { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; font-size: 13px; } #barra[hidden], #diag[hidden] { display: none; }
+.ctl { display: flex; gap: 7px; align-items: center; } .ctl span, .ctl label { color: var(--text-secondary); } .ctl input[type=range] { width: 80px; } .ctl output { width: 82px; } #barra select, #barra button { padding: 6px 8px; } #bF { width: 92px; }
+#diag { height: 132px; overflow-y: auto; margin-top: 10px; scrollbar-gutter: stable; } #diag .cx { margin-top: 0; margin-bottom: 6px; } #diag [data-ids] { cursor: pointer; }
+
+/* desenhos grandes */
+#zoom text { fill: var(--text-primary); font-size: 18px; } #zoom .forte { font-weight: 700; } #zoom .peq { font-size: 16px; fill: var(--text-secondary); } #zoom .grande { font-size: 26px; font-weight: 700; } #zoom .enorme { font-size: 38px; font-weight: 700; }
+#zoom .claro { fill: #fff; font-weight: 700; } #zoom .g2 { font-size: 25px; } #zoom .impresso { font-size: 64px; font-weight: 700; fill: #3d2107; } #zoom .lar { fill: var(--laranja); } #zoom .azu { fill: var(--azulado); } .claro { fill: #fff; font-size: 18px; }
+.fiog { stroke: #9aa1a5; stroke-width: 14; stroke-linecap: round; } .lin { fill: none; stroke: var(--text-primary); stroke-width: 2.5; } .lin.cxr { fill: var(--bg-secondary); } .no { fill: var(--text-primary); } .luzseta { fill: none; stroke: var(--laranja); stroke-width: 2.5; }
+.eixo { fill: none; stroke: var(--text-secondary); stroke-width: 2; } .grade { fill: none; stroke: var(--border-mid); stroke-dasharray: 5 5; } .curva { fill: none; stroke: var(--azulado); stroke-width: 4; } .marca { fill: var(--laranja); } .fundo { fill: var(--bg-secondary); }
+#zoom .fx { cursor: pointer; outline: none; } .fx.sel rect, .fx:focus-visible rect { stroke: #e0620d; stroke-width: 6; }
+@media (prefers-reduced-motion: reduce) { .guia { animation: none; } }
+
+/* painel */
+.sub { color: var(--text-secondary); font-size: 13px; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.tag { background: var(--bg-secondary); border: 1px solid var(--border-mid); border-radius: 6px; padding: 2px 8px; font-size: 13px; }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin-top: 12px; font-size: 13px; }
+dt { color: var(--text-secondary); } dd { font-weight: 600; }
+.cx { border-radius: 8px; padding: 9px 12px; margin-top: 12px; font-size: 13px; background: var(--bg-secondary); }
+.cx.av { background: var(--avisobg); } .cx.ok { background: var(--okbg); } .cx.er { background: var(--errobg); }
+pre { font: inherit; font-size: 13px; background: #14181a; color: #d8e6dc; border-radius: 8px; padding: 10px 12px; margin-top: 12px; overflow-x: auto; }
+.linha { display: grid; grid-template-columns: 128px minmax(0, 1fr) 76px; gap: 10px; align-items: center; margin-top: 12px; font-size: 13px; }
+.linha output { text-align: right; font-weight: 700; }
+input[type=range] { width: 100%; accent-color: var(--blue); height: 26px; }
+.chk { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 13px; cursor: pointer; } .chk input { width: 18px; height: 18px; flex: none; accent-color: var(--blue); }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; margin-top: 12px; }
+.nums div { background: var(--bg-secondary); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--text-secondary); }
+.nums b { display: block; font-size: 20px; line-height: 1.2; color: var(--text-primary); }
+.avisos { min-height: 84px; }
+.onda { width: 100%; height: 150px; margin-top: 12px; background: #14181a; border-radius: 8px; display: block; }
+.onda text { fill: #a9b8b0; font: 12px 'Courier New', monospace; }
+.barra { height: 14px; background: var(--bg-secondary); border: 1px solid var(--border-mid); border-radius: 7px; overflow: hidden; margin-top: 10px; } .barra i { display: block; height: 100%; background: var(--blue); }
+ol.passos { list-style: none; margin-top: 12px; } .passos li { padding: 6px 10px; border-left: 4px solid var(--border-mid); font-size: 13px; color: var(--text-secondary); }
+.passos li.feito { border-color: var(--ok); } .passos li.agora { border-color: var(--foco); background: var(--bg-secondary); color: var(--text-primary); font-weight: 700; } .passos li.erro { border-color: var(--erro); }
+.regs { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 13px; table-layout: fixed; } .regs th, .regs td { text-align: center; padding: 2px 1px; } .regs th:first-child { width: 62px; text-align: left; }
+.regs button { width: 100%; min-height: 28px; padding: 2px 0; border-radius: 5px; font-weight: 700; } .regs .foco { background: var(--avisobg); } .regs .um { color: var(--ok); font-weight: 700; }
+.ops { display: grid; gap: 8px; margin-top: 12px; } .ops button { text-align: left; } .ops .certo { background: var(--okbg); border-color: var(--ok); opacity: 1; } .ops .errado { background: var(--errobg); border-color: var(--erro); opacity: 1; }
+
+
+/* próprios deste simulador */
+.abas { display: flex; flex-wrap: wrap; gap: 12px 32px; } .grupo > span { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+input:not([type=range]):not([type=checkbox]) { font: inherit; font-size: 14px; color: var(--text-primary); background: var(--bg-primary); border: 1px solid var(--border-mid); border-radius: 8px; padding: 6px 9px; width: auto; max-width: 110px; }
+#painel p { font-size: 14px; } #painel p.sub, #painel .cx { font-size: 13px; } #painel h3 + p { margin-top: 6px; }
+.paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; } .paleta button { padding: 7px 4px; }
+.instr { min-height: 128px; padding: 4px 0 10px; } .instr .btn-row { margin-top: 8px; }
+.regras { padding-left: 22px; font-size: 14px; } .regras li { margin-top: 6px; } .perg { font-size: 16px !important; font-weight: 700; margin-top: 14px !important; }
+.fxl { margin-top: 10px; font-size: 13px; padding-left: 8px; border-left: 4px solid transparent; } .fxl.sel { border-color: var(--foco); } .cores { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin-top: 4px; }
+.cores button { padding: 0; height: 32px; min-height: 32px; border-radius: 5px; font-size: 12px; font-weight: 700; letter-spacing: -.06em; } .cores button.on { border-color: var(--text-primary); box-shadow: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--text-primary); } .cores button:disabled { opacity: .13; }
+.passos li { margin-top: 3px; }
+#painel { min-height: 0; flex: 1 1 0; padding-top: 0; } .modo-zoom #painel { min-height: 640px; } .modo-zoom .palco { display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 1000px) { #painel, .modo-zoom #painel { flex: none; height: auto; min-height: 300px; overflow: visible; } }
+@media (max-width: 640px) { #placa, #zoom { min-width: 660px; } .cores { grid-template-columns: repeat(6, minmax(0, 1fr)); } .ctl input[type=range] { width: 90px; } input:not([type=range]):not([type=checkbox]), select { font-size: 16px !important; } }
+
+</style>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" href="../../assets/lab4bits-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/lab4bits-icone-180-apple-touch.png">
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('lab4bits-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<nav class="bb-bar" style="margin-bottom:20px" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.0.2</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gCorpo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0dcae"/><stop offset=".45" stop-color="#e0c489"/><stop offset="1" stop-color="#b8965a"/></linearGradient><linearGradient id="gAzul" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d7cc9"/><stop offset="1" stop-color="#1f4f8f"/></linearGradient></defs></svg>
+<div class="container">
+  <header>
+    <h1>Protoboard e componentes</h1>
+    <p>Veja como os furos se ligam, monte circuitos, meça com o multímetro e aprenda a ler o valor de cada peça.</p>
+  </header>
+  <nav class="section abas" aria-label="Atividades">
+    <div class="grupo"><span>Protoboard</span><div class="btn-row" id="abasP"></div></div>
+    <div class="grupo"><span>Componentes</span><div class="btn-row" id="abasC"></div></div>
+  </nav>
+  <div class="main-grid">
+    <div class="section palco">
+      <div id="barra"></div>
+      <div class="scroll"><svg id="placa" viewBox="30 8 1048 792" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Protoboard do Lab4Bits, de 400 furos, vista de cima, com fonte e multímetro"></svg><svg id="zoom" viewBox="20 10 1070 620" xmlns="http://www.w3.org/2000/svg" aria-label="Desenho ampliado do componente"></svg></div>
+      <div id="diag"></div>
+    </div>
+    <div class="section lateral"><div id="painel"></div></div>
+  </div>
+  <p class="nota rodape">Material didático independente, com desenho próprio. O circuito é calculado de verdade, com modelos simplificados: LED com queda fixa, LDR típico de 5 mm e fonte com proteção em 1 A.</p>
+</div>
+<script>
+/* Motor: valores de componentes, ligações da protoboard, solução do circuito e diagnóstico. Sem tela (testado em teste.js) */
+var LETRAS = 'abcdefghij', COLS = 30, NTRI = 25, PARTE = 15; // trilho interrompido depois do furo 15
+
+/* ---------- números ---------- */
+function br(v, c) { return v.toFixed(c == null ? 2 : c).replace('.', ','); }
+function enxuto(v) { // até 3 algarismos significativos, sem zeros à direita
+  if (!v) return '0'; var a = Math.abs(v), c = a >= 99.95 ? 0 : a >= 9.995 ? 1 : 2; return String(+v.toFixed(c)).replace('.', ',');
+}
+function escala(v, un, t) { for (var i = 0; i < t.length; i++) if (Math.abs(v) >= t[i][0] * .9995) return enxuto(v / t[i][0]) + ' ' + t[i][1] + un; var u = t[t.length - 1]; return enxuto(v / u[0]) + ' ' + u[1] + un; }
+function fOhm(v) { return escala(v, 'Ω', [[1e6, 'M'], [1e3, 'k'], [1, '']]); }
+function fCap(F) { return escala(F, 'F', [[1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']]); }
+function fAmp(a) { return Math.abs(a) < 1e-6 ? '0 mA' : Math.abs(a) >= 1 ? enxuto(a) + ' A' : Math.abs(a) < 1e-3 ? enxuto(a * 1e6) + ' µA' : enxuto(a * 1e3) + ' mA'; }
+function fSeg(s) { return escala(s, 's', [[1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']]); }
+
+/* ---------- código de cores ---------- */
+var CORES = [ // nome, cor, tolerância (%)
+  ['preto', '#161616'], ['marrom', '#7a3e16', 1], ['vermelho', '#d3261c', 2], ['laranja', '#f07c12'], ['amarelo', '#f6d51f'], ['verde', '#1f9a43', .5],
+  ['azul', '#1d56c4', .25], ['violeta', '#8a3fb0', .1], ['cinza', '#8d8f91', .05], ['branco', '#f7f7f5'], ['ouro', '#c9962f', 5], ['prata', '#bcc1c5', 10]];
+function expDe(c) { return c === 10 ? -1 : c === 11 ? -2 : c; }
+function corDe(e) { return e === -1 ? 10 : e === -2 ? 11 : e; }
+function leFaixas(f) { // f: índices de cor. 4 ou 5 faixas
+  var nd = f.length - 2, d = 0; for (var i = 0; i < nd; i++) { if (f[i] > 9) return null; d = d * 10 + f[i]; }
+  if (CORES[f[nd + 1]][2] == null) return null; // essa cor não existe como tolerância
+  return { d: d, e: expDe(f[nd]), v: +(d * Math.pow(10, expDe(f[nd]))).toPrecision(6), tol: CORES[f[nd + 1]][2] };
+}
+function faixasDe(v, n, tolCor) {
+  var nd = n - 2, e = Math.floor(Math.log(v) / Math.LN10 + 1e-9) - (nd - 1); if (e < -2) e = -2; if (e > 9 || !(v > 0)) return null;
+  var m = Math.round(v / Math.pow(10, e)); if (Math.abs(m * Math.pow(10, e) - v) > v * 1e-6 || !m) return null;
+  var s = String(m); while (s.length < nd) s = '0' + s; return s.split('').map(Number).concat([corDe(e), tolCor]);
+}
+function leOhm(t) { // 4k7, 4,7k, 330, 330R, 2M2
+  t = String(t).trim().replace(/\s|Ω|ohms?/gi, '').replace(',', '.'); var m = /^(\d+(?:\.\d+)?)([RrKkMm]?)(\d*)$/.exec(t); if (!m || (m[3] && (!m[2] || m[1].indexOf('.') >= 0))) return null;
+  return parseFloat(m[1] + (m[3] ? '.' + m[3] : '')) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1) || null;
+}
+var E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82];
+function acimaE12(v) { for (var d = -1; d < 8; d++) for (var i = 0; i < 12; i++) { var x = +(E12[i] * Math.pow(10, d)).toPrecision(3); if (x >= v * .999) return x; } return null; }
+
+/* ---------- capacitor ---------- */
+var TOLCAP = { J: 5, K: 10, M: 20 };
+function leCodigo(c) { // devolve pF
+  var m = /^(\d{1,3})([JKM]?)$/i.exec(String(c).trim()); if (!m) return null; var n = m[1], v;
+  if (n.length < 3) v = +n; else { var z = +n[2]; v = +n.slice(0, 2) * (z === 9 ? .1 : z === 8 ? .01 : Math.pow(10, z)); }
+  return v ? { pF: +v.toPrecision(6), n: n, tol: m[2] ? TOLCAP[m[2].toUpperCase()] : null, letra: m[2].toUpperCase() } : null;
+}
+
+/* ---------- LDR e potenciômetro ---------- */
+function rLdr(lux) { return Math.min(2e6, 15000 * Math.pow(lux / 10, -.7)); } // típico de 5 mm: 15 kΩ a 10 lux
+function potFrac(pos, curva) { return curva === 'A' ? (pos <= .5 ? pos * .3 : .15 + (pos - .5) * 1.7) : pos; } // A: duas retas, como nos reais
+
+/* ---------- furos e lâminas ---------- */
+function furo(f) {
+  var m = /^([a-j])(\d+)$/.exec(f); if (m) return +m[2] >= 1 && +m[2] <= COLS ? { lin: m[1], col: +m[2] } : null;
+  m = /^([TB])([+-])(\d+)$/.exec(f); return m && +m[3] >= 1 && +m[3] <= NTRI ? { tri: m[1] + m[2], col: +m[3] } : null;
+}
+function tira(f, partido) { var h = furo(f); return h.tri ? h.tri + (partido && h.col > PARTE ? "'" : '') : (h.lin <= 'e' ? 'I' : 'S') + h.col; }
+var TODOS = (function () { var r = []; ['T+', 'T-', 'B+', 'B-'].forEach(function (t) { for (var i = 1; i <= NTRI; i++) r.push(t + i); }); LETRAS.split('').forEach(function (l) { for (var i = 1; i <= COLS; i++) r.push(l + i); }); return r; })();
+function vizinhos(f, partido) { var t = tira(f, partido); return TODOS.filter(function (x) { return tira(x, partido) === t; }); }
+function nomeFuro(f) { var h = furo(f); return h.tri ? 'trilho ' + (h.tri[0] === 'T' ? 'de cima' : 'de baixo') + ' (' + (h.tri[1] === '+' ? '+' : '−') + ')' : f; }
+function nomeTira(t) { return /^[IS]/.test(t) ? 'coluna ' + t.slice(1) + ', metade ' + (t[0] === 'I' ? 'a–e' : 'f–j') : 'trilho ' + (t[0] === 'T' ? 'de cima' : 'de baixo') + ' (' + (t[1] === '+' ? '+' : '−') + ')'; }
+
+/* ---------- peças ---------- */
+var TIPOS = {
+  fio: { n: 'Fio', pernas: 2 }, res: { n: 'Resistor', pernas: 2, min: 3, max: 10 }, led: { n: 'LED', pernas: 2, min: 1, max: 4 }, bot: { n: 'Botão', pernas: 1 },
+  pot: { n: 'Potenciômetro', pernas: 1 }, ldr: { n: 'LDR', pernas: 2, min: 1, max: 4 }, cap: { n: 'Capacitor cerâmico', pernas: 2, min: 1, max: 4 }, ele: { n: 'Capacitor eletrolítico', pernas: 2, min: 1, max: 4 }
+};
+var LEDS = { vermelho: { vf: 1.8, c: '#ff4130' }, amarelo: { vf: 1.9, c: '#ffc928' }, verde: { vf: 2.1, c: '#37d862' }, azul: { vf: 2.9, c: '#4a90ff' } }, RD = 10, IMAX = .03, VREV = 5, RFONTE = .2;
+function expande(t, f) { // furos ocupados pelas peças rígidas a partir do primeiro furo
+  var h = furo(f); if (!h || h.tri) return null;
+  if (t === 'bot') return h.col <= COLS - 2 ? ['e' + h.col, 'f' + h.col, 'e' + (h.col + 2), 'f' + (h.col + 2)] : null;
+  return h.col <= COLS - 4 ? [f, h.lin + (h.col + 2), h.lin + (h.col + 4)] : null;
+}
+var PASSO = 32;
+function posFuro(f) { var h = furo(f); if (h.tri) return [106 + (h.col - 1 + Math.floor((h.col - 1) / 5)) * PASSO, { 'T+': 50, 'T-': 82, 'B+': 538, 'B-': 570 }[h.tri]]; var i = LETRAS.indexOf(h.lin); return [90 + (h.col - 1) * PASSO, i > 4 ? 134 + (9 - i) * PASSO : 358 + (4 - i) * PASSO]; }
+function valida(pecas, t, p, ignora) { // devolve texto do erro ou ''
+  if (!p || p.some(function (f) { return !furo(f); })) return 'Esta peça não cabe aí.';
+  if (p.some(function (f, i) { return p.indexOf(f) !== i; })) return 'Cada perna precisa de um furo próprio.';
+  if (p.indexOf('B+1') >= 0 || p.indexOf('B-1') >= 0) return 'Esse furo é do cabo da fonte. Use outro furo do mesmo trilho.';
+  for (var i = 0; i < pecas.length; i++) if (pecas[i].id !== ignora) for (var j = 0; j < p.length; j++) if (pecas[i].p.indexOf(p[j]) >= 0) return 'O furo ' + nomeFuro(p[j]) + ' já está ocupado. Use outro furo da mesma coluna: é a mesma ligação.';
+  var T = TIPOS[t]; if (T.max) { var a = posFuro(p[0]), b = posFuro(p[1]), d = Math.hypot(a[0] - b[0], a[1] - b[1]) / PASSO; if (d > T.max + .6) return 'As pernas não alcançam. Escolha um furo mais perto ou use um fio.'; if (d < T.min - .1) return 'O corpo não cabe: deixe pelo menos ' + T.min + ' furos de distância.'; }
+  return '';
+}
+
+/* ---------- redes (conjuntos ligados) ---------- */
+function redes(C, soltaBotao) {
+  var pai = {}; function ac(x) { if (pai[x] == null) pai[x] = x; while (pai[x] !== x) x = pai[x] = pai[pai[x]]; return x; } function une(a, b) { pai[ac(a)] = ac(b); }
+  function t(f) { return tira(f, C.partido); }
+  C.pecas.forEach(function (q) { if (q.t === 'fio') une(t(q.p[0]), t(q.p[1])); if (q.t === 'bot') { une(t(q.p[0]), t(q.p[1])); une(t(q.p[2]), t(q.p[3])); if (q.on && !soltaBotao) une(t(q.p[0]), t(q.p[2])); } });
+  return function (f) { return ac(/^[TBIS][+\-\d]+'?$/.test(f) && !furo(f) ? f : t(f)); };
+}
+function terminais(q, R) { return q.t === 'bot' ? [R(q.p[0]), R(q.p[2])] : q.p.map(R); }
+
+/* ---------- solução: análise nodal. dt = null é regime permanente (capacitor aberto) ---------- */
+function gauss(A, b) {
+  var n = b.length; for (var i = 0; i < n; i++) { var m = i; for (var k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[m][i])) m = k; var x = A[i]; A[i] = A[m]; A[m] = x; x = b[i]; b[i] = b[m]; b[m] = x;
+    for (k = i + 1; k < n; k++) { var f = A[k][i] / A[i][i]; if (f) { for (var j = i; j < n; j++) A[k][j] -= f * A[i][j]; b[k] -= f * b[i]; } } }
+  for (i = n - 1; i >= 0; i--) { for (k = i + 1; k < n; k++) b[i] -= A[i][k] * b[k]; b[i] /= A[i][i]; } return b;
+}
+function rReal(q) { return q.v * (q.f || 1); }
+function circuito(C, dt, op) { // op: {fonte, ohm, medidor}
+  var R = redes(C), G = R('B-1'), idx = {}, nos = [], el = [], leds = [];
+  function no(x) { if (x === G) return -1; if (idx[x] == null) { idx[x] = nos.length; nos.push(x); } return idx[x]; }
+  function add(a, b, g, i, q, k) { var e = { a: no(a), b: no(b), g: g, i: i || 0, q: q, k: k || 0 }; el.push(e); return e; } // corrente a->b = g*(Va-Vb) - i
+  C.pecas.forEach(function (q) {
+    var n = terminais(q, R);
+    if (q.t === 'res') add(n[0], n[1], 1 / rReal(q), 0, q);
+    else if (q.t === 'ldr') add(n[0], n[1], 1 / rLdr(C.lux), 0, q);
+    else if (q.t === 'pot') { var f = potFrac(q.pos, q.curva); add(n[0], n[1], 1 / Math.max(1, q.v * f), 0, q, 0); add(n[1], n[2], 1 / Math.max(1, q.v * (1 - f)), 0, q, 1); }
+    else if ((q.t === 'cap' || q.t === 'ele') && dt) add(n[0], n[1], q.v / dt, q.v / dt * (q.vc || 0), q);
+    else if (q.t === 'led' && !q.queimado) { var e = add(n[0], n[1], 1e-9, 0, q); e.vf = LEDS[q.cor].vf; leds.push(e); }
+  });
+  var M = C.multi, mr = M.r && R(M.r), mp = M.p && R(M.p), em = null;
+  if (mr && mp && op.medidor) { if (M.modo === 'V') add(mr, mp, 1e-7); if (M.modo === 'A') em = add(mr, mp, 10); if (op.ohm) add(mr, mp, 0, 1e-6); }
+  var fonte = op.fonte ? add(R('B+1'), G, 1 / RFONTE, C.fonte.v / RFONTE) : null, V;
+  for (var volta = 0; volta < 60; volta++) {
+    var n = nos.length, A = [], b = []; for (var i = 0; i < n; i++) { A.push(new Array(n).fill(0)); A[i][i] = 1e-10; b.push(0); }
+    el.forEach(function (e) { if (e.a === e.b) return; if (e.a >= 0) { A[e.a][e.a] += e.g; b[e.a] += e.i; } if (e.b >= 0) { A[e.b][e.b] += e.g; b[e.b] -= e.i; } if (e.a >= 0 && e.b >= 0) { A[e.a][e.b] -= e.g; A[e.b][e.a] -= e.g; } });
+    V = gauss(A, b); var pior = null, pv = 1e-7;
+    leds.forEach(function (e) { var d = (e.a < 0 ? 0 : V[e.a]) - (e.b < 0 ? 0 : V[e.b]), x = e.on ? e.vf - d : op.ohm ? 0 : d - e.vf; if (x > pv) { pv = x; pior = e; } });
+    if (!pior) break; pior.on = !pior.on; pior.g = pior.on ? 1 / RD : 1e-9; pior.i = pior.on ? pior.vf / RD : 0;
+  }
+  function v(x) { return x === G || idx[x] == null ? 0 : V[idx[x]]; }
+  function cor(e) { return e.a === e.b ? 0 : e.g * ((e.a < 0 ? 0 : V[e.a]) - (e.b < 0 ? 0 : V[e.b])) - e.i; }
+  var I = {}; el.forEach(function (e) { if (e.q) I[e.q.id + (e.k ? 'b' : '')] = cor(e); });
+  return { R: R, V: function (f) { return v(R(f)); }, I: I, iF: fonte ? -cor(fonte) : 0, iM: em ? cor(em) : 0, vM: mr && mp ? v(mr) - v(mp) : 0, mesmoM: mr && mr === mp };
+}
+function resolve(C, dt) {
+  var lig = C.fonte.on, r, dc = lig ? circuito(C, null, { fonte: true, medidor: true }) : null, curto = !!dc && (dc.iF > 1 || dc.R('B+1') === dc.R('B-1')), porAmper = false;
+  if (curto && C.multi.modo === 'A') { var s = circuito(C, null, { fonte: true }); porAmper = !(s.iF > 1 || s.R('B+1') === s.R('B-1')); }
+  r = curto || dt || !dc ? circuito(C, dt, { fonte: lig && !curto, medidor: true }) : dc; r.curto = curto; r.porAmper = porAmper; r.lig = lig && !curto;
+  var M = C.multi; r.leitura = null;
+  if (M.modo !== 'off' && M.r && M.p) {
+    if (M.modo === 'V') r.leitura = { v: r.vM, t: br(Math.abs(r.vM) < .005 ? 0 : r.vM) + ' V' };
+    else if (M.modo === 'A') r.leitura = porAmper ? { t: 'FUSÍVEL', erro: 'O amperímetro foi ligado direto entre + e −. Ele tem resistência quase nula e causa um curto. Corrente se mede em série: abra o circuito e ligue as pontas no vão.' } : { v: r.iM, t: fAmp(r.iM) };
+    else if (lig) r.leitura = { t: 'Erro', erro: 'Para medir resistência ou continuidade, desligue a fonte. O multímetro usa a própria bateria, e a tensão do circuito atrapalha.' };
+    else { var o = circuito(C, null, { ohm: true, medidor: true }), z = o.mesmoM ? 0 : Math.abs(o.vM) / 1e-6; r.leitura = z > 2e7 ? { v: Infinity, t: 'O.L', erro: 'Circuito aberto: não há caminho entre as pontas.' } : M.modo === 'bip' ? { v: z, t: z < 30 ? 'BIP ' + enxuto(z) + ' Ω' : fOhm(z), bip: z < 30 } : { v: z, t: fOhm(z) }; }
+  }
+  return r;
+}
+function passoTempo(C, dt) { // avança capacitores e queima LEDs
+  var r = resolve(C, dt); C.pecas.forEach(function (q) {
+    if (q.t === 'cap' || q.t === 'ele') q.vc = r.V(q.p[0]) - r.V(q.p[1]);
+    if (q.t === 'led' && !q.queimado) { q.calor = r.I[q.id] > IMAX * 1.02 ? (q.calor || 0) + dt : 0; if (q.calor > .25) q.queimado = true; }
+  }); return r;
+}
+
+/* ---------- diagnóstico dos erros mais comuns ---------- */
+function diagnostico(C, r) {
+  var d = [], R = r.R, G = R('B-1'), P = R('B+1'), conta = {}, rot = function (q) { return q.t === 'res' ? 'resistor de ' + fOhm(q.v) : q.t === 'led' ? 'LED ' + q.cor : TIPOS[q.t].n.replace('Capacitor', 'capacitor').replace('Botão', 'botão').replace('Poten', 'poten'); };
+  function diz(n, t, ids) { d.push({ n: n, t: t, ids: ids || [] }); }
+  var RS = redes(C, true); C.pecas.forEach(function (q) { if (q.t !== 'fio') terminais(q, RS).forEach(function (n) { conta[n] = (conta[n] || 0) + 1; }); });
+  if (r.curto) diz('er', r.porAmper ? 'Curto pelo amperímetro: ele está entre + e −. A fonte desligou a saída.' : 'Curto-circuito: há um caminho direto de + para −. A fonte desligou a saída para se proteger.', C.pecas.filter(function (q) { return q.t === 'fio' && R(q.p[0]) === G; }).map(function (q) { return q.id; }));
+  var sol = {}; C.pecas.forEach(function (q) {
+    if (q.t === 'fio') { if (tira(q.p[0], C.partido) === tira(q.p[1], C.partido)) diz('av', 'O fio entre ' + nomeFuro(q.p[0]) + ' e ' + nomeFuro(q.p[1]) + ' não faz diferença: os dois furos já são ligados por dentro.', [q.id]); return; }
+    var n = terminais(q, RS);
+    if (n[0] === n[1] && q.t !== 'pot') { diz('er', 'As duas pernas do ' + rot(q) + ' estão no mesmo conjunto de furos. A corrente passa pela lâmina de metal e ignora o componente.', [q.id]); return; }
+    if (q.t !== 'pot') n.forEach(function (x, i) { if (conta[x] === 1 && x !== RS('B-1') && x !== RS('B+1')) { var f = q.t === 'bot' ? q.p[i * 2] : q.p[i]; sol[x] = { q: q, f: f }; } });
+    else if (conta[n[1]] === 1 && C.multi.modo === 'off' && n[1] !== P && n[1] !== G) diz('av', 'O cursor do potenciômetro (perna do meio) ainda não vai a lugar nenhum. Ligue um circuito ou o multímetro nele.', [q.id]);
+    if (q.t === 'pot' && (n[0] === n[1] || n[1] === n[2]) && n[0] !== n[2]) diz('av', 'O cursor está ligado a uma das pontas. Assim o potenciômetro vira um resistor variável de dois terminais.', [q.id]);
+    if (q.t === 'led') {
+      var v = r.V(q.p[0]) - r.V(q.p[1]), i = r.I[q.id] || 0;
+      if (q.queimado) diz('er', 'O LED ' + q.cor + ' queimou por excesso de corrente. Corrija o circuito, selecione o LED e troque por um novo.', [q.id]);
+      else if (i > IMAX * 1.02) diz('er', 'O LED ' + q.cor + ' recebe ' + fAmp(i) + '. O limite é 30 mA: falta um resistor em série, ou ele é pequeno demais.', [q.id]);
+      else if (v < -.5) diz(v < -VREV ? 'er' : 'av', 'O LED ' + q.cor + ' está invertido. A perna longa (anodo) vai para o lado do +.', [q.id]);
+      else if (i > 5e-5) diz('ok', 'O LED ' + q.cor + ' está aceso com ' + fAmp(i) + (i < .001 ? ', um brilho muito fraco.' : '.'), [q.id]);
+    }
+    if (q.t === 'ele') { var w = r.V(q.p[0]) - r.V(q.p[1]); if (w < -.5) diz('er', 'O capacitor eletrolítico está invertido. Na vida real ele esquenta e pode estourar. A faixa com − vai para o GND.', [q.id]); else if (w > q.vmax) diz('er', 'O capacitor suporta ' + q.vmax + ' V e está recebendo ' + br(w, 1) + ' V.', [q.id]); }
+    if (q.t === 'res') { var pw = Math.pow(r.I[q.id] || 0, 2) * rReal(q); if (pw > .25) diz('av', 'O ' + rot(q) + ' dissipa ' + br(pw) + ' W, acima do limite de 0,25 W. Ele vai esquentar muito.', [q.id]); }
+  });
+  var ja = {}; Object.keys(sol).forEach(function (k) {
+    if (ja[k] || ['T+', 'T-', "T+'", "T-'", "B+'", "B-'"].some(function (t) { return RS(t) === k; })) return; var a = sol[k], t = tira(a.f, C.partido), m = /^([IS])(\d+)$/.exec(t), o = m && (m[1] === 'I' ? 'S' : 'I') + m[2], par = o && RS(o);
+    if (o && par !== k && (sol[par] || conta[par])) { ja[par] = 1; diz('av', 'Na coluna ' + m[2] + ' há pernas dos dois lados da vala. As metades a–e e f–j não se ligam: use um fio para atravessar.', [a.q.id].concat(sol[par] ? [sol[par].q.id] : [])); }
+    else diz('av', 'Uma perna do ' + rot(a.q) + ' está sozinha em ' + (/^[IS]/.test(t) ? a.f : nomeTira(t)) + '. Ligue algo ' + (m ? 'na mesma coluna' : 'nesse trilho') + ' para continuar o caminho.', [a.q.id]);
+  });
+  ['T+', 'T-', "T+'", "T-'", "B+'", "B-'"].forEach(function (t) {
+    if (!C.partido && /'/.test(t)) return; var usa = C.pecas.filter(function (q) { return q.p.some(function (f) { return tira(f, C.partido) === t; }); }); if (!usa.length) return;
+    if (R(t) !== P && R(t) !== G) diz('av', 'O ' + nomeTira(t) + (/'/.test(t) ? ', parte direita,' : '') + ' está sendo usado, mas não recebe energia. ' + (t[0] === 'T' ? 'A fonte só alimenta os trilhos de baixo: leve um fio até ele.' : 'O trilho é interrompido no meio: faça uma ponte.'), usa.map(function (q) { return q.id; }));
+    else if ((t[1] === '+' && R(t) === G || t[1] === '-' && R(t) === P) && P !== G) diz('av', 'O ' + nomeTira(t) + ' está com a polaridade trocada. Funciona, mas engana quem lê o circuito.', []);
+  });
+  var ord = { er: 0, av: 1, ok: 2 }; return d.sort(function (a, b) { return ord[a.n] - ord[b.n]; });
+}
+
+/* ---------- a montagem equivale ao circuito pedido? (aceita qualquer posição) ---------- */
+function casa(C, lista) { // lista: alternativas de [tipo, min, max, nós...]
+  var R = redes(C, true), V = R('B+1'), G = R('B-1'); if (V === G) return false;
+  var ps = C.pecas.filter(function (q) { return q.t !== 'fio'; }); if (ps.some(function (q) { return q.queimado; })) return false;
+  return lista.some(function (alvo) {
+    if (alvo.length !== ps.length) return false;
+    function tenta(i, mapa, uso) {
+      if (i === alvo.length) return true; var a = alvo[i], ns = a.slice(3);
+      for (var j = 0; j < ps.length; j++) {
+        var q = ps[j]; if (uso >> j & 1 || q.t !== a[0] || (a[1] != null && (q.v < a[1] || q.v > a[2]))) continue; var t = terminais(q, R), ors = [t]; if (q.t !== 'led' && q.t !== 'ele') ors.push(t.slice().reverse());
+        for (var k = 0; k < ors.length; k++) { var m = Object.assign({}, mapa), bom = ns.every(function (s, z) { var x = ors[k][z]; if (m[s] != null) return m[s] === x; for (var y in m) if (m[y] === x) return false; m[s] = x; return true; }); if (bom && tenta(i + 1, m, uso | 1 << j)) return true; }
+      } return false;
+    }
+    return tenta(0, { V: V, G: G }, 0);
+  });
+}
+function passoFeito(C, s) { // o passo sugerido está feito se houver peça igual nas mesmas lâminas
+  return C.pecas.some(function (q) {
+    if (q.t !== s.t || (s.v && q.v !== s.v)) return false; var a = q.p.map(function (f) { return tira(f, C.partido); }), b = s.p.map(function (f) { return tira(f, C.partido); }), o = a.join() === b.join(), inv = a.slice().reverse().join() === b.join();
+    return o || (inv && q.t !== 'led' && q.t !== 'ele');
+  });
+}
+
+/* Conteúdo: montagens guiadas, circuitos com defeito e textos */
+function F(a, b, cor) { return { t: 'fio', p: [a, b], cor: cor }; }
+function Rs(v, a, b) { return { t: 'res', v: v, p: [a, b] }; }
+function L(cor, a, b) { return { t: 'led', cor: cor, p: [a, b] }; }
+function Bt(c) { return { t: 'bot', p: ['e' + c, 'f' + c, 'e' + (c + 2), 'f' + (c + 2)] }; }
+function Pt(v, l, c) { return { t: 'pot', v: v, pos: .5, curva: 'B', p: [l + c, l + (c + 2), l + (c + 4)] }; }
+function Ld(a, b) { return { t: 'ldr', p: [a, b] }; }
+function El(uF, a, b) { return { t: 'ele', v: uF * 1e-6, vmax: 25, p: [a, b] }; }
+var VM = '#d93a2b', PR = '#3c4144', AZ = '#2d7dd2', VD = '#2e9e5b', AM = '#e0a800';
+
+var rLED = ['res', 150, 1000];
+var MONTAGENS = [
+  { id: 'led', n: 'Acender um LED', obj: 'A corrente sai do +, passa pelo resistor e pelo LED e volta ao −.',
+    passos: [
+      [F('B+3', 'a5', VM), 'Leve o + até a coluna 5 com um fio. Agora os furos a5 a e5 têm 5 V.'],
+      [Rs(330, 'c5', 'c10'), 'Coloque o resistor de 330 Ω da coluna 5 até a 10. As pernas ficam em colunas diferentes.'],
+      [L('vermelho', 'd10', 'd11'), 'Coloque o LED com a perna longa (anodo) em d10 e a curta em d11.'],
+      [F('a11', 'B-9', PR), 'Feche o caminho: um fio da coluna 11 até o trilho −.']],
+    rede: [[rLED.concat('V', 'x'), ['led', null, null, 'x', 'G']], [['led', null, null, 'V', 'x'], rLED.concat('x', 'G')]],
+    fim: 'O LED recebe cerca de 9 mA. Troque o resistor por 1 kΩ e compare o brilho.', medir: ['V', 'b10', 'b11', 'Tensão no LED'] },
+  { id: 'botao', n: 'LED com botão', obj: 'O botão fica sobre a vala. As pernas de uma mesma coluna já são ligadas por dentro; apertar une a coluna 5 à coluna 7.',
+    passos: [
+      [F('B+3', 'a5', VM), 'Leve o + até a coluna 5.'],
+      [Bt(5), 'Encaixe o botão sobre a vala, com as pernas nas colunas 5 e 7.'],
+      [Rs(330, 'c7', 'c12'), 'Ligue o resistor da coluna 7, a outra do botão, até a 12.'],
+      [L('verde', 'd12', 'd13'), 'LED com a perna longa em d12 e a curta em d13.'],
+      [F('a13', 'B-11', PR), 'Leve a coluna 13 ao trilho −.']],
+    rede: (function () { var r = [], s = [['bot'], ['res'], ['led']]; [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].forEach(function (o) { var n = ['V', 'x', 'y', 'G']; r.push(o.map(function (k, i) { return (k === 1 ? rLED : [s[k][0], null, null]).concat(n[i], n[i + 1]); })); }); return r; })(),
+    fim: 'Segure o botão no desenho para acender o LED.', medir: ['V', 'b7', 'b13', 'Tensão depois do botão'] },
+  { id: 'paralelo', n: 'Dois LEDs em paralelo', obj: 'Cada LED tem o próprio resistor e o próprio caminho entre + e −. Se um queimar, o outro continua aceso.',
+    passos: [
+      [F('B+3', 'a5', VM), 'Primeiro ramo: + até a coluna 5.'], [Rs(330, 'c5', 'c10'), 'Resistor de 330 Ω da coluna 5 à 10.'], [L('vermelho', 'd10', 'd11'), 'LED vermelho: perna longa em d10.'], [F('a11', 'B-9', PR), 'Coluna 11 ao trilho −.'],
+      [F('B+14', 'a17', VM), 'Segundo ramo: + até a coluna 17.'], [Rs(330, 'c17', 'c22'), 'Resistor de 330 Ω da coluna 17 à 22.'], [L('azul', 'd22', 'd23'), 'LED azul: perna longa em d22.'], [F('a23', 'B-19', PR), 'Coluna 23 ao trilho −.']],
+    rede: (function () { var A = function (x) { return [rLED.concat('V', x), ['led', null, null, x, 'G']]; }, B = function (x) { return [['led', null, null, 'V', x], rLED.concat(x, 'G')]; }; return [A('x').concat(A('y')), A('x').concat(B('y')), B('x').concat(B('y'))]; })(),
+    fim: 'O azul recebe menos corrente que o vermelho: ele precisa de mais tensão para acender, e sobra menos para o resistor.', medir: ['V', 'b22', 'b23', 'Tensão no LED azul'] },
+  { id: 'divisor', n: 'Divisor de tensão', obj: 'Dois resistores em série dividem a tensão na proporção dos valores. É a base para ler um LDR ou um potenciômetro.',
+    passos: [[F('B+3', 'a5', VM), 'Leve o + até a coluna 5.'], [Rs(10000, 'c5', 'c10'), 'Primeiro resistor de 10 kΩ: coluna 5 à 10.'], [Rs(10000, 'b10', 'b15'), 'Segundo resistor de 10 kΩ: coluna 10 à 15. Os dois se encontram na coluna 10.'], [F('a15', 'B-12', PR), 'Coluna 15 ao trilho −.']],
+    rede: [[['res', 1e4, 1e4, 'V', 'x'], ['res', 1e4, 1e4, 'x', 'G']]], fim: 'No meio há metade da tensão da fonte. Troque um dos resistores por 4,7 kΩ e veja a proporção mudar.', medir: ['V', 'e10', 'e15', 'Tensão no meio do divisor'] },
+  { id: 'pot', n: 'Potenciômetro', obj: 'As pontas vão a + e −. O cursor, no meio, entrega uma tensão que varia com o giro. No Arduino, ele iria para a entrada A0.',
+    passos: [[Pt(10000, 'e', 8), 'Encaixe o potenciômetro com a primeira perna em e8. As outras caem em e10 e e12.'], [F('B+6', 'a8', VM), 'Uma ponta (coluna 8) vai ao +.'], [F('a12', 'B-10', PR), 'A outra ponta (coluna 12) vai ao −. A coluna 10, do cursor, fica para a medida.']],
+    rede: [[['pot', 1e3, 1e5, 'V', 'x', 'G']]], fim: 'Selecione o potenciômetro e gire. O multímetro vai de 0 a 5 V.', medir: ['V', 'a10', 'b12', 'Tensão no cursor'] },
+  { id: 'ldr', n: 'Sensor de luz com LDR', obj: 'O LDR muda de resistência, mas o Arduino só lê tensão. Com um resistor fixo, o LDR forma um divisor, e a luz vira tensão.',
+    passos: [[F('B+4', 'a6', VM), 'Leve o + até a coluna 6.'], [Ld('c6', 'c8'), 'LDR da coluna 6 à 8. Ele não tem polaridade.'], [Rs(10000, 'd8', 'd13'), 'Resistor de 10 kΩ da coluna 8 à 13.'], [F('a13', 'B-11', PR), 'Coluna 13 ao trilho −.']],
+    rede: [[['ldr', null, null, 'V', 'x'], ['res', 4700, 22000, 'x', 'G']], [['res', 4700, 22000, 'V', 'x'], ['ldr', null, null, 'x', 'G']]], fim: 'Mude a luz ambiente. Com o LDR do lado do +, mais luz dá mais tensão. Troque os dois de lugar e o efeito se inverte.', medir: ['V', 'a8', 'b13', 'Tensão que iria para A0'] },
+  { id: 'rc', n: 'Capacitor que segura o LED', obj: 'Com o botão apertado, o capacitor carrega. Ao soltar, ele devolve a energia, e o LED se apaga aos poucos.',
+    passos: [[F('B+3', 'a5', VM), 'Leve o + até a coluna 5.'], [Bt(5), 'Botão sobre a vala, nas colunas 5 e 7.'], [Rs(100, 'c7', 'c12'), 'Resistor de 100 Ω da coluna 7 à 12. Ele limita a corrente de carga.'], [El(1000, 'b12', 'b14'), 'Capacitor de 1000 µF: positivo em b12, faixa do − em b14.'], [F('a14', 'B-12', PR), 'Negativo do capacitor ao trilho −.'], [Rs(1000, 'd12', 'd17'), 'Resistor de 1 kΩ da coluna 12 à 17.'], [L('vermelho', 'e17', 'e18'), 'LED: perna longa em e17, curta em e18.'], [F('a18', 'B-15', PR), 'Coluna 18 ao trilho −.']],
+    rede: (function () { var r = []; [[['bot', null, null, 'V', 'a'], ['res', 47, 470, 'a', 'x']], [['res', 47, 470, 'V', 'a'], ['bot', null, null, 'a', 'x']]].forEach(function (e) { [[['res', 330, 4700, 'x', 'y'], ['led', null, null, 'y', 'G']], [['led', null, null, 'x', 'y'], ['res', 330, 4700, 'y', 'G']]].forEach(function (s) { r.push(e.concat([['ele', 1e-4, 1e-2, 'x', 'G']], s)); }); }); return r; })(),
+    fim: 'Segure o botão por um segundo e solte. O multímetro mostra a tensão caindo no capacitor.', medir: ['V', 'a12', 'c18', 'Tensão no capacitor'] }
+];
+
+var DEFEITOS = [
+  { n: 'O LED queima na hora', alvo: 'led', sint: 'Há um resistor na placa, mas o LED queimou assim que a fonte foi ligada.', dica: 'Olhe as duas pernas do resistor. Em que coluna elas estão?', porque: 'O resistor estava com as duas pernas na mesma coluna. A lâmina ligava uma à outra, e toda a corrente foi direto para o LED.',
+    pecas: [F('B+8', 'a10', VM), Rs(330, 'b10', 'e10'), L('vermelho', 'c10', 'c11'), F('a11', 'B-10', PR)], sol: [F('B+3', 'a5', VM), Rs(330, 'b5', 'b10'), L('vermelho', 'c10', 'c11'), F('a11', 'B-10', PR)] },
+  { n: 'O LED não acende', alvo: 'led', sint: 'Todas as ligações parecem certas, mas o LED continua apagado. Nada esquenta.', dica: 'O LED só conduz em um sentido. Qual perna está do lado do +?', porque: 'O LED estava invertido. O anodo, perna longa, fica do lado do +.',
+    pecas: [F('B+3', 'a5', VM), Rs(330, 'c5', 'c10'), L('amarelo', 'd11', 'd10'), F('a11', 'B-9', PR)], sol: [F('B+3', 'a5', VM), Rs(330, 'c5', 'c10'), L('amarelo', 'd10', 'd11'), F('a11', 'B-9', PR)] },
+  { n: 'O caminho some no meio', alvo: 'led', sint: 'O resistor e o LED estão na mesma coluna 10, mas a corrente não passa.', dica: 'Ligue a visão “Por dentro” e olhe a coluna 10 dos dois lados da vala.', porque: 'A vala separa a coluna em duas metades. O resistor estava em a–e, e o LED em f–j.',
+    pecas: [F('B+3', 'a5', VM), Rs(330, 'c5', 'c10'), L('verde', 'g10', 'g11'), F('f11', 'B-12', PR)], sol: [F('B+3', 'a5', VM), Rs(330, 'c5', 'c10'), L('verde', 'g10', 'g11'), F('f11', 'B-12', PR), F('e10', 'f10', AZ)] },
+  { n: 'Tudo certo, sem energia', alvo: 'led', sint: 'O circuito usa os trilhos de cima. A fonte está ligada, e o LED não acende.', dica: 'Em quais trilhos a fonte está ligada?', porque: 'Os trilhos de cima e de baixo são independentes. Faltavam dois fios levando + e − para cima.',
+    pecas: [F('T+3', 'j5', VM), Rs(330, 'h5', 'h10'), L('vermelho', 'g10', 'g11'), F('j11', 'T-9', PR)], sol: [F('T+3', 'j5', VM), Rs(330, 'h5', 'h10'), L('vermelho', 'g10', 'g11'), F('j11', 'T-9', PR), F('B+25', 'T+25', VM), F('B-24', 'T-24', PR)] },
+  { n: 'A fonte desarma', alvo: 'led', sint: 'Ao ligar, a fonte corta a saída na mesma hora.', dica: 'Siga cada fio que sai do trilho −. Algum encontra o + sem passar por um componente?', porque: 'Um fio ligava o + direto ao −. Curto-circuito é sempre o primeiro suspeito quando a fonte desarma.',
+    pecas: [F('B+3', 'a5', VM), Rs(330, 'c5', 'c10'), L('vermelho', 'd10', 'd11'), F('a11', 'B-9', PR), F('b5', 'B-5', AM)], sol: [F('B+3', 'a5', VM), Rs(330, 'c5', 'c10'), L('vermelho', 'd10', 'd11'), F('a11', 'B-9', PR)] },
+  { n: 'O botão não faz nada', alvo: 'botao', sint: 'O LED fica sempre aceso, com o botão apertado ou solto.', dica: 'As pernas do botão que ficam na mesma coluna já são ligadas por dentro.', porque: 'O resistor saía da mesma coluna do botão em que entra o +. As duas pernas da coluna 5 são um terminal só; a saída é a coluna 7.',
+    pecas: [F('B+3', 'a5', VM), Bt(5), Rs(330, 'g5', 'g10'), L('verde', 'h10', 'h11'), F('f11', 'B-12', PR)], sol: [F('B+3', 'a5', VM), Bt(5), Rs(330, 'g7', 'g10'), L('verde', 'h10', 'h11'), F('f11', 'B-12', PR)] },
+  { n: 'O potenciômetro esquenta', alvo: 'pot', sint: 'Girando até o fim, a fonte desarma. E não há tensão variável para medir.', dica: 'O cursor é a perna do meio. Onde ele está ligado?', porque: 'O cursor estava no −. No fim do giro, ele encosta na ponta do + e fecha um curto.',
+    pecas: [Pt(10000, 'e', 8), F('B+6', 'a8', VM), F('a10', 'B-8', PR)], sol: [Pt(10000, 'e', 8), F('B+6', 'a8', VM), F('a12', 'B-8', PR)] },
+  { n: 'O sensor quase não reage', alvo: 'ldr', sint: 'A tensão no meio do divisor fica perto de zero, mesmo mudando a luz.', dica: 'Leia as cores do resistor fixo e compare com a resistência do LDR.', porque: 'O resistor era de 100 Ω (marrom, preto, marrom), pequeno demais perto do LDR. Com 10 kΩ (marrom, preto, laranja), a tensão varia bem.',
+    pecas: [F('B+4', 'a6', VM), Ld('c6', 'c8'), Rs(100, 'd8', 'd13'), F('a13', 'B-11', PR)], sol: [F('B+4', 'a6', VM), Ld('c6', 'c8'), Rs(10000, 'd8', 'd13'), F('a13', 'B-11', PR)] }
+];
+function montagem(id) { return MONTAGENS.filter(function (m) { return m.id === id; })[0]; }
+var VALORES = { res: [100, 220, 330, 470, 1000, 2200, 4700, 10000, 47000, 100000, 1e6], pot: [1000, 10000, 100000], cap: [1e-8, 1e-7, 1e-6], ele: [1e-5, 4.7e-5, 1e-4, 4.7e-4, 1e-3] };
+var CODIGOS = ['22', '101', '102', '222', '472', '103', '223', '473', '104', '224', '105'];
+
+/* Desenhos em SVG */
+function linhaY(l) { return posFuro(l + '1')[1]; }
+function desenhaPlaca() {
+  var h = '<rect x="40" y="18" width="1028" height="588" rx="12" class="pb-base"/><rect x="40" y="292" width="1028" height="36" class="pb-vala"/><path d="M40 106H1068M40 514H1068" class="pb-junta"/>';
+  // marca do Lab4Bits na vala (símbolo de lab4bits/fonte/marca/lab4bits-simbolo.svg)
+  h += '<g id="marca" aria-hidden="true"><g transform="translate(792 277) scale(.55)"><clipPath id="clipMarca"><path d="M52 14V46L24 96Q20 106 30 106H90Q100 106 96 96L68 46V14Z"/></clipPath><path clip-path="url(#clipMarca)" d="M0 78H46V66H59V78H72V66H120V120H0Z" fill="#14B8A6"/><path d="M57 51h7v7h-7zM59 38h5v5h-5zM56 27h4v4h-4z" fill="#F59E0B"/><path d="M52 14V46L24 96Q20 106 30 106H90Q100 106 96 96L68 46V14M44 14H76" fill="none" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M36.5 85.5h6.5v12h-6.5zM62.5 85.5h6.5v12h-6.5zM77 85.5h6.5v12h-6.5zM49.5 87h3.5v10.5M49 97.5h8" fill="none" stroke="#0F1B2D" stroke-width="3.2"/></g><text class="marca-t" x="964" y="323"><tspan fill="#0B7A70">Lab</tspan><tspan fill="#B45309">4</tspan>Bits</text></g>';
+  ['T', 'B'].forEach(function (t) { ['+', '-'].forEach(function (s) { var y = posFuro(t + s + '1')[1], c = s === '+' ? 'pb-mais' : 'pb-menos', yy = s === '+' ? y - 17 : y + 17; h += '<path class="' + c + '" d="M92 ' + yy + 'H1016"/><g class="pontes"><rect x="576" y="' + (yy - 4) + '" width="26" height="8" class="pb-base2"/></g><text class="pb-sinal ' + c + '" x="68" y="' + (y + 8) + '">' + (s === '+' ? '+' : '−') + '</text><text class="pb-sinal ' + c + '" x="1042" y="' + (y + 8) + '">' + (s === '+' ? '+' : '−') + '</text>'; }); });
+  for (var i = 1; i <= COLS; i++) { var x = posFuro('a' + i)[0], d = i === 1 || i % 5 === 0 ? ' forte' : ''; h += '<text class="pb-num' + d + '" x="' + x + '" y="119">' + i + '</text><text class="pb-num' + d + '" x="' + x + '" y="508">' + i + '</text>'; }
+  LETRAS.split('').forEach(function (l) { h += '<text class="pb-num forte" x="62" y="' + (linhaY(l) + 5) + '">' + l + '</text><text class="pb-num forte" x="1046" y="' + (linhaY(l) + 5) + '">' + l + '</text>'; });
+  h += '<g id="gLam"></g>'; TODOS.forEach(function (f) { var p = posFuro(f); h += '<rect class="fu" x="' + (p[0] - 6) + '" y="' + (p[1] - 6) + '" width="12" height="12" rx="2"/>'; });
+  return h + '<g id="gMarca"></g><g id="gAparelhos"></g><g id="gPecas"></g><g id="gPontas"></g><g id="gTopo"></g>';
+}
+function laminas(partido) { // [tira, x, y, w, h]
+  var r = []; for (var i = 1; i <= COLS; i++) { var x = posFuro('a' + i)[0]; r.push(['S' + i, x - 11, 123, 22, 150]); r.push(['I' + i, x - 11, 347, 22, 150]); }
+  ['T+', 'T-', 'B+', 'B-'].forEach(function (t) { var y = posFuro(t + '1')[1] - 11, a = posFuro(t + '1')[0] - 12, b = posFuro(t + PARTE)[0] + 12, c = posFuro(t + (PARTE + 1))[0] - 12, d = posFuro(t + NTRI)[0] + 12; if (partido) { r.push([t, a, y, b - a, 22], [t + "'", c, y, d - c, 22]); } else r.push([t, a, y, d - a, 22]); });
+  return r;
+}
+function corTensao(v, max) { var k = Math.max(0, Math.min(1, v / (max || 5))); return 'hsl(' + Math.round(225 - 225 * k) + ' 75% ' + Math.round(46 + 8 * Math.sin(k * 3.14)) + '%)'; }
+function faixasSvg(f, w, h, x0, y0) { // faixas no corpo de um resistor
+  var n = f.length, g = w / (n + 1.4), s = ''; f.forEach(function (c, i) { var x = x0 + g * (i + .55) + (i === n - 1 ? g * .75 : 0); s += '<rect x="' + x.toFixed(1) + '" y="' + y0 + '" width="' + (g * .52).toFixed(1) + '" height="' + h + '" fill="' + CORES[c][1] + '"/>'; }); return s;
+}
+function corpo2(q) { // corpo de peça de duas pernas, centrado em 0,0
+  if (q.t === 'res') return '<path d="M-36-10C-36-16-24-16-20-11H20C24-16 36-16 36-10V10C36 16 24 16 20 11H-20C-24 16-36 16-36 10Z" fill="url(#gCorpo)" stroke="#8b6d38" stroke-width="1"/>' + faixasSvg(faixasDe(q.v, 4, 10) || faixasDe(q.v, 5, 1), 60, 22, -30, -11);
+  if (q.t === 'led') { var c = LEDS[q.cor].c; return '<circle class="halo" r="46" fill="' + c + '" opacity="0"/><path d="M14-14A20 20 0 1 0 14 14Z" fill="' + c + '" fill-opacity=".55" stroke="' + c + '" stroke-width="2"/><path d="M14-14V14" stroke="#222" stroke-opacity=".55" stroke-width="3"/><circle class="brilho" r="11" fill="#fff" opacity=".12"/>' + (q.queimado ? '<circle r="12" fill="#1b1b1b" opacity=".8"/><path d="M-11-11L11 11M11-11L-11 11" stroke="#fff" stroke-width="3"/>' : ''); }
+  if (q.t === 'ldr') return '<circle r="19" fill="#d9c9a0" stroke="#8a744a" stroke-width="2"/><path d="M-13-8H11V-2H-11V4H11V10H-9" fill="none" stroke="#b3432b" stroke-width="3"/>';
+  if (q.t === 'cap') return '<ellipse rx="20" ry="17" fill="#d98b2e" stroke="#96591a" stroke-width="2"/>';
+  return '<circle r="24" fill="#22303f" stroke="#101820" stroke-width="2"/><circle r="17" fill="#aeb5ba"/><path d="M12-20.8A24 24 0 0 1 12 20.8Z" fill="#dfe5e8"/><path d="M-9-9L9 9M9-9L-9 9" stroke="#7c858b" stroke-width="2"/>';
+}
+function capTxt(F) { var p = Math.round(F * 1e12), z = 0; if (p < 100) return String(p); while (p >= 100) { p = Math.round(p / 10); z++; } return '' + p + z; }
+function desenhaPeca(q, sel) {
+  var P = q.p.map(posFuro), a = P[0], b = P[1], h = '<g class="peca' + (sel ? ' sel' : '') + '" data-peca="' + q.id + '">';
+  if (q.t === 'fio') {
+    var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), k = Math.min(34, L * .16), cx = (a[0] + b[0]) / 2 + (Math.abs(dy) > Math.abs(dx) ? k : 0), cy = (a[1] + b[1]) / 2 - (Math.abs(dy) > Math.abs(dx) ? 0 : k), d = 'M' + a + 'Q' + cx + ' ' + cy + ' ' + b;
+    h += '<path class="toque" d="' + d + '"/><path class="fio-s" d="' + d + '"/><path class="fio" d="' + d + '" stroke="' + q.cor + '"/>';
+  } else if (q.t === 'bot') {
+    var mx = (a[0] + P[2][0]) / 2, my = (a[1] + b[1]) / 2; P.forEach(function (p) { h += '<path class="perna" d="M' + p + 'L' + (p[0] < mx ? mx - 30 : mx + 30) + ' ' + (p[1] < my ? my - 34 : my + 34) + '"/>'; });
+    h += '<rect class="contorno" x="' + (mx - 38) + '" y="' + (my - 38) + '" width="76" height="76" rx="7" fill="#2b2f32" stroke="#0f1112"/><rect x="' + (mx - 32) + '" y="' + (my - 32) + '" width="64" height="64" rx="4" fill="#b9bfc3"/><g data-tecla="' + q.id + '" class="tecla' + (q.on ? ' ap' : '') + '"><circle cx="' + mx + '" cy="' + my + '" r="23" fill="#15181a"/><circle cx="' + mx + '" cy="' + (my - (q.on ? 0 : 3)) + '" r="20" fill="' + (q.on ? '#4b5257' : '#33393d') + '"/></g>';
+  } else if (q.t === 'pot') {
+    var up = furo(q.p[0]).lin > 'e', c = P[1], cy2 = c[1] + (up ? -42 : 42), an = (-135 + 270 * q.pos) * Math.PI / 180;
+    h += '<rect class="contorno" x="' + (c[0] - 82) + '" y="' + (cy2 - 32) + '" width="164" height="66" rx="6" fill="url(#gAzul)" stroke="#143461"/><circle cx="' + c[0] + '" cy="' + cy2 + '" r="27" fill="#e9e4d6" stroke="#8d8875"/><path d="M' + c[0] + ' ' + cy2 + 'L' + (c[0] + 23 * Math.sin(an)).toFixed(1) + ' ' + (cy2 - 23 * Math.cos(an)).toFixed(1) + '" stroke="#b3321c" stroke-width="5" stroke-linecap="round"/><text class="ptxt" x="' + (c[0] - 55) + '" y="' + (cy2 + 5) + '">' + (q.curva || 'B') + fOhm(q.v).replace(' ', '').replace('Ω', '').toUpperCase() + '</text>';
+    P.forEach(function (p, i) { h += '<path class="perna" d="M' + p[0] + ' ' + p[1] + 'V' + (p[1] + (up ? -12 : 12)) + '"/>'; });
+  } else {
+    var ddx = b[0] - a[0], ddy = b[1] - a[1], D = Math.hypot(ddx, ddy), ang = Math.atan2(ddy, ddx) * 180 / Math.PI, mxx = (a[0] + b[0]) / 2, myy = (a[1] + b[1]) / 2, off = q.t === 'res' ? 0 : 30, vert = Math.abs(ddy) > Math.abs(ddx), bx = mxx + (vert ? off : 0), by = myy - (vert ? 0 : off), w = q.t === 'res' ? 34 : 9, ux = ddx / D, uy = ddy / D;
+    h += '<path class="perna" d="M' + a + 'L' + (bx - ux * w) + ' ' + (by - uy * w) + 'M' + b + 'L' + (bx + ux * w) + ' ' + (by + uy * w) + '"/>';
+    h += '<g class="contorno" transform="translate(' + bx + ' ' + by + ') rotate(' + ang.toFixed(1) + ')">' + corpo2(q) + '</g>';
+    if (q.t === 'cap') h += '<text class="ptxt" x="' + bx + '" y="' + (by + 5) + '">' + capTxt(q.v) + '</text>';
+    if (q.t === 'led' || q.t === 'ele') h += '<text class="pol" x="' + (a[0] - ux * 13) + '" y="' + (a[1] - uy * 13 + 5) + '">+</text>';
+  }
+  P.forEach(function (p, i) { h += '<circle class="ponta" cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>'; });
+  if (sel && TIPOS[q.t].pernas === 2) P.forEach(function (p, i) { h += '<circle class="alca" data-perna="' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="14"/>'; });
+  return h + '</g>';
+}
+
+/* ---------- desenhos grandes ---------- */
+function tx(x, y, t, c, anc) { return '<text x="' + x + '" y="' + y + '"' + (c ? ' class="' + c + '"' : '') + (anc ? ' style="text-anchor:' + anc + '"' : '') + '>' + t + '</text>'; }
+function zzRes(x, y, n) { var d = 'M' + x + ' ' + y + 'v14'; for (var i = 0; i < 6; i++) d += 'l' + (i === 0 ? 9 : i % 2 ? -18 : 18) + ' ' + (i === 0 ? 5 : 10); return d + 'l' + (9) + ' 5v16'; }
+function esquemaDivisor(x, y, o) { // o: {v, a:[rot, valor], b:[rot, valor], vo, ldr:'a'|'b', pot}
+  var h = '<g class="esq" transform="translate(' + x + ' ' + y + ')">' + tx(0, 0, '+' + enxuto(o.v) + ' V', 'forte') + '<path class="lin" d="M-16 8H16M0 8V24"/>';
+  function r(yy, p, ldr) { var s = '<rect class="lin cxr" x="-14" y="' + yy + '" width="28" height="74"/>'; if (ldr) s += '<path class="luzseta" d="M-58 ' + (yy + 10) + 'l28 18m-10 0h10v-9M-58 ' + (yy + 32) + 'l28 18m-10 0h10v-9"/>'; return s + tx(26, yy + 32, p[0], '', 'start') + tx(26, yy + 54, p[1], 'forte', 'start'); }
+  h += r(24, o.a, o.ldr === 'a') + '<path class="lin" d="M0 98V142"/>' + r(142, o.b, o.ldr === 'b') + '<path class="lin" d="M0 216V234M-18 234H18M-11 241H11M-4 248H4"/>' + tx(0, 270, 'GND');
+  return h + '<circle cx="0" cy="120" r="5" class="no"/><path class="lin" d="M0 120H130"/>' + tx(138, 114, o.rot || 'saída', '', 'start') + tx(138, 138, br(o.vo) + ' V', 'grande', 'start') + '</g>';
+}
+function zoomResistor(f, sel) {
+  var n = f.length, r = leFaixas(f), w = 620, x0 = 244, g = w / (n + 1.4), h = '<path d="M50 210H190M918 210H1058" class="fiog"/><path d="M170 150C170 106 250 104 284 140H824C858 104 938 106 938 150V270C938 314 858 316 824 280H284C250 316 170 314 170 270Z" fill="url(#gCorpo)" stroke="#8b6d38" stroke-width="2"/>';
+  var rot = n === 4 ? ['1º dígito', '2º dígito', 'multiplicador', 'tolerância'] : ['1º dígito', '2º dígito', '3º dígito', 'multiplicador', 'tolerância'];
+  f.forEach(function (c, i) {
+    var x = x0 + g * (i + .55) + (i === n - 1 ? g * .75 : 0), bw = g * .52, m = x + bw / 2, v = i < n - 2 ? CORES[c][0] && (c <= 9 ? c : '–') : i === n - 2 ? '×' + fMult(c) : CORES[c][2] == null ? '–' : '±' + String(CORES[c][2]).replace('.', ',') + '%', baixo = i % 2;
+    h += '<g class="fx' + (i === sel ? ' sel' : '') + '" data-faixa="' + i + '" tabindex="0" role="button" aria-label="Faixa ' + (i + 1) + ', ' + CORES[c][0] + '"><rect x="' + x + '" y="140" width="' + bw + '" height="140" fill="' + CORES[c][1] + '" stroke="rgba(0,0,0,.35)"/><path class="lin" d="M' + m + ' 292V' + 330 + '"/>' + tx(m, 366, v, 'grande') + tx(m, 394, CORES[c][0], 'forte') + tx(m, 416 + (baixo ? 22 : 0), rot[i], 'peq') + '</g>';
+  });
+  h += tx(554, 92, 'Comece pelo lado em que as faixas estão mais juntas', 'peq') + '<path class="lin" d="M290 86H190M200 78L188 86L200 94"/>';
+  h += r ? tx(554, 520, r.d + ' × ' + fMult(f[n - 2]) + ' = ' + fOhm(r.v), 'enorme') + tx(554, 566, '±' + String(r.tol).replace('.', ',') + '%: o valor real fica entre ' + fOhm(r.v * (1 - r.tol / 100)) + ' e ' + fOhm(r.v * (1 + r.tol / 100)), '') : tx(554, 530, 'Combinação impossível', 'grande');
+  return h;
+}
+function fMult(c) { var e = expDe(c); return e < 0 ? (e === -1 ? '0,1' : '0,01') : e < 3 ? String(Math.pow(10, e)) : e < 6 ? Math.pow(10, e - 3) + ' k' : e < 9 ? Math.pow(10, e - 6) + ' M' : '1 G'; }
+function zoomLdr(o) { // {lux, rf, pos, v}
+  var R = rLdr(o.lux), k = Math.log(o.lux) / Math.LN10 / 4, vo = o.v * (o.pos === 'a' ? o.rf / (o.rf + R) : R / (o.rf + R)), h = '<rect x="30" y="30" width="430" height="400" rx="14" fill="#0e1422"/><rect x="30" y="30" width="430" height="400" rx="14" fill="#ffe9a8" opacity="' + (k * .95).toFixed(2) + '"/>';
+  h += '<circle cx="104" cy="100" r="32" fill="#ffc531" opacity="' + (.25 + .75 * k) + '"/><path d="M140 130L200 176M128 144L176 200M150 112L214 146" stroke="#ffc531" stroke-width="5" stroke-linecap="round" opacity="' + k.toFixed(2) + '"/>';
+  h += '<path d="M240 330V430M310 330V430" stroke="#b4babd" stroke-width="8"/><circle cx="275" cy="250" r="104" fill="#e2d3aa" stroke="#8a744a" stroke-width="4"/><path d="M205 210H345V232H205V254H345V276H205V298H330" fill="none" stroke="#b3432b" stroke-width="11"/><rect x="180" y="238" width="14" height="24" fill="#aab0b4"/><rect x="356" y="238" width="14" height="24" fill="#aab0b4"/>';
+  h += tx(245, 470, 'Sem polaridade e sem valor impresso') + tx(245, 520, fOhm(R), 'enorme') + tx(245, 552, 'com ' + Math.round(o.lux).toLocaleString('pt-BR') + ' lux');
+  var X = function (l) { return 560 + l / 4 * 190; }, Y = function (r) { return 60 + (6.2 - r) / 4.4 * 360; }, lg = function (v) { return Math.log(v) / Math.LN10; }; h += '<path class="eixo" d="M560 60V420H760"/>' + tx(655, 40, 'Resistência × luz', 'forte');
+  [2, 3, 4, 5, 6].forEach(function (e) { h += '<path class="grade" d="M560 ' + Y(e) + 'H760"/>' + tx(550, Y(e) + 5, ['100', '1 k', '10 k', '100 k', '1 M'][e - 2], 'peq', 'end'); }); [0, 1, 2, 3, 4].forEach(function (l) { h += tx(X(l), 442, ['1', '10', '100', '1 k', '10 k'][l], 'peq'); });
+  h += tx(655, 466, 'lux', 'peq') + '<path class="curva" d="M' + X(0) + ' ' + Y(lg(rLdr(1))) + 'L' + X(4) + ' ' + Y(lg(rLdr(1e4))) + '"/><circle class="marca" cx="' + X(lg(o.lux)) + '" cy="' + Y(lg(R)) + '" r="9"/>';
+  var L = ['LDR', fOhm(R)], F2 = ['fixo', fOhm(o.rf)]; h += esquemaDivisor(858, 120, { v: o.v, a: o.pos === 'a' ? L : F2, b: o.pos === 'a' ? F2 : L, ldr: o.pos, vo: vo, rot: 'A0' });
+  return h + '<rect x="530" y="492" width="548" height="96" rx="10" class="fundo"/>' + tx(804, 532, 'analogRead(A0) ≈ ' + Math.min(1023, Math.round(vo / 5 * 1024)), 'grande') + tx(804, 566, o.pos === 'a' ? 'LDR no lado do +: mais luz, mais tensão' : 'LDR no lado do GND: mais luz, menos tensão');
+}
+function zoomPot(o) { // {v, pos, curva, uso}
+  var f = potFrac(o.pos, o.curva), an = -135 + 270 * o.pos, cx = 270, cy = 240, R = 120; function pt(a, r) { a = a * Math.PI / 180; return (cx + r * Math.sin(a)).toFixed(1) + ' ' + (cy - r * Math.cos(a)).toFixed(1); }
+  var h = '<circle cx="' + cx + '" cy="' + cy + '" r="178" fill="#c3c8cb" stroke="#80878b" stroke-width="3"/><path d="M' + pt(-135, R) + 'A' + R + ' ' + R + ' 0 1 1 ' + pt(135, R) + '" fill="none" stroke="#33383b" stroke-width="40"/>';
+  h += '<path d="M' + pt(-135, R) + 'A' + R + ' ' + R + ' 0 ' + (an > 45 ? 1 : 0) + ' 1 ' + pt(an, R) + '" fill="none" stroke="#f07c12" stroke-width="22"/><path d="M' + pt(an, R) + 'A' + R + ' ' + R + ' 0 ' + (an < -45 ? 1 : 0) + ' 1 ' + pt(135, R) + '" fill="none" stroke="#2d7dd2" stroke-width="22"/>';
+  h += '<circle cx="' + cx + '" cy="' + cy + '" r="62" fill="#eceff0" stroke="#80878b" stroke-width="3"/><path d="M' + cx + ' ' + cy + 'L' + pt(an, R + 14) + '" stroke="#b3321c" stroke-width="13" stroke-linecap="round"/><path d="M' + pt(-135, R) + 'L170 470M270 302V470M' + pt(135, R) + 'L370 470" stroke="#8f979b" stroke-width="12" fill="none"/>';
+  h += tx(170, 498, '1', 'grande') + tx(270, 498, '2', 'grande') + tx(370, 498, '3', 'grande') + tx(170, 522, 'ponta', 'peq') + tx(270, 522, 'cursor', 'peq') + tx(370, 522, 'ponta', 'peq') + '<rect x="215" y="72" width="110" height="34" rx="4" fill="#33383b"/><text x="270" y="96" class="claro">' + o.curva + fOhm(o.v).replace(' ', '').replace('Ω', '').toUpperCase() + '</text>';
+  var ra = o.v * f, rb = o.v * (1 - f); h += tx(640, 80, 'Entre 1 e 2', 'peq') + tx(640, 116, fOhm(ra), 'grande lar') + tx(640, 168, 'Entre 2 e 3', 'peq') + tx(640, 204, fOhm(rb), 'grande azu') + tx(640, 256, 'Entre 1 e 3', 'peq') + tx(640, 292, fOhm(o.v), 'grande') + tx(640, 316, 'sempre igual', 'peq');
+  if (o.uso === 'div') h += esquemaDivisor(850, 80, { v: 5, a: ['1–2', fOhm(ra)], b: ['2–3', fOhm(rb)], vo: 5 * (1 - f), rot: 'cursor' });
+  else h += '<g class="esq" transform="translate(850 80)">' + tx(0, 0, '+5 V', 'forte') + '<path class="lin" d="M-16 8H16M0 8V24M0 98V234M-18 234H18M-11 241H11M-4 248H4"/><rect class="lin cxr" x="-14" y="24" width="28" height="74"/>' + tx(26, 56, 'pot (1–2)', '', 'start') + tx(26, 78, fOhm(ra), 'forte', 'start') + '<rect class="lin cxr" x="-14" y="130" width="28" height="74" style="fill:var(--bg-primary)"/>' + tx(26, 162, 'fixo + LED', '', 'start') + tx(26, 184, '330 Ω', 'forte', 'start') + tx(0, 270, 'GND') + '</g>';
+  return h + '<rect x="500" y="400" width="578" height="130" rx="10" class="fundo"/>' + (o.uso === 'div' ? tx(789, 446, 'Tensão no cursor: ' + br(5 * (1 - f)) + ' V', 'grande') + tx(789, 486, 'As pontas vão a + e −, e o cursor é a saída') + tx(789, 510, 'analogRead ≈ ' + Math.min(1023, Math.round((1 - f) * 1024))) : tx(789, 446, 'Corrente no LED: ' + fAmp(3.2 / (340 + ra)), 'grande') + tx(789, 486, 'Aqui o potenciômetro só limita a corrente') + tx(789, 510, 'O resistor fixo protege o LED no fim do giro'));
+}
+function zoomCap(o) { // {tipo, cod, uF, vmax, R, C}
+  var h = '', c = o.tipo === 'cer' ? leCodigo(o.cod) : null;
+  if (o.tipo === 'cer') { h += '<path d="M215 300V500M305 300V500" stroke="#b4babd" stroke-width="8"/><ellipse cx="260" cy="215" rx="150" ry="125" fill="#dd9136" stroke="#96591a" stroke-width="4"/><text x="260" y="240" class="impresso">' + String(o.cod).toUpperCase().replace(/[^0-9JKM]/g, '') + '</text>' + tx(260, 530, 'Sem polaridade') + (c ? tx(260, 576, fCap(c.pF * 1e-12), 'enorme') : tx(260, 576, 'código inválido', 'grande')); }
+  else h += '<path d="M215 380V520M305 380V470" stroke="#b4babd" stroke-width="8"/><rect x="150" y="50" width="220" height="335" rx="16" fill="#23364d" stroke="#101820" stroke-width="3"/><ellipse cx="260" cy="56" rx="108" ry="18" fill="#b5bcc1"/><rect x="298" y="76" width="50" height="306" fill="#dfe5e8"/><g fill="#23364d"><rect x="310" y="110" width="26" height="8"/><rect x="310" y="180" width="26" height="8"/><rect x="310" y="250" width="26" height="8"/><rect x="310" y="320" width="26" height="8"/></g><text x="224" y="210" class="claro g2">' + enxuto(o.uF) + ' µF</text><text x="224" y="244" class="claro g2">' + o.vmax + ' V</text>' + tx(170, 500, '+ longa', 'forte') + tx(360, 466, '− faixa', 'forte') + tx(260, 576, enxuto(o.uF) + ' µF', 'enorme');
+  var C = o.tipo === 'cer' ? (c ? c.pF * 1e-12 : 0) : o.uF * 1e-6, tau = o.R * C, X = function (t) { return 580 + t * 90; }, Y = function (v) { return 360 - v * 56; }, d = 'M' + X(0) + ' ' + Y(0); for (var t = .05; t <= 5.01; t += .05) d += 'L' + X(t).toFixed(1) + ' ' + Y(5 * (1 - Math.exp(-t))).toFixed(1);
+  h += tx(805, 46, 'Carga por um resistor de ' + fOhm(o.R), 'forte') + '<path class="eixo" d="M580 70V360H1040"/><path class="grade" d="M580 ' + Y(5) + 'H1040M' + X(1) + ' 360V' + Y(3.16) + 'H580"/><path class="curva" d="' + d + '"/><circle class="marca" cx="' + X(1) + '" cy="' + Y(3.16) + '" r="8"/>' + tx(X(1) + 16, Y(3.16) + 26, '63% em 1 τ', '', 'start') + tx(570, Y(5) + 5, '5 V', 'peq', 'end') + tx(570, 365, '0', 'peq', 'end');
+  [1, 2, 3, 4, 5].forEach(function (k) { h += tx(X(k), 384, fSeg(tau * k), 'peq'); });
+  return h + '<rect x="530" y="420" width="548" height="130" rx="10" class="fundo"/>' + tx(804, 466, 'τ = R × C = ' + fSeg(tau), 'grande') + tx(804, 504, 'Praticamente carregado em 5 τ = ' + fSeg(5 * tau));
+}
+function zoomLed(o) { // {cor, v, r}
+  var L = LEDS[o.cor], i = Math.max(0, (o.v - L.vf) / (o.r + RD)), b = Math.min(1, Math.sqrt(i / .015)), q = i > IMAX, h = '<circle cx="260" cy="190" r="170" fill="' + L.c + '" opacity="' + (q ? 0 : b * .28).toFixed(2) + '"/><path d="M205 330V560M315 330V480" stroke="#b4babd" stroke-width="9"/><path d="M170 290V170A90 90 0 0 1 350 170V290Z" fill="' + L.c + '" fill-opacity="' + (q ? .25 : .35 + .5 * b) + '" stroke="' + L.c + '" stroke-width="3"/><path d="M150 290H350V330H150Z" fill="' + L.c + '" fill-opacity=".7" stroke="' + L.c + '" stroke-width="3"/><path d="M205 330V220H235V250M315 330V250L250 200L245 250H290L315 290" fill="none" stroke="#6b7276" stroke-width="7"/><path d="M350 286V334" stroke="var(--text-primary)" stroke-width="5"/>' + (q ? '<path d="M215 130L305 220M305 130L215 220" stroke="#b3321c" stroke-width="12"/>' : '');
+  h += tx(130, 440, 'anodo (+)', 'forte') + tx(130, 464, 'perna longa', 'peq') + tx(400, 420, 'catodo (−)', 'forte') + tx(400, 444, 'perna curta', 'peq') + tx(440, 318, 'lado chato', 'peq');
+  var ideal = (o.v - L.vf) / .015, com = ideal > 0 ? acimaE12(ideal) : null; h += '<rect x="530" y="40" width="548" height="250" rx="10" class="fundo"/>' + tx(804, 84, 'Qual resistor usar com ' + enxuto(o.v) + ' V?', 'forte') + tx(804, 130, 'R = (V da fonte − V do LED) ÷ corrente') + (com ? tx(804, 166, '(' + br(o.v, 1) + ' − ' + br(L.vf, 1) + ') ÷ 0,015 = ' + fOhm(ideal)) + tx(804, 222, 'Use ' + fOhm(com), 'enorme') + tx(804, 262, 'o valor comercial logo acima, para 15 mA', 'peq') : tx(804, 190, 'A fonte não chega à tensão do LED', 'grande'));
+  return h + tx(804, 350, 'Com ' + fOhm(o.r) + ' passam', '') + tx(804, 402, fAmp(i), 'enorme') + tx(804, 444, q ? 'Acima de 30 mA: o LED queima' : i > .02 ? 'Acima dos 20 mA de um pino do Arduino' : i > .004 ? 'Corrente segura' : i > 0 ? 'Seguro, mas com brilho fraco' : 'Apagado');
+}
+
+/* Tela */
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, painel = $('painel'), placa = $('placa'), zoom = $('zoom');
+  placa.innerHTML = desenhaPlaca();
+  var ABASP = [['furos', 'Furos ligados'], ['montar', 'Montar passo a passo'], ['conserte', 'Consertar'], ['bancada', 'Bancada livre']], ABASC = [['resistor', 'Resistor'], ['potenciometro', 'Potenciômetro'], ['ldr', 'LDR'], ['capacitor', 'Capacitor'], ['led', 'LED'], ['desafios', 'Desafios']];
+  function nova(on) { return { pecas: [], fonte: { on: !!on, v: 5 }, partido: false, lux: 300, multi: { modo: 'off', r: null, p: null }, hist: [] }; }
+  var S = { aba: 'montar', C: { furos: nova(), montar: nova(), conserte: nova(true), bancada: nova() }, tool: null, manual: false, sel: null, vis: 'normal', marca: [], mont: 'led', def: 0, dica: 0, feitos: {}, ci: false, msg: '',
+    res: { f: [4, 7, 2, 10], sel: 0, txt: '' }, ldr: { lux: 300, rf: 10000, pos: 'a', v: 5 }, pot: { v: 10000, pos: .35, curva: 'B', uso: 'div' }, cap: { tipo: 'cer', cod: '104', uF: 100, vmax: 25, R: 10000 }, led: { cor: 'vermelho', v: 5, r: 330 }, qz: null };
+  var C = S.C.montar, R = null, seq = 1, arr = null, rot = 0, qMarcas = null;
+  function ehPlaca() { return !!S.C[S.aba]; }
+  function peca(id) { return C.pecas.filter(function (q) { return q.id === id; })[0]; }
+  function liga(id, ev, f) { var e = $(id); if (e) e.addEventListener(ev, f); }
+  function cada(sel, f) { painel.querySelectorAll(sel).forEach(function (b) { b.addEventListener('click', function () { f(b.dataset, b); }); }); }
+  function cx(c, t) { return '<div class="cx ' + c + '">' + t + '</div>'; }
+  function num(r, v) { return '<div><b>' + v + '</b>' + r + '</div>'; }
+  function bt(attr, v, t, on, dis) { return '<button data-' + attr + '="' + v + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '"' + (dis ? ' disabled' : '') + '>' + t + '</button>'; }
+  function faixa(id, r, min, max, passo, v) { return '<div class="linha"><label for="' + id + '">' + r + '</label><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + passo + '" value="' + v + '"><output id="' + id + 'O" for="' + id + '"></output></div>'; }
+  function ops(l, v, f) { return l.map(function (x) { return '<option value="' + x + '"' + (String(x) === String(v) ? ' selected' : '') + '>' + (f ? f(x) : x) + '</option>'; }).join(''); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function real(q) { if (q.t === 'res') q.f = 1 + (Math.random() * 2 - 1) * .035; return q; } // valor real dentro de ±5%
+  function copia(s) { return real(Object.assign({ id: 'p' + seq++ }, JSON.parse(JSON.stringify(s)))); }
+  function guarda() { C.hist.push(JSON.stringify(C.pecas)); if (C.hist.length > 60) C.hist.shift(); }
+
+  /* ---------- placa ---------- */
+  function desenha() {
+    $('gLam').innerHTML = S.vis === 'normal' ? '' : laminas(C.partido).map(function (l) { return '<rect class="lam" data-tira="' + l[0] + '" x="' + l[1] + '" y="' + l[2] + '" width="' + l[3] + '" height="' + l[4] + '" rx="4"/>'; }).join('');
+    placa.classList.toggle('raiox', S.vis !== 'normal'); placa.classList.toggle('partido', C.partido); placa.classList.toggle('ferramenta', !!S.tool);
+    $('gPecas').innerHTML = C.pecas.slice().sort(function (a, b) { return (a.t === 'fio') - (b.t === 'fio'); }).map(function (q) { return desenhaPeca(q, q.id === S.sel); }).join('');
+    marcas(); aparelhos(); mostra();
+  }
+  function marcas() {
+    var h = '', cls = ['m1', 'm2'];
+    if (S.ci && S.aba === 'furos') { h += '<g class="ci">'; [13, 14, 15, 16].forEach(function (c) { var x = posFuro('e' + c)[0]; h += '<path class="perna" d="M' + x + ' 262V358"/>'; }); h += '<rect x="' + (posFuro('e13')[0] - 18) + '" y="276" width="' + (3 * 32 + 36) + '" height="68" rx="4" fill="#1b1e20"/><circle cx="' + (posFuro('e13')[0] - 6) + '" cy="332" r="5" fill="#59616"/><text class="claro" x="' + (posFuro('e14')[0] + 16) + '" y="315">CI</text></g>'; }
+    (qMarcas || S.marca).forEach(function (f, i) {
+      if (!qMarcas) { var r = redes(C), k = r(f); TODOS.forEach(function (x) { if (r(x) === k) { var p = posFuro(x); h += '<rect class="viz ' + cls[i] + '" x="' + (p[0] - 11) + '" y="' + (p[1] - 11) + '" width="22" height="22" rx="4"/>'; } }); }
+      var p = posFuro(f); h += '<circle class="alvo ' + cls[i] + '" cx="' + p[0] + '" cy="' + p[1] + '" r="15"/>';
+    });
+    $('gMarca').innerHTML = h; h = '';
+    var s = S.aba === 'montar' && passoAtual(); if (s) s[0].p.forEach(function (f, i) { if (s[0].t === 'pot' && i || s[0].t === 'bot' && i || S.tool && S.tool.p && S.tool.p.length && !i) return; var p = posFuro(f), o = s[0].p[1 - i], ex = TIPOS[s[0].t].pernas === 2 && o && Math.abs(posFuro(o)[0] - p[0]) < 60 && Math.abs(posFuro(o)[1] - p[1]) < 30 ? (posFuro(o)[0] > p[0] ? -20 : 20) : 0; h += '<circle class="guia" cx="' + p[0] + '" cy="' + p[1] + '" r="16"/><g class="etq"><rect x="' + (p[0] - 25 + ex) + '" y="' + (p[1] - 45) + '" width="50" height="24" rx="5"/><text x="' + (p[0] + ex) + '" y="' + (p[1] - 28) + '">' + (furo(f).tri ? (f[1] === '+' ? '+' : '−') : f) + '</text></g>'; });
+    if (S.tool && S.tool.p && S.tool.p.length) { p = posFuro(S.tool.p[0]); h += '<circle class="alvo m1" cx="' + p[0] + '" cy="' + p[1] + '" r="14"/>'; }
+    $('gTopo').innerHTML = h;
+  }
+  function aparelhos() {
+    var f = C.fonte, M = C.multi, h = '<path class="cabo" d="M70 640C50 610 60 560 106 538" stroke="#d93a2b"/><path class="cabo" d="M96 640C90 620 96 600 106 570" stroke="#3c4144"/><circle cx="106" cy="538" r="6" fill="#d93a2b"/><circle cx="106" cy="570" r="6" fill="#222"/><rect x="46" y="636" width="250" height="148" rx="10" class="ap"/><text class="ap-t" x="171" y="662">FONTE</text><rect x="66" y="674" width="130" height="56" rx="6" fill="#0b1210"/><text id="dFonte" class="visor" x="186" y="712"></text><circle id="lFonte" cx="244" cy="702" r="13"/><text id="dCor" class="ap-t" x="171" y="762"></text>';
+    h += '<rect x="640" y="636" width="412" height="148" rx="10" fill="#e8b320" stroke="#8f6b08" stroke-width="2"/><rect x="656" y="652" width="262" height="84" rx="6" fill="#c9d4bf"/><text id="dMulti" class="visor esc" x="904" y="710"></text><text class="ap-e" x="787" y="766">' + { off: 'desligado', V: 'tensão (V⎓)', ohm: 'resistência (Ω)', bip: 'continuidade', A: 'corrente (A⎓)' }[M.modo] + '</text><circle cx="984" cy="700" r="40" fill="#23282b"/><path d="M984 700L' + (984 + 32 * Math.sin(({ off: -120, V: -60, ohm: 0, bip: 60, A: 120 })[M.modo] * Math.PI / 180)).toFixed(1) + ' ' + (700 - 32 * Math.cos(({ off: -120, V: -60, ohm: 0, bip: 60, A: 120 })[M.modo] * Math.PI / 180)).toFixed(1) + '" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
+    h += '<text class="info" x="428" y="664" id="i1"></text><text class="info f" x="428" y="690" id="i2"></text><text class="info" x="428" y="716" id="i3"></text>'; $('gAparelhos').innerHTML = h; pontas();
+  }
+  function posPonta(k) { return arr && arr.ponta === k ? arr.xy : C.multi[k] ? posFuro(C.multi[k]) : [k === 'r' ? 606 : 566, 700]; }
+  function pontas() {
+    if (C.multi.modo === 'off' || !ehPlaca()) { $('gPontas').innerHTML = ''; return; }
+    $('gPontas').innerHTML = ['p', 'r'].map(function (k) { var p = posPonta(k), c = k === 'r' ? '#d93a2b' : '#23282b', d = k === 'r' ? 1 : -1, x = p[0] + d * 22, y = p[1] + 60, oy = k === 'r' ? 748 : 770; return '<path class="cabo m" d="M642 ' + oy + 'C570 ' + (oy + 22) + ' ' + (x + 50) + ' ' + (y + 90) + ' ' + x + ' ' + (y + 8) + '" stroke="' + c + '"/><g class="pontam' + (S.tool && S.tool.k === k ? ' sel' : '') + '" data-ponta="' + k + '"><path d="M' + p[0] + ' ' + p[1] + 'L' + (p[0] + d * 9) + ' ' + (p[1] + 25) + '" stroke="#d5dadd" stroke-width="5" stroke-linecap="round"/><path d="M' + (p[0] + d * 9) + ' ' + (p[1] + 25) + 'L' + x + ' ' + (y + 8) + '" stroke="#fff" stroke-width="20" stroke-linecap="round"/><path d="M' + (p[0] + d * 9) + ' ' + (p[1] + 25) + 'L' + x + ' ' + (y + 8) + '" stroke="' + c + '" stroke-width="16" stroke-linecap="round"/></g>'; }).join('');
+  }
+  var ultDiag = '';
+  function mostra() {
+    if (!ehPlaca()) return; R = resolve(C); pinta();
+  }
+  function pinta() {
+    C.pecas.forEach(function (q) { if (q.t !== 'led') return; var g = placa.querySelector('[data-peca="' + q.id + '"]'); if (!g) return; var i = q.queimado || R.curto ? 0 : Math.max(0, R.I[q.id] || 0), b = i < 2e-5 ? 0 : Math.min(1, Math.sqrt(i / .015)); g.querySelector('.halo').style.opacity = b * .6; g.querySelector('.brilho').style.opacity = .12 + b * .8; });
+    if (S.vis === 'volt') { var uso = { 'B+': 1, 'B-': 1 }; C.pecas.forEach(function (q) { q.p.forEach(function (f) { uso[tira(f, C.partido)] = 1; }); }); placa.querySelectorAll('.lam').forEach(function (l) { l.style.fill = uso[l.dataset.tira] ? corTensao(R.V(l.dataset.tira), C.fonte.v) : '#b5b2a8'; }); } else placa.querySelectorAll('.lam').forEach(function (l) { l.style.fill = ''; });
+    $('dFonte').textContent = C.fonte.on ? (R.curto ? 'CURTO' : br(C.fonte.v, 1) + ' V') : '- - -'; $('dFonte').setAttribute('class', 'visor' + (R.curto ? ' ruim' : '')); $('lFonte').setAttribute('fill', R.curto ? '#ff4130' : C.fonte.on ? '#37d862' : '#59605f');
+    $('dCor').textContent = R.lig ? 'saindo ' + fAmp(Math.max(0, R.iF)) : C.fonte.on ? 'proteção ativa' : 'desligada';
+    $('dMulti').textContent = C.multi.modo === 'off' ? '' : R.leitura ? R.leitura.t : '- - -';
+    var m = S.marca[S.marca.length - 1], a = ['', '', '']; if (m && S.aba !== 'furos') a = ['furo ' + (furo(m).tri ? 'do ' + nomeFuro(m) : m), C.fonte.on && !R.curto ? br(Math.abs(R.V(m)) < .005 ? 0 : R.V(m)) + ' V' : 'sem energia', '']; else if (S.vis === 'volt') a = ['azul: 0 V', 'vermelho: ' + br(C.fonte.v, 1) + ' V', 'cinza: sem uso']; else if (S.aba !== 'furos') a = ['clique em um furo', 'para ver a tensão', ''];
+    a.forEach(function (t, i) { $('i' + (i + 1)).textContent = t; });
+    var h = '', d = S.aba === 'furos' ? [] : diagnostico(C, R);
+    if (S.msg) h += cx('av', S.msg); if (R.leitura && R.leitura.erro) h += cx('av', '<b>Multímetro:</b> ' + R.leitura.erro);
+    if (C.multi.modo !== 'off' && (!C.multi.r || !C.multi.p)) h += cx('', 'Arraste as pontas vermelha e preta do multímetro até dois furos. Também dá para clicar na ponta e depois no furo.');
+    if (S.aba === 'furos') h += cx('', 'Clique em um furo para ver todos os que estão ligados a ele.');
+    else if (S.aba === 'conserte' && S.dica < 2 && !casa(C, montagem(DEFEITOS[S.def].alvo).rede)) h += cx('', '<b>Sintoma:</b> ' + DEFEITOS[S.def].sint);
+    else if (!C.pecas.length) h += cx('', 'A fonte alimenta só os dois trilhos de baixo. Comece levando um fio do + até uma coluna.'); else h += d.length ? d.map(function (x) { return '<div class="cx ' + x.n + '"' + (x.ids.length ? ' data-ids="' + x.ids.join() + '"' : '') + '>' + x.t + '</div>'; }).join('') : cx('', C.fonte.on ? 'Nenhum erro comum encontrado.' : 'Nenhum erro comum encontrado. Ligue a fonte para testar.');
+    if (h !== ultDiag) { ultDiag = h; $('diag').innerHTML = h; }
+  }
+  $('diag').addEventListener('click', function (e) { var d = e.target.closest('[data-ids]'); if (!d) return; S.sel = d.dataset.ids.split(',')[0]; soltaTool(); mudou(); });
+  var antes = 0; function quadro(t) {
+    var dt = Math.min(2, (t - antes) / 1000 || .016); antes = t; requestAnimationFrame(quadro); if (!ehPlaca() || arr && arr.p) return;
+    var vivo = C.pecas.some(function (q) { return q.t === 'cap' || q.t === 'ele'; }), quente = R && R.lig && C.pecas.some(function (q) { return q.t === 'led' && !q.queimado && (R.I[q.id] || 0) > IMAX * 1.02; }); if (!vivo && !quente) return;
+    var n = C.pecas.filter(function (q) { return q.queimado; }).length; var k = Math.ceil(dt / .01); for (var i = 0; i < k; i++) R = passoTempo(C, dt / k); if (C.pecas.filter(function (q) { return q.queimado; }).length !== n) mudou(); else pinta();
+  }
+  requestAnimationFrame(quadro);
+  function mudou() { desenha(); if (ehPlaca()) T[S.aba](); }
+
+  /* ---------- interação na placa ---------- */
+  function xy(e) { var m = placa.getScreenCTM().inverse(); return [e.clientX * m.a + m.e, e.clientY * m.d + m.f]; }
+  function perto(p, raio) { var m = null, d = raio || 19; TODOS.forEach(function (f) { var q = posFuro(f), x = Math.hypot(q[0] - p[0], q[1] - p[1]); if (x < d) { d = x; m = f; } }); return m; }
+  function soltaTool() { S.tool = null; S.manual = true; }
+  function poe(t, p) { // tenta colocar a peça da ferramenta
+    var e = valida(C.pecas, t.t, p); if (e) { S.msg = e; return false; }
+    guarda(); var q = { id: 'p' + seq++, t: t.t, p: p }; if (t.v) q.v = t.v; if (t.t === 'fio') q.cor = t.cor || (p.some(function (f) { return /\+/.test(f); }) ? VM : p.some(function (f) { return /-/.test(f); }) ? PR : [AZ, VD, AM][rot++ % 3]); if (t.t === 'led') q.cor = t.cor || 'vermelho'; if (t.t === 'ele') q.vmax = 25; if (t.t === 'pot') { q.pos = .5; q.curva = 'B'; }
+    C.pecas.push(real(q)); S.msg = ''; S.sel = null; return true;
+  }
+  function clicaFuro(f) {
+    var t = S.tool; S.msg = '';
+    if (qMarcas) return;
+    if (t && t.t === 'ponta') { C.multi[t.k] = f; S.tool = null; mudou(); return; }
+    if (!t) { if (S.aba === 'furos') S.marca = S.marca.length === 1 && S.marca[0] !== f ? [S.marca[0], f] : [f]; else { S.marca = S.marca[0] === f ? [] : [f]; S.sel = null; } mudou(); return; }
+    if (TIPOS[t.t].pernas === 1) { if (t.t === 'bot' && furo(f).tri) S.msg = 'O botão fica sobre a vala: clique em uma coluna.'; else if (poe(t, expande(t.t, f))) fim(); }
+    else if (!t.p.length) { var oc = C.pecas.filter(function (q) { return q.p.indexOf(f) >= 0; }).length; if (oc || f === 'B+1' || f === 'B-1') S.msg = valida(C.pecas, 'fio', [f, f === 'a1' ? 'a2' : 'a1']) || 'Furo ocupado.'; else t.p = [f]; }
+    else if (poe(t, [t.p[0], f])) fim(); else if (t.p[0] === f) { t.p = []; S.msg = ''; }
+    mudou();
+    function fim() { if (S.aba === 'montar') { S.tool = null; S.manual = false; } else t.p = []; if (S.aba !== 'montar' && t.t !== 'fio') S.tool = null; }
+  }
+  placa.addEventListener('pointerdown', function (e) {
+    if (!ehPlaca()) { if (S.aba === 'desafios') clicaQuiz(perto(xy(e))); return; }
+    var p = xy(e), alvo = e.target, k;
+    if (k = alvo.closest('[data-ponta]')) { arr = { ponta: k.dataset.ponta, xy: p, ini: p }; placa.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+    var f = perto(p), pc = alvo.closest('[data-peca]');
+    if (S.tool) { var ocup = f && C.pecas.some(function (q) { return q.p.indexOf(f) >= 0; }); if (f && (!ocup || S.tool.t === 'ponta')) { clicaFuro(f); return; } if (f && ocup && !pc) { clicaFuro(f); return; } if (pc) soltaTool(); else return; }
+    if (k = alvo.closest('[data-tecla]')) { var b = peca(k.dataset.tecla); S.sel = b.id; if (!b.trava) { b.on = true; arr = { tecla: b }; } placa.setPointerCapture(e.pointerId); mudou(); return; }
+    if (k = alvo.closest('[data-perna]')) { var q = peca(S.sel); arr = { id: q.id, perna: +k.dataset.perna, p: q.p.slice(), ini: p, snap: JSON.stringify(C.pecas) }; placa.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+    if (pc) { q = peca(pc.dataset.peca); S.sel = q.id; S.msg = ''; arr = { id: q.id, p: q.p.slice(), ini: p, snap: JSON.stringify(C.pecas) }; placa.setPointerCapture(e.pointerId); mudou(); return; }
+    if (f) clicaFuro(f); else if (S.sel) { S.sel = null; mudou(); }
+  });
+  placa.addEventListener('pointermove', function (e) {
+    if (!arr) return; var p = xy(e), dx, dy; if (arr.ponta) { arr.xy = p; pontas(); return; } if (!arr.p) return;
+    dx = p[0] - arr.ini[0]; dy = p[1] - arr.ini[1]; if (Math.hypot(dx, dy) < 10 && !arr.mexeu) return;
+    var q = peca(arr.id), n; function anda(f) { var a = posFuro(f); return perto([a[0] + dx, a[1] + dy], 24); }
+    if (arr.perna != null) { n = arr.p.slice(); n[arr.perna] = perto(p, 24); } else if (TIPOS[q.t].pernas === 1) { var f0 = anda(arr.p[0]); n = f0 && expande(q.t, f0); } else n = arr.p.map(anda);
+    if (!n || n.indexOf(null) >= 0 || n.join() === q.p.join()) return; var er = valida(C.pecas, q.t, n, q.id); S.msg = er; if (!er) { q.p = n; arr.mexeu = true; } desenha();
+  });
+  function solta() {
+    if (!arr) return; var a = arr; arr = null;
+    if (a.tecla) { a.tecla.on = false; mudou(); return; }
+    if (a.ponta) { if (Math.hypot(a.xy[0] - a.ini[0], a.xy[1] - a.ini[1]) < 6) S.tool = { t: 'ponta', k: a.ponta }; else C.multi[a.ponta] = perto(a.xy, 24); mudou(); return; }
+    if (a.mexeu) { C.hist.push(a.snap); S.msg = ''; mudou(); }
+  }
+  placa.addEventListener('pointerup', solta); placa.addEventListener('pointercancel', solta);
+  document.addEventListener('keydown', function (e) {
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' || !ehPlaca()) return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel) { e.preventDefault(); apaga(); } else if (e.key === 'Escape') { soltaTool(); S.sel = null; S.marca = []; mudou(); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); desfaz(); }
+  });
+  function apaga() { guarda(); C.pecas = C.pecas.filter(function (q) { return q.id !== S.sel; }); S.sel = null; S.msg = ''; mudou(); }
+  function desfaz() { if (!C.hist.length) return; C.pecas = JSON.parse(C.hist.pop()); if (!peca(S.sel)) S.sel = null; S.msg = ''; mudou(); }
+
+  /* ---------- barra da bancada ---------- */
+  function barra() {
+    var M = C.multi; $('barra').innerHTML = '<div class="ctl"><span>Fonte</span><button id="bF" aria-pressed="' + C.fonte.on + '" class="' + (C.fonte.on ? 'on' : '') + '">' + (C.fonte.on ? 'Ligada' : 'Desligada') + '</button><select id="bV" aria-label="Tensão da fonte">' + ops([3.3, 5, 9], C.fonte.v, function (v) { return enxuto(v) + ' V'; }) + '</select></div>' +
+      '<div class="ctl"><label for="bM">Multímetro</label><select id="bM">' + [['off', 'desligado'], ['V', 'tensão'], ['ohm', 'resistência'], ['bip', 'continuidade'], ['A', 'corrente']].map(function (o) { return '<option value="' + o[0] + '"' + (M.modo === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="ctl"><label for="bW">Visão</label><select id="bW">' + [['normal', 'normal'], ['lam', 'por dentro'], ['volt', 'tensões']].map(function (o) { return '<option value="' + o[0] + '"' + (S.vis === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="ctl"><label for="bL">Luz</label><input type="range" id="bL" min="0" max="4" step="0.05" value="' + Math.log(C.lux) / Math.LN10 + '"><output id="bLO"></output></div>';
+    function lux() { $('bLO').textContent = Math.round(C.lux).toLocaleString('pt-BR') + ' lux'; } lux();
+    $('bF').onclick = function () { C.fonte.on = !C.fonte.on; barra(); mudou(); }; $('bV').onchange = function () { C.fonte.v = +this.value; mudou(); };
+    $('bM').onchange = function () { M.modo = this.value; mudou(); }; $('bW').onchange = function () { S.vis = this.value; desenha(); }; $('bL').oninput = function () { C.lux = Math.pow(10, +this.value); lux(); mostra(); };
+  }
+
+  /* ---------- paleta e peça selecionada ---------- */
+  var PAL = ['fio', 'res', 'led', 'bot', 'pot', 'ldr', 'cap', 'ele'], ULT = { res: 330, pot: 10000, cap: 1e-7, ele: 1e-4, led: 'vermelho' };
+  function pega(t, v, cor) { S.tool = { t: t, p: [], v: v || (t !== 'led' ? ULT[t] : undefined), cor: t === 'led' ? cor || ULT.led : cor }; S.sel = null; S.msg = ''; }
+  function fv(t, v) { return t === 'res' || t === 'pot' ? fOhm(v) : fCap(v); }
+  function seletorV(id, t, v) { if (VALORES[t]) { var l = VALORES[t].slice(); if (l.indexOf(v) < 0) l.push(v); return '<select id="' + id + '" aria-label="Valor">' + ops(l.sort(function (a, b) { return a - b; }), v, function (x) { return fv(t, x); }) + '</select>'; } if (t === 'led') return '<select id="' + id + '" aria-label="Cor do LED">' + ops(Object.keys(LEDS), v) + '</select>'; return ''; }
+  var INST = { fio: 'Clique no furo de uma ponta e depois no da outra.', res: 'Clique em dois furos, um para cada perna. Tanto faz o lado.', led: '1º clique: perna longa (anodo, lado do +). 2º clique: perna curta.', bot: 'Clique na coluna da esquerda. Ele se encaixa sobre a vala.', pot: 'Clique no furo da primeira perna. As outras ficam duas e quatro colunas à direita.', ldr: 'Clique em dois furos. Tanto faz o lado.', cap: 'Clique em dois furos. Tanto faz o lado.', ele: '1º clique: perna do +. 2º clique: lado da faixa, −.', ponta: 'Agora clique no furo que quer medir.' };
+  function paleta() {
+    var t = S.tool, h = '<h4>Peças</h4><div class="paleta">' + PAL.map(function (k) { return bt('t', k, TIPOS[k].n.replace('Capacitor c', 'C').replace('Capacitor e', 'E'), t && t.t === k); }).join('') + '</div><div class="instr">';
+    var q = S.sel && peca(S.sel);
+    if (t) h += (t.t !== 'ponta' && seletorV('tv', t.t, t.t === 'led' ? t.cor : t.v) ? '<div class="btn-row">' + seletorV('tv', t.t, t.t === 'led' ? t.cor : t.v) + '<button id="tx">Largar</button></div>' : '') + '<p>' + (t.p && t.p.length ? 'Primeira perna em <b>' + nomeFuro(t.p[0]) + '</b>. Clique no furo da outra.' : INST[t.t]) + '</p>' + (t.t !== 'ponta' ? '<form class="btn-row" id="tf"><label class="sub" for="t1">Ou digite:</label><input id="t1" size="4" placeholder="a5" autocomplete="off">' + (TIPOS[t.t].pernas === 2 ? '<input id="t2" size="4" placeholder="+3" aria-label="Segundo furo" autocomplete="off">' : '') + '<button>Colocar</button></form>' : '');
+    else if (q) {
+      h += '<p><b>' + TIPOS[q.t].n + (q.v ? ' de ' + fv(q.t, q.v) : q.t === 'led' ? ' ' + q.cor : '') + '</b> <span class="sub">em ' + (q.t === 'bot' ? 'colunas ' + furo(q.p[0]).col + ' e ' + furo(q.p[2]).col : q.p.map(nomeFuro).join(' · ')) + '</span></p>';
+      if (q.t === 'res') { var fx = faixasDe(q.v, 4, 10) || faixasDe(q.v, 5, 1); h += '<p class="sub">Cores: ' + fx.map(function (c) { return CORES[c][0]; }).join(', ') + '.</p>'; } if (q.t === 'cap') h += '<p class="sub">Código impresso: ' + capTxt(q.v) + '.</p>';
+      h += '<div class="btn-row">' + seletorV('sv', q.t, q.t === 'led' ? q.cor : q.v) + (q.queimado ? '<button class="pri" id="sN">Trocar por um novo</button>' : '') + (TIPOS[q.t].pernas === 2 && q.t !== 'fio' ? '<button id="sI">Inverter</button>' : '') + '<button id="sA">Retirar</button>' + (q.t === 'fio' ? '<span class="sub">Arraste uma ponta para mudar de furo.</span>' : '') + '</div>';
+      if (q.t === 'pot') h += faixa('sP', 'Girar', 0, 1, .01, q.pos); if (q.t === 'bot') h += '<label class="chk"><input type="checkbox" id="sT"' + (q.trava ? ' checked' : '') + '><span>Manter apertado</span></label>';
+    } else h += '<p class="sub">Escolha uma peça acima ou clique em uma já colocada. Arraste para mudar de lugar.</p>';
+    return h + '</div><div class="btn-row"><button id="pD"' + (C.hist.length ? '' : ' disabled') + '>Desfazer</button><button id="pL"' + (C.pecas.length ? '' : ' disabled') + '>' + (S.aba === 'conserte' ? 'Voltar ao defeito' : 'Limpar placa') + '</button></div>';
+  }
+  function ligaPaleta() {
+    cada('[data-t]', function (d) { if (S.tool && S.tool.t === d.t) soltaTool(); else { pega(d.t); S.manual = true; } mudou(); });
+    liga('tx', 'click', function () { soltaTool(); mudou(); }); liga('tv', 'change', function () { if (S.tool.t === 'led') S.tool.cor = ULT.led = this.value; else S.tool.v = ULT[S.tool.t] = +this.value; mudou(); });
+    liga('tf', 'submit', function (e) {
+      e.preventDefault(); var t = S.tool, l = [$('t1')].concat($('t2') || []).map(function (i) { var x = i.value.trim().replace('−', '-'); return /^[+-]/.test(x) ? 'B' + x : /^[tb][+-]/i.test(x) ? x.toUpperCase() : x.toLowerCase(); });
+      if (l.some(function (x) { return !furo(x); })) { S.msg = 'Use letra e número, como a5. Para os trilhos de baixo, +3 ou -3; para os de cima, T+3 ou T-3.'; mudou(); return; }
+      if (poe(t, TIPOS[t.t].pernas === 1 ? expande(t.t, l[0]) : l)) { S.tool = null; S.manual = false; } mudou(); if ($('t1')) $('t1').focus();
+    });
+    var q = S.sel && peca(S.sel);
+    liga('sv', 'change', function () { guarda(); if (q.t === 'led') q.cor = this.value; else q.v = +this.value; real(q); mudou(); }); liga('sN', 'click', function () { guarda(); q.queimado = false; q.calor = 0; mudou(); }); liga('sI', 'click', function () { guarda(); q.p.reverse(); q.vc = -(q.vc || 0); mudou(); }); liga('sA', 'click', apaga);
+    if (q && q.t === 'pot') $('sPO').textContent = Math.round(q.pos * 100) + '%'; liga('sP', 'input', function () { q.pos = +this.value; $('sPO').textContent = Math.round(q.pos * 100) + '%'; desenha(); }); liga('sT', 'change', function () { q.trava = q.on = this.checked; mudou(); });
+    liga('pD', 'click', desfaz); liga('pL', 'click', function () { guarda(); if (S.aba === 'conserte') { carregaDefeito(S.def); return; } C.pecas = []; S.sel = null; S.manual = false; S.tool = null; S.msg = ''; mudou(); });
+  }
+  function escreve(h) { var s = painel.scrollTop; painel.innerHTML = h; painel.scrollTop = s; }
+
+  /* ---------- abas da protoboard ---------- */
+  function zeros(n) { return +n === 0 ? 'nenhum zero' : n + (+n === 1 ? ' zero' : ' zeros'); }
+  var T = {};
+  T.furos = function () {
+    var a = S.marca[0], b = S.marca[1], h = '<h3>Quais furos são ligados?</h3><p>Debaixo do plástico há lâminas de metal. Cada coluna tem <b>dois grupos de 5 furos</b>, e cada trilho é uma lâmina comprida.</p>';
+    if (a && b) { var r = redes(C), ig = r(a) === r(b), fa = furo(a), fb = furo(b); h += cx(ig ? 'ok' : 'av', '<b>' + nomeFuro(a) + ' e ' + nomeFuro(b) + (ig ? ': ligados.' : ': não são ligados.') + '</b> ' + (ig ? 'A mesma lâmina passa pelos dois.' : fa.tri && fb.tri ? (a[1] === b[1] && a[0] === b[0] ? 'Nesta placa, o trilho é interrompido no meio.' : 'Cada trilho é uma lâmina separada, mesmo que o sinal seja igual.') : fa.tri || fb.tri ? 'Trilho e coluna só se encontram se você puser um fio.' : fa.col === fb.col ? 'Estão na mesma coluna, mas a vala separa as metades a–e e f–j.' : fa.lin === fb.lin ? 'Estão na mesma linha, mas a ligação interna vai pela coluna, não pela linha.' : 'Estão em colunas diferentes.')); }
+    else if (a) { var v = vizinhos(a, C.partido); h += cx('ok', '<b>' + nomeFuro(a) + '</b> está ligado a ' + (v.length > 5 ? 'outros ' + (v.length - 1) + ' furos do mesmo trilho.' : v.filter(function (x) { return x !== a; }).join(', ') + '.') + ' Clique em um segundo furo para comparar.'); } else h += cx('', 'Clique em um furo da placa.');
+    h += '<h4>Experimente</h4><div class="btn-row">' + [['c10', 'e10', 'Mesma coluna'], ['c10', 'c11', 'Mesma linha'], ['e10', 'f10', 'Pela vala'], ['T+5', 'B+5', 'Dois trilhos +'], ['B+10', 'B+20', 'Trilho inteiro']].map(function (p) { return bt('par', p[0] + ',' + p[1], p[2], a === p[0] && b === p[1]); }).join('') + '</div>' +
+      '<label class="chk"><input type="checkbox" id="fL"' + (S.vis === 'lam' ? ' checked' : '') + '><span>Mostrar as lâminas de metal</span></label><label class="chk"><input type="checkbox" id="fC"' + (S.ci ? ' checked' : '') + '><span>Encaixar um circuito integrado na vala</span></label><label class="chk"><input type="checkbox" id="fP"' + (C.partido ? ' checked' : '') + '><span>Trilhos interrompidos no meio, comum em placas de 830 furos</span></label>' +
+      (S.ci ? cx('', '<b>Para isso existe a vala.</b> As pernas opostas do chip caem em metades diferentes e não entram em curto. Cada perna ainda tem 4 furos livres.') : '') +
+      '<h4>Três regras</h4><ol class="regras"><li>As duas pernas de um componente ficam em <b>conjuntos diferentes</b>. Na mesma coluna, ele é ignorado.</li><li>Para unir dois componentes, coloque uma perna de cada na <b>mesma coluna</b>.</li><li>Trilhos levam + e − para a placa toda. Eles só têm energia se a fonte chegar até eles.</li></ol>';
+    escreve(h); cada('[data-par]', function (d) { S.marca = d.par.split(','); mudou(); }); liga('fL', 'change', function () { S.vis = this.checked ? 'lam' : 'normal'; barra(); mudou(); }); liga('fC', 'change', function () { S.ci = this.checked; mudou(); }); liga('fP', 'change', function () { C.partido = this.checked; mudou(); });
+  };
+  function passoAtual() { var m = montagem(S.mont); if (casa(C, m.rede)) return null; return m.passos.filter(function (s) { return !passoFeito(C, s[0]); })[0] || null; }
+  function usaMedida(m) { C.multi = { modo: m.medir[0], r: m.medir[1], p: m.medir[2] }; C.fonte.on = true; barra(); mudou(); }
+  T.montar = function () {
+    var m = montagem(S.mont), ok = casa(C, m.rede), s = passoAtual(); if (ok && !S.feitos[m.id]) { S.feitos[m.id] = 1; S.tool = null; S.manual = false; }
+    if (s && !S.manual && !S.tool && !S.sel) { pega(s[0].t, s[0].v, s[0].cor); marcas(); placa.classList.add('ferramenta'); }
+    var h = '<div class="btn-row"><label class="sub" for="mS">Circuito</label><select id="mS">' + MONTAGENS.map(function (x) { return '<option value="' + x.id + '"' + (x.id === S.mont ? ' selected' : '') + '>' + x.n + (S.feitos[x.id] ? ' ✓' : '') + '</option>'; }).join('') + '</select></div><p>' + m.obj + '</p>';
+    h += '<ol class="passos">' + m.passos.map(function (x, i) { var f = passoFeito(C, x[0]); return '<li class="' + (f || ok ? 'feito' : x === s ? 'agora' : '') + '">' + (f || ok ? '✓ ' : i + 1 + '. ') + x[1] + '</li>'; }).join('') + '<li class="' + (ok && C.fonte.on ? 'feito' : ok ? 'agora' : '') + '">' + (ok && C.fonte.on ? '✓ ' : m.passos.length + 1 + '. ') + 'Confira e ligue a fonte.</li></ol>';
+    h += '<div class="btn-row" style="margin-top:10px">' + (s ? (S.tool && S.tool.t === s[0].t ? '' : '<button id="mP">Pegar a peça do passo</button>') + '<button id="mC">Colocar para mim</button>' : '') + (ok && !C.fonte.on ? '<button class="pri" id="mF">Ligar a fonte</button>' : '') + (ok ? '<button id="mM">Medir: ' + m.medir[3].charAt(0).toLowerCase() + m.medir[3].slice(1) + '</button>' : '') + '</div>';
+    if (ok) h += cx('ok', '<b>Montagem correta.</b> ' + m.fim);
+    else if (!s) h += cx('av', 'As peças do roteiro estão no lugar, mas o circuito ainda não equivale ao pedido. Veja o diagnóstico abaixo da placa.');
+    h += controlesVivos() + paleta(); escreve(h); ligaPaleta(); ligaVivos();
+    liga('mS', 'change', function () { trocaMont(this.value); }); liga('mP', 'click', function () { S.manual = false; S.sel = null; S.tool = null; mudou(); }); liga('mF', 'click', function () { C.fonte.on = true; barra(); mudou(); }); liga('mM', 'click', function () { usaMedida(m); });
+    liga('mC', 'click', function () { var e = valida(C.pecas, s[0].t, s[0].p); if (e) S.msg = e + ' Retire a peça que está no caminho.'; else { guarda(); C.pecas.push(copia(s[0])); S.msg = ''; } S.tool = null; S.manual = false; S.sel = null; mudou(); });
+    if (s && !arr) { var li = painel.querySelector('.agora'); if (li && S.rolou !== s) { S.rolou = s; painel.scrollTop = Math.max(0, li.offsetTop - painel.offsetTop - 130); } }
+  };
+  function controlesVivos() { var p = S.sel ? null : C.pecas.filter(function (q) { return q.t === 'pot'; })[0]; return p ? faixa('vP', 'Girar o potenciômetro', 0, 1, .01, p.pos) : ''; }
+  function ligaVivos() { var p = C.pecas.filter(function (q) { return q.t === 'pot'; })[0]; if (!$('vP')) return; $('vPO').textContent = Math.round(p.pos * 100) + '%'; $('vP').oninput = function () { p.pos = +this.value; $('vPO').textContent = Math.round(p.pos * 100) + '%'; desenha(); }; }
+  function trocaMont(id) { S.mont = id; S.C.montar = C = nova(); S.tool = null; S.manual = false; S.sel = null; S.marca = []; S.msg = ''; painel.scrollTop = 0; barra(); mudou(); }
+  function carregaDefeito(i) { S.def = i; S.dica = 0; S.C.conserte = C = nova(true); C.pecas = DEFEITOS[i].pecas.map(copia); S.tool = null; S.sel = null; S.marca = []; S.msg = ''; painel.scrollTop = 0; barra(); mudou(); }
+  T.conserte = function () {
+    var d = DEFEITOS[S.def], ok = casa(C, montagem(d.alvo).rede); if (ok) S.feitos['d' + S.def] = 1;
+    var h = '<h3>Ache o defeito</h3><div class="btn-row" style="margin-top:10px">' + DEFEITOS.map(function (x, i) { return '<button data-def="' + i + '" class="' + (i === S.def ? 'on' : '') + '" aria-pressed="' + (i === S.def) + '" aria-label="Defeito ' + (i + 1) + (S.feitos['d' + i] ? ', resolvido' : '') + '">' + (i + 1) + (S.feitos['d' + i] ? ' ✓' : '') + '</button>'; }).join('') + '</div><h4>' + d.n + '</h4><p>' + d.sint + '</p><p class="sub">Objetivo: ' + montagem(d.alvo).n.charAt(0).toLowerCase() + montagem(d.alvo).n.slice(1) + '. Use o multímetro e a visão “por dentro” para investigar.</p>';
+    if (ok) h += cx('ok', '<b>Consertado.</b> ' + d.porque) + '<div class="btn-row" style="margin-top:10px">' + (S.def < DEFEITOS.length - 1 ? '<button class="pri" id="dN">Próximo defeito</button>' : '') + '</div>';
+    else h += (S.dica ? cx('av', '<b>Dica:</b> ' + d.dica) : '') + '<div class="btn-row" style="margin-top:10px"><button id="dD"' + (S.dica ? ' disabled' : '') + '>Ver dica</button><button id="dG"' + (S.dica > 1 ? ' disabled' : '') + '>Mostrar diagnóstico</button></div>';
+    h += controlesVivos() + paleta(); escreve(h); ligaPaleta(); ligaVivos(); cada('[data-def]', function (x) { carregaDefeito(+x.def); }); liga('dN', 'click', function () { carregaDefeito(S.def + 1); }); liga('dD', 'click', function () { S.dica = 1; mudou(); }); liga('dG', 'click', function () { S.dica = 2; mudou(); });
+  };
+  T.bancada = function () {
+    escreve('<h3>Bancada livre</h3><p>Monte o que quiser. O diagnóstico abaixo da placa aponta os erros mais comuns.</p>' + controlesVivos() + paleta() + '<h4>Começar de um circuito pronto</h4><div class="btn-row">' + MONTAGENS.map(function (m) { return bt('pronto', m.id, m.n); }).join('') + '</div>'); ligaPaleta(); ligaVivos();
+    cada('[data-pronto]', function (d) { var m = montagem(d.pronto); guarda(); C.pecas = m.passos.map(function (s) { return copia(s[0]); }); S.tool = null; S.sel = null; S.msg = ''; usaMedida(m); });
+  };
+
+  /* ---------- abas dos componentes ---------- */
+  function naPlaca(t, v, cor) { vai('bancada'); pega(t, v, cor); mudou(); }
+  T.resistor = function () {
+    var r = S.res, f = r.f, n = f.length; function pinta2() { zoom.innerHTML = zoomResistor(r.f, r.sel); } pinta2();
+    var nd = n - 2, v = leFaixas(f), nomes = n === 4 ? ['1ª: dígito', '2ª: dígito', '3ª: multiplicador', '4ª: tolerância'] : ['1ª: dígito', '2ª: dígito', '3ª: dígito', '4ª: multiplicador', '5ª: tolerância'];
+    var h = '<h3>Código de cores</h3><div class="btn-row" style="margin-top:8px">' + bt('nf', 4, '4 faixas', n === 4) + bt('nf', 5, '5 faixas', n === 5) + '</div>';
+    f.forEach(function (c, i) { h += '<div class="fxl' + (i === r.sel ? ' sel' : '') + '"><span>' + nomes[i] + ' <b>' + CORES[c][0] + '</b></span><div class="cores">' + CORES.map(function (k, j) { var ok = i < nd ? j < 10 && !(i === 0 && j === 0) : i === nd ? true : k[2] != null; return '<button data-fx="' + i + '" data-c="' + j + '" style="background:' + k[1] + ';color:' + ([0, 1, 2, 5, 6, 7].indexOf(j) >= 0 ? '#fff' : '#111') + '" aria-label="' + k[0] + '" title="' + k[0] + '" class="' + (c === j ? 'on' : '') + '"' + (ok ? '' : ' disabled') + '>' + (i < nd ? (j < 10 ? j : '') : i === nd ? (j === 10 ? '÷10' : j === 11 ? '÷100' : '10' + '⁰¹²³⁴⁵⁶⁷⁸⁹'[j]) : k[2] != null ? String(k[2]).replace('0.', ',') + '%' : '') + '</button>'; }).join('') + '</div></div>'; });
+    h += '<form class="btn-row" id="rF" style="margin-top:14px"><label for="rV" class="sub">Valor para cores</label><input id="rV" size="7" placeholder="4k7" value="' + esc(r.txt) + '" autocomplete="off"><button>Mostrar</button></form><div class="btn-row" style="margin-top:8px">' + [220, 330, 1000, 4700, 10000, 100000].map(function (x) { return bt('rv', x, fOhm(x)); }).join('') + '</div><div id="rM">' + (r.msg ? cx('av', r.msg) : '') + '</div>';
+    if (v) { var inv = leFaixas(f.slice().reverse()); h += cx('', '<b>Na conta:</b> ' + f.slice(0, nd).join('') + ' é o número, e o multiplicador ' + CORES[f[nd]][0] + (expDe(f[nd]) > 0 ? ' acrescenta ' + expDe(f[nd]) + (expDe(f[nd]) > 1 ? ' zeros.' : ' zero.') : expDe(f[nd]) === 0 ? ' não acrescenta zeros.' : ' divide por ' + Math.pow(10, -expDe(f[nd])) + '.') + ' Em esquemas, aparece como ' + fOhm(v.v).replace(/(\d+),(\d+) ([kM])Ω/, '$1$3$2').replace(' ', '').replace(/(\d)Ω/, '$1R').replace('Ω', '') + '.') + cx('av', '<b>Lendo ao contrário:</b> ' + (f[n - 1] > 9 ? 'nenhum resistor começa com ' + CORES[f[n - 1]][0] + '. Se a primeira faixa for ouro ou prata, vire a peça.' : inv && f[n - 1] ? 'daria ' + fOhm(inv.v) + '. Confirme a faixa mais afastada e, na dúvida, meça.' : 'a combinação não existe. Vire a peça.')); }
+    h += '<div class="btn-row" style="margin-top:12px"><button id="rP">Usar na protoboard</button></div>'; escreve(h);
+    cada('[data-nf]', function (d) { var k = +d.nf; if (k === n) return; var x = leFaixas(r.f); r.f = x && faixasDe(x.v, k, k === 5 ? 1 : 10) || (k === 5 ? [4, 7, 0, 1, 1] : [4, 7, 2, 10]); r.sel = 0; T.resistor(); }); cada('[data-fx]', function (d) { r.f[+d.fx] = +d.c; r.sel = +d.fx; r.msg = ''; T.resistor(); }); cada('[data-rv]', function (d) { poeV(+d.rv); });
+    function poeV(x) { var g = x && (faixasDe(x, r.f.length, r.f.length === 4 ? 10 : 1) || faixasDe(x, 5, 1)); if (!x) r.msg = 'Escreva um valor como 330, 4k7, 10k ou 2M2.'; else if (!g) r.msg = fOhm(x) + ' não cabe no código de cores: são no máximo 3 dígitos, até 999 GΩ.'; else { r.msg = g.length !== r.f.length ? 'Esse valor tem 3 dígitos e precisa de 5 faixas.' : ''; r.f = g; r.sel = -1; } T.resistor(); }
+    liga('rF', 'submit', function (e) { e.preventDefault(); r.txt = $('rV').value; poeV(leOhm(r.txt)); }); liga('rP', 'click', function () { if (v) naPlaca('res', v.v); });
+  };
+  zoom.addEventListener('click', function (e) { var g = e.target.closest('[data-faixa]'); if (g && S.aba === 'resistor') gira(g); });
+  zoom.addEventListener('keydown', function (e) { var g = e.target.closest('[data-faixa]'); if (g && S.aba === 'resistor' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); var i = g.dataset.faixa; gira(g); zoom.querySelector('[data-faixa="' + i + '"]').focus(); } });
+  function gira(g) { var f = S.res.f, i = +g.dataset.faixa, n = f.length, c = f[i]; do c = (c + 1) % 12; while (i < n - 2 ? c > 9 || i === 0 && c === 0 : i === n - 1 && CORES[c][2] == null); f[i] = c; S.res.sel = i; S.res.msg = ''; T.resistor(); }
+  T.ldr = function () {
+    var o = S.ldr; escreve('<h3>LDR, o resistor que enxerga luz</h3><p>Quanto mais luz, <b>menor</b> a resistência. O valor não vem impresso: descubra medindo no claro e no escuro.</p>' + faixa('lL', 'Luz', 0, 4, .02, Math.log(o.lux) / Math.LN10) + '<div class="btn-row" style="margin-top:10px">' + [[1, 'Noite'], [50, 'Corredor'], [300, 'Sala de aula'], [1000, 'Perto da janela'], [10000, 'Sol indireto']].map(function (x) { return bt('lx', x[0], x[1]); }).join('') + '</div>' +
+      '<h4>Resistor fixo do divisor</h4><div class="btn-row">' + [1000, 10000, 100000].map(function (x) { return bt('rf', x, fOhm(x), o.rf === x); }).join('') + '</div><h4>Posição do LDR</h4><div class="btn-row">' + bt('ps', 'a', 'Lado do +', o.pos === 'a') + bt('ps', 'b', 'Lado do GND', o.pos === 'b') + '</div><div id="lR"></div>' + cx('', '<b>Por que o resistor fixo?</b> O Arduino mede tensão, não resistência. Sozinho entre 5 V e A0, o LDR deixaria a leitura sempre perto de 1023.') + cx('', '<b>Como escolher:</b> use um valor próximo da resistência do LDR na luz em que você quer mais sensibilidade. Para pouca luz, 10 kΩ é o mais usado. Com a sala bem clara, 1 kΩ varia mais.') + '<div class="btn-row" style="margin-top:12px"><button id="lP">Montar o sensor passo a passo</button></div>');
+    function d() { zoom.innerHTML = zoomLdr(o); $('lLO').textContent = Math.round(o.lux).toLocaleString('pt-BR') + ' lux'; function vo(l) { var r = rLdr(l); return 5 * (o.pos === 'a' ? o.rf / (o.rf + r) : r / (o.rf + r)); } $('lR').innerHTML = '<div class="nums">' + num('no corredor, 50 lux', br(vo(50)) + ' V') + num('na janela, 1.000 lux', br(vo(1000)) + ' V') + num('variação', br(Math.abs(vo(1000) - vo(50))) + ' V') + '</div>'; } d();
+    $('lL').oninput = function () { o.lux = Math.pow(10, +this.value); d(); }; cada('[data-lx]', function (x) { o.lux = +x.lx; $('lL').value = Math.log(o.lux) / Math.LN10; d(); }); cada('[data-rf]', function (x) { o.rf = +x.rf; T.ldr(); }); cada('[data-ps]', function (x) { o.pos = x.ps; T.ldr(); }); liga('lP', 'click', function () { vai('montar'); trocaMont('ldr'); });
+  };
+  T.potenciometro = function () {
+    var o = S.pot; escreve('<h3>Potenciômetro</h3><p>Uma trilha de resistência com um cursor que desliza sobre ela. O valor impresso é o <b>total</b>, entre as duas pontas.</p>' + faixa('pG', 'Girar', 0, 1, .01, o.pos) + '<h4>Valor total</h4><div class="btn-row">' + VALORES.pot.map(function (x) { return bt('pv', x, fOhm(x), o.v === x); }).join('') + '</div><h4>Curva</h4><div class="btn-row">' + bt('pc', 'B', 'B linear', o.curva === 'B') + bt('pc', 'A', 'A logarítmica', o.curva === 'A') + '</div><h4>Como está ligado</h4><div class="btn-row">' + bt('pu', 'div', 'Divisor, 3 terminais', o.uso === 'div') + bt('pu', 'reo', 'Resistor variável, 2 terminais', o.uso === 'reo') + '</div>' +
+      cx('', '<b>Como ler:</b> B10K é linear de 10 kΩ, e A100K é logarítmico de 100 kΩ, usado em volume de som. Nos trimpots vem um código de 3 dígitos: 103 = 10 + 3 zeros = 10 kΩ.') + cx('', '<b>Sem marcação?</b> Meça os pares de pernas sem ligar a fonte. O par que não muda com o giro são as pontas. A perna que sobra é o cursor.') + cx('av', '<b>Erro comum:</b> ligar + em uma ponta e − no cursor. No fim do giro, a resistência chega a zero e fecha um curto.') + '<div class="btn-row" style="margin-top:12px"><button id="pM">Montar passo a passo</button></div>');
+    function d() { zoom.innerHTML = zoomPot(o); $('pGO').textContent = Math.round(o.pos * 100) + '%'; } d(); $('pG').oninput = function () { o.pos = +this.value; d(); }; cada('[data-pv]', function (x) { o.v = +x.pv; T.potenciometro(); }); cada('[data-pc]', function (x) { o.curva = x.pc; T.potenciometro(); }); cada('[data-pu]', function (x) { o.uso = x.pu; T.potenciometro(); }); liga('pM', 'click', function () { vai('montar'); trocaMont('pot'); });
+  };
+  T.capacitor = function () {
+    var o = S.cap, cer = o.tipo === 'cer', c = cer && leCodigo(o.cod);
+    escreve('<h3>Capacitor</h3><p>Guarda carga elétrica por pouco tempo. Nos cerâmicos, o valor vem em código. Nos eletrolíticos, vem escrito.</p><div class="btn-row" style="margin-top:8px">' + bt('ct', 'cer', 'Cerâmico', cer) + bt('ct', 'ele', 'Eletrolítico', !cer) + '</div>' +
+      (cer ? '<form class="btn-row" id="cF" style="margin-top:12px"><label for="cC" class="sub">Código impresso</label><input id="cC" size="6" maxlength="4" value="' + esc(o.cod) + '" autocomplete="off"><button>Ler</button></form><div class="btn-row" style="margin-top:8px">' + CODIGOS.map(function (x) { return bt('cc', x, x, o.cod === x); }).join('') + '</div>' +
+        (c ? cx('ok', c.n.length < 3 ? '<b>' + c.n + '</b> tem menos de 3 dígitos: o valor já está em picofarads.' : +c.n[2] > 7 ? '<b>' + c.n + '</b>: o último dígito 8 ou 9 indica divisão por 100 ou 10.' : '<b>' + c.n + '</b>: ' + c.n.slice(0, 2) + ' e mais ' + zeros(c.n[2]) + ' = ' + c.pF.toLocaleString('pt-BR') + ' pF.') + '<div class="nums">' + num('picofarads', c.pF.toLocaleString('pt-BR') + ' pF') + num('nanofarads', +(c.pF / 1e3).toPrecision(4) + '').replace('.', ',') + num('microfarads', (+(c.pF / 1e6).toPrecision(4)).toLocaleString('pt-BR', { maximumFractionDigits: 8 })) + '</div>' + (c.letra ? '<p class="sub">Letra ' + c.letra + ': tolerância de ±' + c.tol + '%.</p>' : '<p class="sub">Uma letra no fim é a tolerância: J ±5%, K ±10%, M ±20%. Experimente 104K.</p>') : cx('av', 'Use dois ou três dígitos, com J, K ou M no fim se houver. Exemplo: 104K.'))
+        : '<h4>Capacitância</h4><div class="btn-row">' + [1, 10, 47, 100, 470, 1000].map(function (x) { return bt('cu', x, x + ' µF', o.uF === x); }).join('') + '</div><h4>Tensão máxima</h4><div class="btn-row">' + [10, 16, 25, 50].map(function (x) { return bt('cm', x, x + ' V', o.vmax === x); }).join('') + '</div>' + cx('er', '<b>Tem polaridade.</b> A faixa clara com − marca o negativo, que é a perna curta. Invertido, ele esquenta e pode estourar.') + cx('', '<b>Tensão:</b> o número em volts é o limite, não o valor que ele fornece. Escolha pelo menos 1,5 vez a tensão do circuito. Para 5 V, 10 V já serve.')) +
+      '<h4>Resistor de carga</h4><div class="btn-row">' + [100, 1000, 10000, 100000].map(function (x) { return bt('cr', x, fOhm(x), o.R === x); }).join('') + '</div>' + cx('', '<b>Onde aparece:</b> 100 nF (104) entre + e − de cada chip, para filtrar ruído. 22 pF (22) ao lado de cristais. 10 a 100 µF na entrada da alimentação.') + '<div class="btn-row" style="margin-top:12px"><button id="cP">Montar um circuito com capacitor</button></div>');
+    zoom.innerHTML = zoomCap(o);
+    cada('[data-ct]', function (x) { o.tipo = x.ct; T.capacitor(); }); cada('[data-cc]', function (x) { o.cod = x.cc; T.capacitor(); }); cada('[data-cu]', function (x) { o.uF = +x.cu; T.capacitor(); }); cada('[data-cm]', function (x) { o.vmax = +x.cm; T.capacitor(); }); cada('[data-cr]', function (x) { o.R = +x.cr; T.capacitor(); }); liga('cF', 'submit', function (e) { e.preventDefault(); o.cod = $('cC').value.trim().toUpperCase(); T.capacitor(); }); liga('cP', 'click', function () { vai('montar'); trocaMont('rc'); });
+  };
+  T.led = function () {
+    var o = S.led; escreve('<h3>LED e o resistor dele</h3><p>O LED só conduz em um sentido e não limita a própria corrente. Quem limita é o resistor em série.</p><h4>Cor</h4><div class="btn-row">' + Object.keys(LEDS).map(function (x) { return bt('lc', x, x, o.cor === x); }).join('') + '</div><h4>Fonte</h4><div class="btn-row">' + [3.3, 5, 9].map(function (x) { return bt('lv', x, enxuto(x) + ' V', o.v === x); }).join('') + '</div><h4>Resistor em série</h4><div class="btn-row">' + [47, 100, 220, 330, 1000, 10000].map(function (x) { return bt('lr', x, fOhm(x), o.r === x); }).join('') + '</div>' +
+      '<div class="nums">' + Object.keys(LEDS).map(function (x) { return num(x, br(LEDS[x].vf, 1) + ' V'); }).join('') + '</div><p class="sub">Tensão típica de cada cor. Varia um pouco conforme o fabricante.</p>' + cx('', '<b>Como achar o anodo:</b> perna mais longa. Se as pernas foram cortadas, o catodo fica no lado chato da borda.') + cx('', '<b>Antes ou depois?</b> O resistor pode ficar de qualquer lado do LED. Em série, a corrente é a mesma em todo o caminho.') + '<div class="btn-row" style="margin-top:12px"><button id="eP">Montar passo a passo</button></div>'); zoom.innerHTML = zoomLed(o);
+    cada('[data-lc]', function (x) { o.cor = x.lc; T.led(); }); cada('[data-lv]', function (x) { o.v = +x.lv; T.led(); }); cada('[data-lr]', function (x) { o.r = +x.lr; T.led(); }); liga('eP', 'click', function () { vai('montar'); trocaMont('led'); });
+  };
+
+  /* ---------- desafios ---------- */
+  var sorte = function (l) { return l[Math.floor(Math.random() * l.length)]; }, NR = 10, recorde = 0; try { recorde = +localStorage.getItem('proto-quiz-best') || 0; } catch (e) {}
+  function mistura(l) { for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } return l; }
+  function opc(certa, outras) { var l = [certa]; outras.forEach(function (x) { if (l.indexOf(x) < 0 && l.length < 4) l.push(x); }); mistura(l); return { op: l, ok: l.indexOf(certa) }; }
+  function vSorte() { return sorte(E12) * Math.pow(10, sorte([0, 1, 2, 3, 4])); }
+  function fxTxt(v, n) { return faixasDe(v, n, n === 4 ? 10 : 1).map(function (c) { return CORES[c][0]; }); }
+  var GER = {
+    cores4: function () { var v = vSorte(), f = faixasDe(v, 4, 10); return Object.assign(opc(fOhm(v), [fOhm(v * 10), fOhm(v / 10), fOhm(v * 100), fOhm(v / 100)]), { q: 'Qual é o valor deste resistor?', z: f, e: f[0] + ' e ' + f[1] + ' são os dígitos, e ' + CORES[f[2]][0] + ' multiplica por ' + fMult(f[2]) + ': ' + fOhm(v) + '.' }); },
+    cores5: function () { var v = vSorte() * 10, f = faixasDe(v, 5, 1); return Object.assign(opc(fOhm(v), [fOhm(v * 10), fOhm(v / 10), fOhm(v * 100), fOhm(v / 100)]), { q: 'Este resistor tem 5 faixas. Qual é o valor?', z: f, e: 'Com 5 faixas, as três primeiras são dígitos: ' + f.slice(0, 3).join('') + ' × ' + fMult(f[3]) + ' = ' + fOhm(v) + '.' }); },
+    pegar: function () { var v = vSorte(), c = function (x) { return fxTxt(x, 4).slice(0, 3).join(', '); }, tr = faixasDe(v, 4, 10), y = sorte(E12.filter(function (x) { return x * 10 !== v; })); return Object.assign(opc(c(v), [c(v * 10), c(v / 10 >= 1 ? v / 10 : v * 100), c(y * Math.pow(10, expDe(tr[2])))]), { q: 'Você precisa de ' + fOhm(v) + '. Quais são as três primeiras faixas?', e: 'Os dígitos ' + tr[0] + ' e ' + tr[1] + ', e o multiplicador ' + CORES[tr[2]][0] + '.' }); },
+    codigo: function () { var k = sorte(['101', '102', '222', '472', '103', '223', '473', '104', '224']), p = leCodigo(k).pF, g = function (x) { return fCap(x * 1e-12); }; return Object.assign(opc(g(p), [g(p * 10), g(p / 10), g(p * 100), g(p / 100)]), { q: 'O que significa este código no capacitor?', cap: k, e: k.slice(0, 2) + ' e mais ' + zeros(k[2]) + ', em pF: ' + p.toLocaleString('pt-BR') + ' pF = ' + g(p) + '.' }); },
+    ligados: function () { var c = 3 + Math.floor(Math.random() * 24), t = sorte([['b' + c, 'e' + c, 1], ['c' + c, 'c' + (c + 1), 0], ['e' + c, 'f' + c, 0], ['g' + c, 'j' + c, 1], ['T+' + (c % 20 + 2), 'B+' + (c % 20 + 2), 0], ['T-3', 'T-22', 1], ['a' + c, 'B-' + (c % 20 + 2), 0]]); return { q: 'Sem nenhum fio, os dois furos marcados são ligados?', m: [t[0], t[1]], op: ['Sim', 'Não'], ok: t[2] ? 0 : 1, e: t[2] ? 'Estão na mesma lâmina de metal.' : furo(t[0]).tri && furo(t[1]).tri ? 'Os trilhos de cima e de baixo são separados.' : furo(t[0]).tri || furo(t[1]).tri ? 'Trilho e coluna só se ligam com um fio.' : furo(t[0]).col === furo(t[1]).col ? 'A vala separa as duas metades.' : 'A ligação interna vai pela coluna, não pela linha.' }; },
+    clique: function () { var f = sorte('abcdefghij'.split('')) + (4 + Math.floor(Math.random() * 22)); return { q: 'Clique na placa em outro furo ligado ao ' + f + '.', m: [f], alvo: f, e: 'Servem ' + vizinhos(f).filter(function (x) { return x !== f; }).join(', ') + '.' }; },
+    pot: function () { var k = sorte([.25, .5, .75]), v = br(5 * k); return Object.assign(opc(v + ' V', [br(5 * (1 - k)) + ' V', '0,00 V', '5,00 V', '2,50 V']), { q: 'Potenciômetro B10K com as pontas em 5 V e GND. O cursor está a ' + k * 100 + '% do caminho, contando do GND. Qual a tensão nele?', e: 'O cursor entrega a mesma fração da tensão: ' + k * 100 + '% de 5 V = ' + v + ' V. O valor de 10 kΩ não entra na conta.' }); },
+    marca: function () { var t = sorte([['B10K', 'linear, 10 kΩ'], ['A100K', 'logarítmico, 100 kΩ'], ['B100K', 'linear, 100 kΩ'], ['A10K', 'logarítmico, 10 kΩ']]); return Object.assign(opc(t[1], mistura(['linear, 10 kΩ', 'logarítmico, 100 kΩ', 'linear, 100 kΩ', 'logarítmico, 10 kΩ'])), { q: 'Um potenciômetro tem a marcação ' + t[0] + '. O que ela indica?', e: 'B é linear, A é logarítmico. O número é a resistência total.' }); },
+    ldr: function () { var a = Math.random() < .5; return { q: 'O LDR está entre ' + (a ? '5 V e A0, e o resistor entre A0 e GND' : 'A0 e GND, e o resistor entre 5 V e A0') + '. Se a luz aumentar, o que acontece com a leitura?', op: ['Aumenta', 'Diminui', 'Não muda'], ok: a ? 0 : 1, e: 'Mais luz reduz a resistência do LDR. ' + (a ? 'A0 fica mais perto dos 5 V.' : 'A0 fica mais perto do GND.') }; },
+    led: function () { var t = sorte([['Onde vai a perna longa do LED?', 'Do lado do +', ['Do lado do −', 'Tanto faz', 'Só no trilho'], 'A perna longa é o anodo.'], ['O LED foi ligado direto em 5 V, sem resistor. O que acontece?', 'Passa corrente demais e ele queima', ['Acende com metade do brilho', 'Não acende', 'Funciona normalmente'], 'O LED não limita a própria corrente.'], ['LED vermelho de 1,8 V, fonte de 5 V, corrente de 10 mA. Qual resistor?', '320 Ω; use 330 Ω', ['500 Ω; use 560 Ω', '180 Ω; use 180 Ω', '32 Ω; use 33 Ω'], '(5 − 1,8) ÷ 0,010 = 320 Ω. O comercial logo acima é 330 Ω.']]); return Object.assign(opc(t[1], t[2]), { q: t[0], e: t[3] }); },
+    uso: function () { var t = sorte([['Qual componente tem polaridade e pode estourar se for invertido?', 'Capacitor eletrolítico', ['Resistor', 'LDR', 'Capacitor cerâmico'], 'A faixa clara marca o lado negativo.'], ['Um resistor está com as duas pernas na coluna 12, em b12 e e12. Qual é o efeito dele no circuito?', 'Nenhum: a lâmina liga uma perna à outra', ['Funciona normalmente', 'Dobra de valor', 'Reduz a corrente pela metade'], 'A corrente passa pelo metal e ignora o resistor.'], ['Como se mede corrente com o multímetro?', 'Em série, abrindo o circuito', ['Em paralelo com a fonte', 'Em paralelo com o componente', 'Com a fonte desligada'], 'A corrente precisa atravessar o multímetro. Em paralelo com a fonte, ele causa um curto.'], ['Para medir a resistência de um resistor, como deve estar a fonte?', 'Desligada', ['Ligada em 5 V', 'Ligada em 3,3 V', 'Tanto faz'], 'O multímetro usa a própria bateria. Outra tensão estraga a leitura.'], ['No potenciômetro, qual par de pernas tem resistência fixa?', 'As duas pontas', ['Ponta 1 e cursor', 'Cursor e ponta 3', 'Nenhum'], 'Entre as pontas está a trilha inteira.']]); return Object.assign(opc(t[1], t[2]), { q: t[0], e: t[3] }); }
+  };
+  function novaRodada() { var k = mistura(Object.keys(GER)).slice(0, NR); S.qz = { i: 0, ac: 0, ks: k, rev: [], resp: null }; proxima(); }
+  function proxima() { var z = S.qz; z.resp = null; z.p = z.i < NR ? GER[z.ks[z.i]]() : null; T.desafios(); painel.scrollTop = 0; }
+  function palcoQuiz() {
+    var p = S.qz.p, b = p && p.m; placa.style.display = b ? '' : 'none'; zoom.style.display = b ? 'none' : '';
+    if (b) { C = S.vazia = S.vazia || nova(); C.pecas = []; qMarcas = p.m; S.vis = S.qz.resp != null ? 'lam' : 'normal'; $('gLam').innerHTML = S.vis === 'lam' ? laminas(false).map(function (l) { return '<rect class="lam" x="' + l[1] + '" y="' + l[2] + '" width="' + l[3] + '" height="' + l[4] + '" rx="4"/>'; }).join('') : ''; placa.classList.toggle('raiox', S.vis === 'lam'); placa.classList.remove('partido', 'ferramenta'); $('gPecas').innerHTML = $('gPontas').innerHTML = $('gAparelhos').innerHTML = $('gTopo').innerHTML = ''; marcas(); $('gTopo').innerHTML = p.clic ? '<circle class="alvo m2" cx="' + posFuro(p.clic)[0] + '" cy="' + posFuro(p.clic)[1] + '" r="15"/>' : ''; S.vis = 'normal'; return; }
+    if (p && p.z) { zoom.innerHTML = zoomResistor(p.z, -1); if (S.qz.resp == null) zoom.querySelectorAll('text, .lin').forEach(function (t) { t.remove(); }); }
+    else if (p && p.cap) { zoom.innerHTML = zoomCap({ tipo: 'cer', cod: p.cap, R: 10000 }); zoom.innerHTML = '<g transform="translate(290 60)">' + Array.from(zoom.children).slice(0, 3).map(function (x) { return x.outerHTML; }).join('') + '</g>'; }
+    else zoom.innerHTML = p ? '<text class="enorme" x="555" y="300">Pergunta ' + (S.qz.i + 1) + '</text><text x="555" y="350">Esta é só de raciocínio: responda ao lado.</text>' : '<text class="enorme" x="555" y="300">' + S.qz.ac + ' de ' + NR + '</text><text x="555" y="350">acertos nesta rodada</text>';
+  }
+  function responde(v, certo) { var z = S.qz; if (z.resp != null) return; z.resp = v; z.certo = certo; if (certo) z.ac++; else z.rev.push(z.p); T.desafios(); }
+  function clicaQuiz(f) { var p = S.qz && S.qz.p; if (!f || !p || !p.alvo || S.qz.resp != null || f === p.alvo) return; p.clic = f; responde(f, tira(f) === tira(p.alvo)); }
+  T.desafios = function () {
+    if (!S.qz) return novaRodada(); var z = S.qz, p = z.p; palcoQuiz();
+    if (!p) { if (z.ac > recorde) { recorde = z.ac; try { localStorage.setItem('proto-quiz-best', recorde); } catch (e) {} } painel.innerHTML = '<h3>Rodada concluída</h3><div class="nums">' + num('acertos', z.ac + ' de ' + NR) + num('seu recorde', recorde) + '</div>' + (z.rev.length ? '<h4>Para revisar</h4>' + z.rev.map(function (x) { return cx('av', '<b>' + x.q + '</b><br>' + (x.op ? x.op[x.ok] + '. ' : '') + x.e); }).join('') : cx('ok', 'Nenhum erro nesta rodada.')) + '<div class="btn-row" style="margin-top:14px"><button class="pri" id="qN">Nova rodada</button></div>'; liga('qN', 'click', novaRodada); return; }
+    var h = '<h3>Desafio ' + (z.i + 1) + ' de ' + NR + '</h3><div class="barra"><i style="width:' + (z.i + (z.resp != null)) * 100 / NR + '%"></i></div><p class="perg">' + p.q + '</p>';
+    if (p.op) h += '<div class="ops">' + p.op.map(function (o, i) { return '<button data-o="' + i + '" class="' + (z.resp == null ? '' : i === p.ok ? 'certo' : i === z.resp ? 'errado' : '') + '"' + (z.resp != null ? ' disabled' : '') + '>' + o + '</button>'; }).join('') + '</div>';
+    if (z.resp != null) h += cx(z.certo ? 'ok' : 'er', '<b>' + (z.certo ? 'Certo.' : 'Errado.') + '</b> ' + p.e) + '<div class="btn-row" style="margin-top:14px"><button class="pri" id="qP">' + (z.i < NR - 1 ? 'Próximo' : 'Ver resultado') + '</button></div>';
+    painel.innerHTML = h + '<p class="sub" style="margin-top:14px">Acertos: ' + z.ac + '. As perguntas são sorteadas a cada rodada.</p>'; cada('[data-o]', function (d) { responde(+d.o, +d.o === p.ok); }); liga('qP', 'click', function () { z.i++; proxima(); });
+  };
+
+  /* ---------- navegação ---------- */
+  function abas() { [['abasP', ABASP], ['abasC', ABASC]].forEach(function (g) { $(g[0]).innerHTML = g[1].map(function (a) { return '<button data-aba="' + a[0] + '" class="' + (S.aba === a[0] ? 'on' : '') + '"' + (S.aba === a[0] ? ' aria-current="page"' : '') + '>' + a[1] + '</button>'; }).join(''); }); }
+  function vai(a) {
+    if (a === 'desafios' && S.aba !== a) S.qz = null; S.aba = a; qMarcas = null; arr = null; S.tool = null; S.manual = false; S.sel = null; S.marca = a === 'furos' ? ['c10'] : []; S.msg = ''; S.vis = a === 'furos' ? 'lam' : 'normal'; abas(); painel.scrollTop = 0;
+    var b = ehPlaca(); $('barra').hidden = $('diag').hidden = !b; placa.style.display = b ? '' : 'none'; zoom.style.display = b ? 'none' : ''; document.body.classList.toggle('modo-zoom', !b);
+    if (b) { C = S.C[a]; if (a === 'conserte' && !C.pecas.length) { carregaDefeito(S.def); return; } barra(); mudou(); } else T[a]();
+  }
+  document.querySelector('.abas').addEventListener('click', function (e) { var b = e.target.closest('[data-aba]'); if (!b) return; vai(b.dataset.aba); try { history.replaceState(null, '', '#' + b.dataset.aba); } catch (x) {} });
+  function doHash() {
+    var h = ''; try { h = decodeURIComponent(location.hash.slice(1)).replace(/^perfil=/, ''); } catch (e) {} var m = /^(montar|conserte|bancada)-(\w+)$/.exec(h);
+    if (m && m[1] === 'montar' && montagem(m[2])) { vai('montar'); trocaMont(m[2]); return true; } if (m && m[1] === 'bancada' && montagem(m[2])) { vai('bancada'); painel.querySelector('[data-pronto="' + m[2] + '"]').click(); return true; } if (m && m[1] === 'conserte' && DEFEITOS[m[2] - 1]) { vai('conserte'); carregaDefeito(m[2] - 1); return true; }
+    if (ABASP.concat(ABASC).some(function (a) { return a[0] === h; })) { vai(h); return true; } return false;
+  }
+  window.addEventListener('hashchange', doHash);
+  if (!doHash()) { vai('montar'); montagem('led').passos.slice(0, 2).forEach(function (s) { C.pecas.push(copia(s[0])); }); S.tool = null; mudou(); }
+})();
+
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.2 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Lab4Bits</a><br>Arduino® é marca da Arduino S.r.l. Citação apenas descritiva: projeto educacional independente, sem vínculo com os titulares nem aprovação deles.</footer>
+</body>
+</html>

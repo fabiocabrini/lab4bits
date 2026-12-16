@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador TCP — Flags e Máquina de Estados</title>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="tcp-flags-estados-simulator.html">Abrir o simulador</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria">Teoria</a><ol class="part-sub"><li><a href="#11-o-cabeçalho-e-o-byte-das-flags">O cabeçalho e o byte das flags</a></li><li><a href="#12-números-de-sequência-syn-e-fin-consomem-1">Números de sequência: SYN e FIN consomem 1</a></li><li><a href="#13-handshake-de-3-vias">Handshake de 3 vias</a></li><li><a href="#14-encerramento-de-4-vias-de-3-vias-e-half-close">Encerramento de 4 vias, de 3 vias e half-close</a></li><li><a href="#15-time-wait">TIME-WAIT</a></li><li><a href="#16-rst">RST</a></li><li><a href="#17-psh-e-urg">PSH e URG</a></li><li><a href="#18-ecn-ece-cwr-e-ae">ECN: ECE, CWR e AE</a></li><li><a href="#19-a-máquina-de-estados">A máquina de estados</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do simulador</a><ol class="part-sub"><li><a href="#21-interface">Interface</a></li><li><a href="#22-cenários">Cenários</a></li><li><a href="#23-links-diretos">Links diretos</a></li><li><a href="#24-simplificações-do-modelo">Simplificações do modelo</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--o-handshake-número-a-número"><span class="n">01</span>O handshake número a número</a></li><li><a href="#experimento-2--ack-sempre-ligado-piggyback-e-psh"><span class="n">02</span>ACK sempre ligado, piggyback e PSH</a></li><li><a href="#experimento-3--4-vias--3-vias"><span class="n">03</span>4 vias × 3 vias</a></li><li><a href="#experimento-4--quem-fica-em-time-wait"><span class="n">04</span>Quem fica em TIME-WAIT</a></li><li><a href="#experimento-5--por-que-existe-o-time-wait"><span class="n">05</span>Por que existe o TIME-WAIT</a></li><li><a href="#experimento-6--porta-fechada--filtrada"><span class="n">06</span>Porta fechada × filtrada</a></li><li><a href="#experimento-7--half-close"><span class="n">07</span>Half-close</a></li><li><a href="#experimento-8--os-simultâneos"><span class="n">08</span>Os simultâneos</a></li><li><a href="#experimento-9--rst-em-três-sabores"><span class="n">09</span>RST em três sabores</a></li><li><a href="#experimento-10--urg-e-ecn"><span class="n">10</span>URG e ECN</a></li><li><a href="#experimento-11--laboratório-descarte-você-mesmo"><span class="n">11</span>Laboratório: descarte você mesmo</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Redes de Computadores</div>
+  <h1>Simulador TCP — Flags e Máquina de Estados</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="tcp-flags-estados-simulator.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="tcp-flags-estados.png" alt="Simulador no perfil Conexão completa durante o encerramento de 4 vias: o cliente acabou de receber o FIN do servidor e foi de FIN-WAIT-2 para TIME-WAIT; o servidor está em LAST-ACK"></figure><p class="capa-leg"><i>Perfil <b>Conexão completa</b> em t = 315 ms. Na escada, o cliente fechou primeiro: passou por FIN-WAIT-1 e FIN-WAIT-2 e agora entra em TIME-WAIT, que dura 60 s (o intervalo aparece comprimido). O servidor passou por CLOSE-WAIT e está em LAST-ACK. Na máquina de estados, as setas coloridas são a última transição de cada host e os estados tracejados ainda não foram visitados.</i></p>
+</header>
+<p>O simulador mostra uma conexão TCP inteira, do <code>connect()</code> ao fim do TIME-WAIT, segmento por segmento. Para cada segmento ele mostra as <b>flags</b> e os números de <b>sequência</b> e de <b>confirmação</b>. Ao mesmo tempo, mostra o estado de cada host na <b>máquina de estados da RFC 9293</b>. São 14 cenários: o caminho normal, as variações de abertura e de encerramento, os casos com RST e os usos de URG, PSH, ECE e CWR. Qualquer segmento pode ser descartado durante a simulação, para ver como o TCP reage à perda.</p>
+<section id="1-teoria">
+<h2><span class="num">PARTE 1</span>Teoria</h2>
+<h3 id="11-o-cabeçalho-e-o-byte-das-flags">1.1 O cabeçalho e o byte das flags</h3>
+<pre><code> 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-------------------------------+-------------------------------+
+|        Porta de origem        |       Porta de destino        |
++-------------------------------+-------------------------------+
+|                 Número de sequência (Seq)                     |
++---------------------------------------------------------------+
+|               Número de confirmação (Ack)                     |
++-------+-----+-+-+-+-+-+-+-+-+-+-------------------------------+
+|Offset | Rsv |A|C|E|U|A|P|R|S|F|            Janela             |
+|       |     |E|W|C|R|C|S|S|Y|I|                               |
+|       |     | |R|E|G|K|H|T|N|N|                               |
++-------+-----+-+-+-+-+-+-+-+-+-+-------------------------------+
+|           Checksum            |        Urgent Pointer         |
++-------------------------------+-------------------------------+
+|                    Opções (no SYN: MSS, WS, SACK)             |
++---------------------------------------------------------------+</code></pre>
+<p>As oito flags clássicas ocupam o byte 13 do cabeçalho: <b>CWR ECE URG ACK PSH RST SYN FIN</b>, do bit mais alto para o mais baixo. O Wireshark mostra esse byte em hexadecimal: um SYN é <code>0x02</code>, um SYN,ACK é <code>0x12</code> e um FIN,ACK é <code>0x11</code>. A nona flag, <b>AE</b>, fica no byte 12, ao lado do Data Offset.</p>
+<div class="tbl"><table><tr><th>Flag</th><th>Para que serve</th><th>Onde aparece no simulador</th></tr><tr><td>SYN</td><td>Sincroniza: leva o número de sequência inicial (ISN)</td><td>Os 2 primeiros segmentos de todo cenário</td></tr><tr><td>ACK</td><td>O campo Ack é válido</td><td>Todo segmento depois do 1º SYN</td></tr><tr><td>FIN</td><td>Fim dos dados deste lado</td><td>Todo encerramento</td></tr><tr><td>RST</td><td>Aborta ou recusa</td><td>Porta fechada, Abortar, Servidor reiniciou</td></tr><tr><td>PSH</td><td>Entregar já à aplicação</td><td>Último segmento de cada <code>send()</code></td></tr><tr><td>URG</td><td>Urgent Pointer válido</td><td>Dado urgente</td></tr><tr><td>ECE</td><td>ECN-Echo</td><td>ECN</td></tr><tr><td>CWR</td><td>Congestion Window Reduced</td><td>ECN</td></tr><tr><td>AE</td><td>Accurate ECN (antigo NS)</td><td>Sempre 0 (explicado no painel)</td></tr></table></div>
+<h3 id="12-números-de-sequência-syn-e-fin-consomem-1">1.2 Números de sequência: SYN e FIN consomem 1</h3>
+<p>Cada lado sorteia o próprio <b>ISN</b> e numera os bytes que envia a partir dele. O SYN e o FIN não levam dados, mas <b>ocupam um número de sequência</b> cada um. Só assim eles podem ser confirmados e retransmitidos como qualquer dado. Por isso a resposta a um SYN com Seq = x tem Ack = x + 1.</p>
+<p>O simulador mostra os números <b>relativos</b>, como o Wireshark faz por padrão (o ISN vale 0). A opção <i>Seq/Ack relativos</i> mostra os valores absolutos de 32 bits. No perfil Conexão completa:</p>
+<pre><code> #  de → para   flags        Seq    Ack   Len
+ 1  C → S       SYN            0      —     0     o SYN ocupa o número 0
+ 2  S → C       SYN, ACK       0      1     0     Ack = 0 + 1
+ 3  C → S       ACK            1      1     0     3º passo do handshake
+ 4  C → S       PSH, ACK       1      1    78     GET / (bytes 1..78)
+ 5  S → C       ACK            1     79  1460     resposta, 1º segmento
+ 6  S → C       PSH, ACK    1461     79  1440     resposta, último segmento
+ 7  C → S       ACK           79   2901     0
+ 8  C → S       FIN, ACK      79   2901     0     o FIN ocupa o número 79
+ 9  S → C       ACK         2901     80     0     Ack = 79 + 1
+10  S → C       FIN, ACK    2901     80     0     o FIN ocupa o número 2901
+11  C → S       ACK           80   2902     0     Ack = 2901 + 1</code></pre>
+<h3 id="13-handshake-de-3-vias">1.3 Handshake de 3 vias</h3>
+<pre><code>   Cliente                                  Servidor
+   CLOSED                                   LISTEN       (listen())
+   connect() ──── [SYN] Seq=x ──────────►
+   SYN-SENT                                 SYN-RECEIVED  (fila de SYN)
+             ◄─── [SYN, ACK] Seq=y Ack=x+1 ─
+   ESTABLISHED
+             ──── [ACK] Seq=x+1 Ack=y+1 ──►
+                                            ESTABLISHED   (accept() retorna)</code></pre>
+<p>No 1º passo o cliente anuncia o próprio ISN. No 2º o servidor anuncia o dele e confirma o do cliente. No 3º o cliente confirma o do servidor. As opções (MSS, escala de janela e SACK) só vão nos dois SYNs. No servidor, a conexão em SYN-RECEIVED é <b>semiaberta</b>: ela fica numa fila até o 3º passo chegar, e é essa fila que o SYN flood tenta encher.</p>
+<p><b>Abertura simultânea.</b> Se os dois lados chamam <code>connect()</code> ao mesmo tempo, os SYNs se cruzam. Cada lado recebe um SYN sem ACK em SYN-SENT, vai para SYN-RECEIVED e responde SYN,ACK. Quando chega o SYN,ACK do outro, vai para ESTABLISHED. São 4 segmentos em vez de 3.</p>
+<h3 id="14-encerramento-de-4-vias-de-3-vias-e-half-close">1.4 Encerramento de 4 vias, de 3 vias e half-close</h3>
+<p>Cada sentido da conexão é fechado separadamente: um <b>FIN</b> diz "não envio mais nada" e precisa ser confirmado por um <b>ACK</b>.</p>
+<pre><code>   Cliente (fecha primeiro)                 Servidor
+   close() ── [FIN, ACK] ────────────────►
+   FIN-WAIT-1                               CLOSE-WAIT   (recv() → 0)
+             ◄──────────────────── [ACK] ──
+   FIN-WAIT-2
+             ◄───────────── [FIN, ACK] ─── close()
+   TIME-WAIT                                LAST-ACK
+             ── [ACK] ────────────────────►
+   (2·MSL)                                  CLOSED
+   CLOSED</code></pre>
+<ul><li><b>Por que [FIN, ACK]?</b> A flag ACK fica ligada em todo segmento depois do primeiro SYN. Um "FIN, ACK" é um FIN que também carrega um Ack válido; isso não quer dizer que ele confirma um FIN.</li><li><b>3 vias.</b> Se a aplicação do servidor fecha no instante em que lê o EOF, o ACK do FIN do cliente vai no mesmo segmento que o FIN do servidor. O cliente recebe o FIN e a confirmação do próprio FIN de uma vez e vai de FIN-WAIT-1 direto para TIME-WAIT. É o caso mais comum nas capturas reais.</li><li><b>Half-close.</b> Com <code>shutdown(SHUT_WR)</code> o cliente fecha só a escrita. O servidor continua enviando em CLOSE-WAIT e o cliente continua recebendo em FIN-WAIT-2.</li><li><b>Simultâneo.</b> Se os dois chamam <code>close()</code> ao mesmo tempo, cada um recebe o FIN do outro em FIN-WAIT-1, antes da confirmação do próprio FIN, e vai para <b>CLOSING</b>. É o único caminho para esse estado. Os dois terminam em TIME-WAIT.</li></ul>
+<h3 id="15-time-wait">1.5 TIME-WAIT</h3>
+<p>Quem fecha <b>primeiro</b> espera 2·MSL (Maximum Segment Lifetime) antes de apagar a conexão. Isso serve a dois propósitos:</p>
+<ol><li><b>Reenviar o último ACK.</b> Se ele se perder, o outro lado, em LAST-ACK, retransmite o FIN. Quem está em TIME-WAIT reconhece o FIN, reenvia o ACK e reinicia o temporizador. Sem TIME-WAIT, o FIN repetido receberia um RST.</li><li><b>Deixar morrer segmentos atrasados</b> antes que o mesmo par endereço:porta seja usado numa conexão nova.</li></ol>
+<p>A RFC 9293 sugere MSL = 2 min, ou seja, 4 min de TIME-WAIT. O Linux usa 60 s fixos.</p>
+<h3 id="16-rst">1.6 RST</h3>
+<p>O RST encerra a conexão na hora: não é confirmado, não é retransmitido e não leva a TIME-WAIT. Ele aparece em três situações.</p>
+<div class="tbl"><table><tr><th>Situação</th><th>O que o host envia</th></tr><tr><td>SYN para uma porta sem <code>listen()</code></td><td><b>RST, ACK</b> com Seq = 0 e Ack = Seq do SYN + 1. <code>connect()</code> devolve ECONNREFUSED</td></tr><tr><td>Segmento com ACK para uma conexão que não existe (host reiniciado, conexão já abortada)</td><td><b>RST</b> com Seq = Ack recebido</td></tr><tr><td>A aplicação aborta (<code>SO_LINGER = 0</code>, processo morto, close com dados não lidos)</td><td><b>RST, ACK</b> com Seq = SND.NXT</td></tr></table></div>
+<p>O RST só é aceito se o Seq for <b>exatamente</b> o próximo esperado (RCV.NXT). Um RST dentro da janela, mas com Seq diferente, recebe um <i>challenge ACK</i> (RFC 5961), o que dificulta forjar RSTs.</p>
+<p><b>Fechada × filtrada.</b> Numa porta fechada, o SYN recebe um RST,ACK em 1 RTT. Numa porta filtrada por firewall (DROP), o SYN não recebe nada e o cliente retransmite com recuo exponencial: 1, 2, 4, 8, 16 e 32 s no Linux. Depois de ~127 s, <code>connect()</code> devolve ETIMEDOUT. É com essa diferença que o <code>nmap</code> classifica as portas em <i>closed</i> e <i>filtered</i>.</p>
+<h3 id="17-psh-e-urg">1.7 PSH e URG</h3>
+<ul><li><b>PSH</b> pede que os dados sejam entregues à aplicação sem esperar o buffer encher. Os sistemas atuais o ligam no último segmento de cada escrita que esvazia o buffer de envio. Num <code>send()</code> de 2.900 B com MSS 1.460, o 1º segmento sai com [ACK] e o 2º com [PSH, ACK].</li><li><b>URG</b> indica que o campo <b>Urgent Pointer</b> é válido e marca onde termina o dado urgente (<code>send(..., MSG_OOB)</code>). O processo receptor é avisado com SIGURG. O exemplo clássico é o Ctrl+C no telnet. A RFC 6093 desaconselha o uso em aplicações novas.</li></ul>
+<h3 id="18-ecn-ece-cwr-e-ae">1.8 ECN: ECE, CWR e AE</h3>
+<p>Com ECN (RFC 3168), um roteador congestionado <b>marca</b> o pacote em vez de descartá-lo:</p>
+<ol><li>No handshake, o cliente pede ECN com <b>[SYN, ECE, CWR]</b> e o servidor aceita com <b>[SYN, ACK, ECE]</b>.</li><li>Os datagramas de dados saem com ECT(0) (bits <code>10</code> no campo ECN do IP). O roteador congestionado troca para <b>CE</b> (<code>11</code>).</li><li>O receptor liga <b>ECE</b> em todos os ACKs até receber um CWR.</li><li>O remetente reduz a cwnd, como faria numa perda, mas <b>sem perder nenhum pacote</b>. Ele avisa com <b>CWR</b> no próximo segmento de dados.</li></ol>
+<p>A flag <b>AE</b> é o antigo NS, do ECN-nonce (RFC 3540, hoje histórica). Ela foi rebatizada para ser usada pelo <b>AccECN</b>, que combina AE, CWR e ECE num contador de marcas CE. No TCP clássico, e neste simulador, ela vai sempre 0.</p>
+<h3 id="19-a-máquina-de-estados">1.9 A máquina de estados</h3>
+<pre><code>                              ┌────────┐
+                 listen()     │ CLOSED │     connect() / snd SYN
+             ┌────────────────┤        ├──────────────────────┐
+             ▼                └────────┘                      ▼
+        ┌────────┐  rcv SYN / snd SYN,ACK           ┌──────────┐
+        │ LISTEN ├──────────────┐                   │ SYN-SENT │
+        └────────┘              ▼                   └────┬─────┘
+                        ┌──────────────┐ rcv SYN         │ rcv SYN,ACK
+                        │ SYN-RECEIVED │◄────────────────┤ / snd ACK
+                        └──────┬───────┘ (simultânea)    │
+                   rcv ACK     │      ┌─────────────┐    │
+                               └─────►│ ESTABLISHED │◄───┘
+                                      └──┬───────┬──┘
+                       close()/snd FIN   │       │   rcv FIN / snd ACK
+                        ┌────────────────┘       └────────────┐
+                        ▼                                     ▼
+                 ┌────────────┐  rcv FIN / snd ACK     ┌────────────┐
+                 │ FIN-WAIT-1 ├───────────┐            │ CLOSE-WAIT │
+                 └─────┬──────┘           ▼            └─────┬──────┘
+           rcv ACK     │           ┌─────────┐   close()     │
+           do FIN      ▼           │ CLOSING │   / snd FIN   ▼
+                 ┌────────────┐    └────┬────┘         ┌──────────┐
+                 │ FIN-WAIT-2 │         │ rcv ACK      │ LAST-ACK │
+                 └─────┬──────┘         │ do FIN       └────┬─────┘
+           rcv FIN     ▼                ▼                   │ rcv ACK
+           / snd ACK  ┌───────────────────┐                 ▼ do FIN
+                      │     TIME-WAIT     ├──2·MSL──►  CLOSED
+                      └───────────────────┘</code></pre>
+<p>Há também o atalho FIN-WAIT-1 → TIME-WAIT, quando chega um FIN que confirma o nosso FIN. As transições por RST, abort, timeout e reinício levam de qualquer estado a CLOSED. O simulador as desenha tracejadas, por fora do diagrama.</p>
+<p>No Linux, <code>ss -tan</code> mostra esses estados com nomes curtos: ESTAB, SYN-RECV e os demais iguais aos da RFC. Muitos sockets em <b>CLOSE-WAIT</b> costumam indicar uma aplicação que não chama <code>close()</code>. Muitos em <b>TIME-WAIT</b> indicam um servidor que fecha as conexões primeiro.</p>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do simulador</h2>
+<h3 id="21-interface">2.1 Interface</h3>
+<div class="tbl"><table><tr><th>Painel</th><th>O que mostra</th></tr><tr><td><b>Cenário</b></td><td>Os 14 perfis, em três grupos, e o que observar em cada um</td></tr><tr><td><b>Parâmetros</b></td><td>Propagação, banda, processamento, RTO inicial, duração do TIME-WAIT, ACK atrasado, Seq relativo ou absoluto. A simulação é refeita a cada mudança</td></tr><tr><td><b>Controles</b></td><td>Iniciar/Pausar, passo anterior e próximo passo, executar até o fim, reiniciar, velocidade e <i>pausar a cada passo</i>. Teclado: espaço, ← e →</td></tr><tr><td><b>O que está acontecendo agora</b></td><td>A explicação do passo atual: quem enviou ou recebeu o quê, por que e qual transição de estado causou</td></tr><tr><td><b>Escada</b></td><td>Diagrama tempo × espaço com cliente e servidor. A faixa colorida em cada linha do tempo é o estado TCP naquele instante. Cada seta mostra as flags, o Seq e o Ack. Aparecem também colchetes de RTT, de processamento, de RTO e de TIME-WAIT. Intervalos longos aparecem comprimidos (⋯)</td></tr><tr><td><b>Máquina de estados</b></td><td>O diagrama da RFC 9293 com uma ficha <b>C</b> (cliente) e uma <b>S</b> (servidor). A última transição de cada host fica colorida, e os estados ainda não visitados ficam tracejados</td></tr><tr><td><b>Flags</b></td><td>As 9 flags, acesas conforme o segmento selecionado, com a contagem de quantas vezes cada uma apareceu até o momento e o byte 13 em hexadecimal e binário</td></tr><tr><td><b>Cabeçalho</b></td><td>Os campos do segmento selecionado em grade de 32 bits, mais o campo ECN do IP. O botão <b>Descartar este segmento</b> refaz a simulação sem ele</td></tr><tr><td><b>TCB</b></td><td>ISS, IRS, SND.UNA, SND.NXT, RCV.NXT, cwnd, RTO e temporizadores dos dois lados</td></tr><tr><td><b>Lista de segmentos</b></td><td>Os segmentos no formato do Wireshark, com [TCP Retransmission] e perdas</td></tr><tr><td><b>Log</b></td><td>Todos os passos até o momento</td></tr></table></div>
+<h3 id="22-cenários">2.2 Cenários</h3>
+<div class="tbl"><table><tr><th>Grupo</th><th>Perfil</th><th>O que mostra</th></tr><tr><td>abertura</td><td>Conexão completa</td><td>3 vias + dados + 4 vias; cliente em TIME-WAIT</td></tr><tr><td></td><td>Porta fechada (RST,ACK)</td><td>SYN → RST,ACK; ECONNREFUSED</td></tr><tr><td></td><td>Porta filtrada</td><td>SYN retransmitido 6 vezes; ETIMEDOUT em ~127 s</td></tr><tr><td></td><td>SYN perdido</td><td>RTO de 1 s, retransmissão com o mesmo ISN</td></tr><tr><td></td><td>Abertura simultânea</td><td>SYN-SENT → SYN-RECEIVED nos dois lados</td></tr><tr><td>encerramento</td><td>Encerramento em 3 vias</td><td>[FIN, ACK] combinado; FIN-WAIT-1 → TIME-WAIT</td></tr><tr><td></td><td>Servidor fecha primeiro</td><td>O servidor fica em TIME-WAIT</td></tr><tr><td></td><td>Half-close</td><td>Dados em CLOSE-WAIT e em FIN-WAIT-2</td></tr><tr><td></td><td>Encerramento simultâneo</td><td>CLOSING; os dois em TIME-WAIT</td></tr><tr><td></td><td>Último ACK perdido</td><td>FIN retransmitido, TIME-WAIT reiniciado</td></tr><tr><td>RST e flags especiais</td><td>Abortar com RST</td><td>RST,ACK e depois RST para cada segmento que ainda chega</td></tr><tr><td></td><td>Servidor reiniciou</td><td>Conexão semiaberta; LISTEN + ACK → RST; ECONNRESET</td></tr><tr><td></td><td>Dado urgente (URG)</td><td>URG + Urgent Pointer; PSH</td></tr><tr><td></td><td>ECN: ECE e CWR</td><td>Negociação, marca CE, ECE, redução da cwnd, CWR</td></tr></table></div>
+<h3 id="23-links-diretos">2.3 Links diretos</h3>
+<p>O endereço aceita <a class="pl" href="tcp-flags-estados-simulator.html#perfil=&lt;id&gt;" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=&lt;id&gt;</code></a>, <code>&amp;passo=&lt;n&gt;</code> ou <code>&amp;passo=fim</code> e <code>&amp;zoom=&lt;0,8 a 10&gt;</code> (por exemplo, <a class="pl" href="tcp-flags-estados-simulator.html#perfil=ecn&amp;passo=fim" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=ecn&amp;passo=fim</code></a>). Os ids são: <code>completa</code>, <code>porta-fechada</code>, <code>porta-filtrada</code>, <code>perda-syn</code>, <code>simult-open</code>, <code>fin3</code>, <code>servidor-fecha</code>, <code>half-close</code>, <code>simult-close</code>, <code>perda-ultimo-ack</code>, <code>abort-rst</code>, <code>half-open</code>, <code>urg</code> e <code>ecn</code>.</p>
+<h3 id="24-simplificações-do-modelo">2.4 Simplificações do modelo</h3>
+<ul><li>Há uma única conexão e as aplicações seguem um roteiro fixo.</li><li>O receptor descarta segmentos fora de ordem (sem SACK) e o RTO retransmite tudo o que não foi confirmado (Go-Back-N).</li><li>A janela de recepção é grande e fixa. O controle de fluxo é assunto do simulador de janela deslizante.</li><li>A cwnd só importa no cenário ECN, em que a janela inicial é de 2 segmentos para dar tempo de o ECE voltar.</li><li>O ACK atrasado segue o Linux: um ACK a cada 2 segmentos completos ou após 40 ms. FIN, SYN, marca CE e segmentos fora de ordem geram ACK imediato.</li><li>Os ISNs são sorteados com semente fixa por cenário, então a mesma simulação se repete. O checksum mostrado é ilustrativo.</li><li>A transição LISTEN → SYN-SENT (enviar dados num socket em LISTEN) existe na RFC, mas não pela API de sockets. Ela não foi desenhada.</li></ul>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<p>Os números abaixo usam os parâmetros padrão: 40 ms de propagação, 2 Mbps e 5 ms de processamento.</p>
+<section class="exp" id="experimento-1--o-handshake-número-a-número"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>O handshake número a número</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Conexão completa</b>. Avance com ⏭ até o 3º segmento.</p>
+<ul><li>Selecione o SYN (#1): só a flag SYN está acesa (byte 13 = <code>0x02</code>), Ack = 0 é ignorado e as opções têm MSS=1460, WS e SACK_PERM.</li><li>No SYN,ACK (#2), Ack = 1: o SYN do cliente ocupou o número 0.</li><li>Desligue <i>Seq/Ack relativos</i> e confira que Ack do #2 = Seq absoluto do #1 + 1.</li><li>O colchete <b>RTT</b> à esquerda dá ≈ 86 ms (2 × 40 de propagação + 5 de processamento + transmissão). O colchete <b>proc.</b> à direita mostra o tempo do servidor entre o SYN e o SYN,ACK, como no diagrama da aula.</li></ul>
+</div></section>
+<section class="exp" id="experimento-2--ack-sempre-ligado-piggyback-e-psh"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>ACK sempre ligado, piggyback e PSH</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Mesmo perfil. Conte na faixa das flags: depois do 1º SYN, <b>todos</b> os segmentos têm ACK = 1. O ACK da requisição não sai sozinho: o servidor responde 10 ms depois e o ACK vai junto com os dados (<i>piggyback</i>). Na resposta de 2.900 B, o 1º segmento é [ACK] e o 2º é [PSH, ACK]. Desligue o <i>ACK atrasado</i> e veja um ACK puro a mais.</p>
+</div></section>
+<section class="exp" id="experimento-3--4-vias--3-vias"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>4 vias × 3 vias</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Compare <b>Conexão completa</b> (11 segmentos) com <b>Encerramento em 3 vias</b> (10 segmentos). Na completa, o servidor demora 25 ms para fechar e o ACK do FIN sai sozinho: o cliente passa por FIN-WAIT-2. Na de 3 vias, o servidor fecha na hora e envia um único [FIN, ACK]: na máquina de estados, a seta do cliente vai de FIN-WAIT-1 direto para TIME-WAIT.</p>
+</div></section>
+<section class="exp" id="experimento-4--quem-fica-em-time-wait"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Quem fica em TIME-WAIT</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Servidor fecha primeiro</b>. Agora a ficha <b>S</b> passa por FIN-WAIT-1, FIN-WAIT-2 e TIME-WAIT e a <b>C</b> passa por CLOSE-WAIT e LAST-ACK. Discuta o custo de um servidor com milhares de conexões em TIME-WAIT.</p>
+</div></section>
+<section class="exp" id="experimento-5--por-que-existe-o-time-wait"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Por que existe o TIME-WAIT</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Último ACK perdido</b>. O ACK #8 se perde. O servidor, em LAST-ACK, retransmite o FIN quando o RTO expira (≈ 230 ms depois). O cliente ainda está em TIME-WAIT: reenvia o ACK, e o colchete mostra <i>TIME-WAIT (reiniciado)</i>. Troque o TIME-WAIT para 2 s (didático) para ver o intervalo inteiro.</p>
+</div></section>
+<section class="exp" id="experimento-6--porta-fechada--filtrada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>Porta fechada × filtrada</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Compare <b>Porta fechada</b> com <b>Porta filtrada</b>. Na fechada, o RST,ACK chega em ≈ 86 ms com Seq = 0 e Ack = 1. Na filtrada, os SYNs saem em t = 0, 1, 3, 7, 15, 31 e 63 s e <code>connect()</code> desiste em t = 127 s. Troque o RTO inicial para 3 s e compare.</p>
+</div></section>
+<section class="exp" id="experimento-7--half-close"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>Half-close</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Half-close</b>. O cliente envia 1.200 B e o FIN logo em seguida. Observe o servidor em <b>CLOSE-WAIT enviando</b> 4.000 B e o cliente em <b>FIN-WAIT-2 recebendo</b>: o FIN fechou só um sentido.</p>
+</div></section>
+<section class="exp" id="experimento-8--os-simultâneos"><div class="exp-head"><h2><span class="num">EXPERIMENTO 08</span>Os simultâneos</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Abertura simultânea</b>: 4 segmentos, os dois lados passam por SYN-RECEIVED e não há LISTEN. <b>Encerramento simultâneo</b>: os FINs se cruzam, os dois vão para CLOSING e depois para TIME-WAIT. Esses perfis completam os estados que os outros não visitam.</p>
+</div></section>
+<section class="exp" id="experimento-9--rst-em-três-sabores"><div class="exp-head"><h2><span class="num">EXPERIMENTO 09</span>RST em três sabores</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<ul><li><b>Porta fechada</b>: RST,ACK com Seq = 0.</li><li><b>Abortar com RST</b>: o cliente envia RST,ACK com Seq = SND.NXT. Os 4 segmentos de dados que ainda estavam a caminho recebem cada um um RST simples, com Seq = Ack do segmento. O servidor vai para CLOSED ao receber o primeiro e descarta os demais.</li><li><b>Servidor reiniciou</b>: o socket do servidor volta a LISTEN e responde RST ao segmento com ACK. O cliente aceita, porque o Seq do RST = RCV.NXT, e recebe ECONNRESET.</li></ul>
+</div></section>
+<section class="exp" id="experimento-10--urg-e-ecn"><div class="exp-head"><h2><span class="num">EXPERIMENTO 10</span>URG e ECN</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<ul><li><b>Dado urgente</b>: selecione o segmento [PSH, ACK, URG] com Len=1. No cabeçalho, Urgent Pointer = 1. No passo em que o servidor o recebe, a narrativa explica o SIGURG, e a aplicação responde só com o prompt.</li><li><b>ECN</b>: confirme [SYN, ECE, CWR] → [SYN, ACK, ECE]. Na linha do IP dos segmentos de dados, ECN = <code>10</code> ECT(0); no segmento marcado, <code>11</code> CE. Depois vêm os ACKs com ECE, a cwnd do servidor cai pela metade no TCB e o segmento seguinte traz CWR.</li></ul>
+</div></section>
+<section class="exp" id="experimento-11--laboratório-descarte-você-mesmo"><div class="exp-head"><h2><span class="num">EXPERIMENTO 11</span>Laboratório: descarte você mesmo</h2><a class="open" href="tcp-flags-estados-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>No perfil <b>Conexão completa</b>, selecione um segmento e clique em <b>Descartar este segmento</b>:</p>
+<ul><li><b>SYN,ACK (#2)</b>: o cliente retransmite o SYN após 1 s e o servidor retransmite o SYN,ACK (o temporizador dele também expirou).</li><li><b>3º ACK (#3)</b>: nada trava, porque o segmento de dados seguinte também leva ACK e o servidor vai para ESTABLISHED com ele.</li><li><b>1º segmento da resposta</b>: o 2º chega fora de ordem e gera ACK duplicado. Após o RTO (≈ 260 ms, já calculado a partir do RTT medido), o servidor retransmite os dois.</li></ul>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>RFC 9293 — <i>Transmission Control Protocol (TCP)</i>, 2022. Máquina de estados (§3.3.2), processamento de segmentos (§3.10.7), TIME-WAIT.</li><li>RFC 5961 — <i>Improving TCP's Robustness to Blind In-Window Attacks</i> (RST e SYN, challenge ACK).</li><li>RFC 6298 — <i>Computing TCP's Retransmission Timer</i> (RTO inicial de 1 s, recuo exponencial).</li><li>RFC 1122 — <i>Requirements for Internet Hosts</i> (ACK atrasado).</li><li>RFC 3168 — <i>The Addition of Explicit Congestion Notification (ECN) to IP</i> (ECE, CWR, ECT, CE).</li><li>RFC 3540 — <i>Robust ECN Signaling with Nonces</i> (flag NS, histórica).</li><li>RFC 6093 — <i>On the Implementation of the TCP Urgent Mechanism</i>.</li><li>RFC 7323 — <i>TCP Extensions for High Performance</i> (Window Scale).</li><li>KUROSE, J. F.; ROSS, K. W. <i>Redes de computadores e a Internet</i>. 8. ed. Pearson, 2021. Seção 3.5.</li><li>STEVENS, W. R. <i>TCP/IP Illustrated, Vol. 1</i>. 2. ed. (Fall &amp; Stevens). Addison-Wesley, 2011. Cap. 13.</li></ul>
+</section>
+<footer>Documentação do simulador "TCP · Flags e máquina de estados" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Lab4Bits</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.1.4">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Placa compatível com Arduino por dentro</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+:root {
+  color-scheme: light;
+  --bg-primary: #ffffff; --bg-secondary: #f4f4f1; --bg-tertiary: #eeecea;
+  --text-primary: #1a1a18; --text-secondary: #5c5c58;
+  --border-light: rgba(0,0,0,.10); --border-mid: rgba(0,0,0,.2);
+  --blue: #185FA5; --foco: #EF9F27; --ok: #14724f; --erro: #a83a18; --okbg: #e2f3ec; --errobg: #fbe9e2; --avisobg: #fdf1dc;
+  --k-dig: #185FA5; --k-ana: #14724f; --k-com: #8a5300; --k-pwr: #b3321c; --k-gnd: #2b2b29; --k-ref: #5f56b8; --k-nc: #77776f;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg-primary: #1e1e1c; --bg-secondary: #2a2a27; --bg-tertiary: #131312; --text-primary: #f0ede8; --text-secondary: #b3b3ac;
+  --border-light: rgba(255,255,255,.08); --border-mid: rgba(255,255,255,.2);
+  --blue: #2f78bd; --ok: #56d0a4; --erro: #ff9b7d; --okbg: #17372c; --errobg: #41231a; --avisobg: #3d3014;
+  --k-dig: #2769ab; --k-ana: #1b7c58; --k-com: #94600f; --k-pwr: #b93c26; --k-gnd: #55554f; --k-ref: #6c63c4; --k-nc: #66665f;
+} }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-primary: #1e1e1c; --bg-secondary: #2a2a27; --bg-tertiary: #131312; --text-primary: #f0ede8; --text-secondary: #b3b3ac;
+  --border-light: rgba(255,255,255,.08); --border-mid: rgba(255,255,255,.2);
+  --blue: #2f78bd; --ok: #56d0a4; --erro: #ff9b7d; --okbg: #17372c; --errobg: #41231a; --avisobg: #3d3014;
+  --k-dig: #2769ab; --k-ana: #1b7c58; --k-com: #94600f; --k-pwr: #b93c26; --k-gnd: #55554f; --k-ref: #6c63c4; --k-nc: #66665f;
+}
+body { font: 14px/1.55 'Courier New', Courier, monospace; background: var(--bg-tertiary); color: var(--text-primary); padding: 1.5rem 1rem; }
+.container { max-width: 1440px; margin: 0 auto; }
+.container > header { margin: .75rem 0 1rem; }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+h2 { font-size: 17px; margin-bottom: 6px; }
+h3 { font-size: 20px; line-height: 1.2; }
+h4 { font-size: 14px; margin: 14px 0 4px; }
+.container > header .aviso { display: inline-block; margin-top: 8px; padding: 7px 12px; border-radius: 8px; background: var(--avisobg); color: var(--text-primary); }
+header p, .nota, #camDesc { color: var(--text-secondary); font-size: 13px; }
+.section { background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+.scroll { overflow-x: auto; }
+button, select { font: inherit; font-size: 13px; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border-mid); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+button:hover { border-color: var(--blue); }
+button:disabled { opacity: .45; cursor: default; }
+button.on, button.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+svg g:focus { outline: none; } svg g:focus-visible .hit { stroke: var(--foco); stroke-width: 4; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+#camDesc { margin-top: 8px; min-height: 20px; }
+.main-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 1rem; }
+.lateral { display: flex; flex-direction: column; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light); }
+#painel { flex: 1 1 0; min-height: 560px; overflow-y: auto; padding: 14px 4px 4px 0; scrollbar-gutter: stable; }
+#painel p { margin-top: 8px; }
+@media (max-width: 1000px) { .main-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } #painel { flex: none; height: 640px; } }
+@media (max-width: 640px) { #placa { min-width: 620px; } body { padding: 1rem .75rem; } button { min-height: 40px; } }
+
+/* placa */
+#placa { width: 100%; height: auto; display: block; user-select: none; }
+#placa text { font-family: 'Courier New', Courier, monospace; text-anchor: middle; pointer-events: none; }
+.pcb1 { stop-color: #17688f; } .pcb2 { stop-color: #0d4767; }
+.pcb { fill: url(#gPcb); } .furo { fill: var(--bg-primary); }
+.silk { fill: #e8f2f6; } .b { font-weight: 700; } .chip { fill: #cfd3d6; } .esc { fill: #26292b; }
+.blk { fill: #131516; } .blk2 { fill: #1d2022; } .met { fill: #a9afb3; } .pad { fill: #a9afb3; } .fus { fill: #7a5f45; } .sol { fill: #dfe4e6; }
+.metal, .lata { fill: url(#gMet); } .lata { stroke: #7f868b; } .risco { fill: rgba(0,0,0,.12); } .pino { fill: #c8cdd0; } .tecla { fill: #efe9dd; stroke: #6d7478; stroke-width: 2; }
+.hole { fill: #8b7a5c; stroke: #3a3327; }
+.hit { fill: transparent; stroke: transparent; }
+.c { cursor: pointer; transition: opacity .2s; outline: none; }
+.c.fora { opacity: .2; }
+.c:hover > .hit { stroke: #fff; stroke-width: 2.5; }
+.p:hover > .hit { stroke: var(--blue); }
+.c.sel > .hit { stroke: var(--foco); stroke-width: 5; }
+.c.certo > .hit { stroke: #35c48e; stroke-width: 6; } .c.errado > .hit { stroke: #ef5b34; stroke-width: 6; }
+.fio { stroke: var(--text-secondary); stroke-width: 2; }
+.et-t { fill: #fff; font-weight: 700; } .et-2 { fill: var(--text-primary); }
+.p-dig .et { fill: var(--k-dig); } .p-ana .et { fill: var(--k-ana); } .p-com .et { fill: var(--k-com); } .p-pwr .et { fill: var(--k-pwr); } .p-gnd .et { fill: var(--k-gnd); } .p-ref .et { fill: var(--k-ref); } .p-nc .et { fill: var(--k-nc); }
+.led { fill: #b9a878; stroke: #5c5340; } .halo { opacity: 0; pointer-events: none; }
+.halo-ledon, .led-ledon.lit { fill: #3be37f; } .halo-ledl, .halo-ledtx, .halo-ledrx, .led-ledl.lit, .led-ledtx.lit, .led-ledrx.lit { fill: #ffc531; }
+.trilha { fill: none; stroke: #ffc04d; stroke-width: 5; stroke-linecap: round; pointer-events: none; }
+.alvo { fill: none; stroke: #ffc04d; stroke-width: 4; pointer-events: none; }
+.fx { fill: none; stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; stroke-dasharray: 4 16; animation: anda .7s linear infinite; }
+.fx0 { fill: none; stroke: rgba(0,0,0,.55); stroke-width: 13; stroke-linejoin: round; pointer-events: none; }
+.fx-usb { stroke: #64c8ff; } .fx-jack { stroke: #ff8d5c; } .fx-v5 { stroke: #ffd24a; } .fx-dado { stroke: #7df0b8; }
+@keyframes anda { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { .fx { animation: none; } .c { transition: none; } }
+
+/* painel */
+.sub { color: var(--text-secondary); font-size: 13px; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.tag { background: var(--bg-secondary); border: 1px solid var(--border-mid); border-radius: 6px; padding: 2px 8px; font-size: 13px; }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin-top: 12px; font-size: 13px; }
+dt { color: var(--text-secondary); } dd { font-weight: 600; }
+.cx { border-radius: 8px; padding: 9px 12px; margin-top: 12px; font-size: 13px; background: var(--bg-secondary); }
+.cx.av { background: var(--avisobg); } .cx.ok { background: var(--okbg); } .cx.er { background: var(--errobg); }
+pre { font: inherit; font-size: 13px; background: #14181a; color: #d8e6dc; border-radius: 8px; padding: 10px 12px; margin-top: 12px; overflow-x: auto; }
+.linha { display: grid; grid-template-columns: 128px minmax(0, 1fr) 76px; gap: 10px; align-items: center; margin-top: 12px; font-size: 13px; }
+.linha output { text-align: right; font-weight: 700; }
+input[type=range] { width: 100%; accent-color: var(--blue); height: 26px; }
+.chk { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 13px; cursor: pointer; } .chk input { width: 18px; height: 18px; flex: none; accent-color: var(--blue); }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; margin-top: 12px; }
+.nums div { background: var(--bg-secondary); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--text-secondary); }
+.nums b { display: block; font-size: 20px; line-height: 1.2; color: var(--text-primary); }
+.avisos { min-height: 84px; }
+.onda { width: 100%; height: 150px; margin-top: 12px; background: #14181a; border-radius: 8px; display: block; }
+.onda text { fill: #a9b8b0; font: 12px 'Courier New', monospace; }
+.barra { height: 14px; background: var(--bg-secondary); border: 1px solid var(--border-mid); border-radius: 7px; overflow: hidden; margin-top: 10px; } .barra i { display: block; height: 100%; background: var(--blue); }
+ol.passos { list-style: none; margin-top: 12px; } .passos li { padding: 6px 10px; border-left: 4px solid var(--border-mid); font-size: 13px; color: var(--text-secondary); }
+.passos li.feito { border-color: var(--ok); } .passos li.agora { border-color: var(--foco); background: var(--bg-secondary); color: var(--text-primary); font-weight: 700; } .passos li.erro { border-color: var(--erro); }
+.regs { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 13px; table-layout: fixed; } .regs th, .regs td { text-align: center; padding: 2px 1px; } .regs th:first-child { width: 62px; text-align: left; }
+.regs button { width: 100%; min-height: 28px; padding: 2px 0; border-radius: 5px; font-weight: 700; } .regs .foco { background: var(--avisobg); } .regs .um { color: var(--ok); font-weight: 700; }
+.ops { display: grid; gap: 8px; margin-top: 12px; } .ops button { text-align: left; } .ops .certo { background: var(--okbg); border-color: var(--ok); opacity: 1; } .ops .errado { background: var(--errobg); border-color: var(--erro); opacity: 1; }
+
+/* listas */
+#tabPinos { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; margin-top: 8px; } #tabPinos th { text-align: left; color: var(--text-secondary); font-weight: 400; }
+#tabPinos td, #tabPinos th { padding: 5px 10px 5px 0; border-bottom: 1px solid var(--border-light); vertical-align: top; } #tabPinos tbody tr { cursor: pointer; } #tabPinos tbody tr:hover { background: var(--bg-secondary); }
+#tabPinos button { padding: 2px 8px; min-height: 0; font-weight: 700; }
+#listaComps { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; margin-top: 8px; } #listaComps button { text-align: left; } #listaComps b { display: block; } #listaComps span { color: var(--text-secondary); }
+.rodape { padding: 0 4px 8px; }
+.credito { margin: 10px 0 0; } .credito a, .rodape a { color: inherit; }
+
+</style>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" href="../../assets/lab4bits-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/lab4bits-icone-180-apple-touch.png">
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('lab4bits-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<nav class="bb-bar" style="margin-bottom:20px" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbgAAAB4CAYAAACAVeezAAAQAElEQVR4nOydCZxbVdXAz31ZJ5lJBmgLtEgpbaFLBqlUKqWFmQE/waW4gciHWuUTkQ+poqgICggKCBQrVIQCsumHgJ+yiMhHOy27Wqh0MtMKbSkUCnSdZJJM3kvyznduOp3O8jK5L9vMZM7/1/Rlcu/LW3LfPfecc+85GjAMwzBMFaIBwzAMw1QhLOAYhmGYqoQFHMMwDFOVsIBjGIZhqhIWcAzDMExVwgKOYRiGqUpYwDEMwzBVCQs4hmEYpipxQpnp6sLDjIxxHQA2ghDjYIhBOiVAfMnhcFxRV+N6BhiGYZiqRECZicSTz9Jh5sEwAxE6we+eWC/EbmAYhmGqjrKaKBHRQcLteBiGCAF1oKePAYZhGKYqKbeJ0g8V0BILRTPNOmAYhmGqkrJqcEKIKAJugmGKS7hfAYZhGKYqKfssSlLfLoBhCAJcVlMj3gSGYRimKqmI+bCrCyelIT3RqszMmLfRWRwxsASXaprjYcgDZnASCrwrR+kn6DsS/T/VTIz4/e41wDAMw1QtZV8mICFN6Q3avGFV1hHXOy2lrIANdTWulZCHmK7vzKStywI+z/NkJo0AwzAMM+rghd4MwzBMVcICjmEYhqlKWMAxDMMwVQkLOIZhGKYqYQHHMAzDVCUs4BiGYZiqhAUcwzAMU5WwgGMYhmGqkoos9C4UXDVxUtp09URAcUL6PdG0eT0wDMMwTB6GtYBLZxxfBwGX7P07hY77aPNlYBiGYZg8sImSYRiGqUpYwDEMwzBVybA2UQqhbUKEVT1/a2IdMAzDMIwCw1rAOZs23EGbO4BhGKbKiMX0ozICv0lD91kAeCig2E0ft5Jd7dGgz/N7YIpmWAs4JjcN4ZZb6KGYrlKXtODF4YbmvwCjxJHrn6tzp1L/CwLzmvARtbvDDY33QRVirJh8mwCYAiVAAC52Nm+y1QYjMeOXKPBEqDSIHQLEe/TrbxEo3tQ00V5X42qBEoGIrmjc+G1GwFnSTrXnUyH/HUxvZgDCFyIx/XJ0uk+t94pNwBQMC7gRCgJ8jh7Cg1TqCg2lmZcFnCKOjP5humknq+QDFsLcSJuqE3DplVNOp4HRuVAiqFO33QYR8CT6BUJQabpljsA9Z2GaCJG4nqI/XkEQdwV9rnuEEDoUSDRhPEdN69hBKwk4QmSMdXTfxnFOy8LhSSYMw/QBV4OLhNudwPTGRa85pIneRgIqEYknl5Lwsd1/RhLJC2lzrGJ1Nx3rb8AUDAs4hmH6kI5OuY42dcDkgvpNcX4kbuyIxFIfs7WnCT8Ge8zpQNwPmIJgEyXDMD3gs4cfmk7hIhXz7GiHLJkkeMwnOxL69fU+z/cVdzoA7NJl/Af9/wewSSRhzCEt8zcqdTWhnR/wuV6EKoMFHMMwPaTT4n65PgcYZchXdzGZHt8J+rxLBqvXqeszzLT9kYNAPB4KEHDCNE+g3/JolbqImS/ShgXcUJFeMWUB+Xwv6v0ZtZT2JMCtwDBM0aSWTyJNQcwHxj4ofkma3HukyeUURKRNpQvSjFEzgSmIESPgTGGOF6D1mTJMjvAaYBimaPBBcKQ1x/029thNnXqC+usJwGQhTe4eEmIPCSEsBVLA630tEtdlmS0NWdPwWWAKgk0RDMNAeuyUy2gzVrU+gvg4/f9HYHrjicSNwX1xiDvAJrU17qeBKQgWcAwzysFnpkjBdpmNXR53N214CRgrBhVw5N78EdhArh/kdXCFw5NMGGaUk07j3dTzqvYFaWemayFUAHJJfA9EZppVGaKYT96sz4Ei5L//V746ArCWvvdAIaAWCpxGKmdWRmKpU4K1rietygN+952ReHIh1Zyn8HXJoN/zSWAKZsQIOJcr9Wg65emT7NTphGjB4QQYhoHUqslzycH9cfU98Epx8js7oQKQkJCLnC0XOnfEDXr0UVXAmfV+zyywQUdC/4IwcQlJrAPBLsKUwuvJXMUBn+fEzoT+azLzykgxloIUEda6NffHSXuLAVMwI0bAiXlbttJma//PYzo0AMMwBYEmPGBDVdnubNz4MxgFdM+G/EMkrl8F9sy3UlucOVh59ySU8yLJ5A1okpAzcTZ9VotZlxH+i/57JFjrfQyYohl6AYfgKmZNKWb/WRMFcADDMJYYLYcvEiA+oLyDmTmbTHAIowgyEf44EkvOIan0URu7TVKpFPR6N0Aenx1THEM6ySSaSM2lB+Yoy0LUUqAAPW3pnIUJ4wJgGGYA+NKUgEDtFzb2eNZ10htPwSgk4PecCoP1M/2gMYB9syZTFoZUg0M0c6/8F7AaFAh4POs7YnqUBGVgwPcD/DAex2V+v3gXmJEBtjiP2gAHpQ2coJkwATRtAplwDqAGERcCt4OG2zLoeLd9xvtrQZyRgRHAIVteqNkvljwWTG2cieZYupb96UINap/rSTNob5+x/Y1KX0uqC28js5hbqTI9qE4hzoJRCt2nTEc8+a6ytos8eU8VRAzGkuljTMwcRfdtKt3t3dT3t2kOeLXW7V6fa02hKkP2Q0S69P8EE2bnKH4x6HP/HRQh4baYNlcM+BygJgWG9Bl8DZhhy4y2likOxC8jitNFG0yTNjDHnvxYWW/7HhN2t2XMFFRmQqhtjCnCLW9R8XOmhre0z2xWbi+V4Mj1qya50pkr6NRPhog+vvtiyGSy1x7fvaXLamgjmde6IoECnhQOxxWt009shTKCz0w6Kp0RZ6rvIZaIpg1vwyiGfq022igJOPodE4OVR+P6p1HgRFD4qqDP+6v+H9Kg/eC00M/IuzNCE6jzoUgiuSh/NbG90GSsJMwc0YRxJQJ+kW7SWOq3/fR3txWxl5+KngmT9OVo2pBpigyZn486+ZfcmntRTY3YDDYYEgFHF+qJJvRf5JqJ6wTx32CDgM99LTWa8+kmjOtfRkf4Sqeu31Dn8bQDM6xoaFt5KqB5BzXorAAQNnyxVFs+GIfRPoc5UJwdCq94k3b/eWuo+XYYQo749/IJbkN7SKTN42zNNBfCR7U/Cxnzs6Fwy+s0cr2mdca2e8uh2aXS2oM27nWnM7DhB8Ao+x6pbb4/WLkJeItAoRoBZoCASwujUYYGg5IijqcrPF6lZkdCT9X7PA+BItTf+6i/v4GE2Tn0p1vsHbyq4e7u1xcYprGgI66v0TRtUaDGpRTdZUh8cJG4cRFd4XjLQoT7/X73GrCBTD4oQPthjmItk8KlwAwbQq2rpje0rlhNLf+JnO3AJvTQ0IhY3Ebfu356+3KV0XHJIYF9usfQNpPwOA6KgJ79qXRv7moIj3ltevszB0MJSbdMXkjPy5Gq9elazhGzQckfXs2QdDvKRvWtUM2gWkYEqchEYvrvSLBFqCV9E6SwKhJ6NmahaT5DJuO3ZbaEfPUrrsF1Io7NJIxc026TTuHuM6sIl0+amNYclrOSnA6IihM2vCLf1/ldd0fjxnfpDgyYoksPdGMknvxE0O/lrNZDTEN7y6fRzPwRoEwR66nzdpiwKdTacla4ocl2BPZCmRFumUeuqgdEKSPxC3G4w8xsali34pTW6c2roEjwhUNq0klYqjp6loujXY0blEfq1Qp11C7qpO0MNNbCKIfuWSCS0MP0PKjP0rUBDWgn0EFe6IilTq2vdeWc/FRxDQ4T+lX0fPmsyujzxf0nhKQ17Uu0abF6pdP7MgnQjUTNoeU2baK4qZAMvEzpmBle+XWyz/xJQHnTscjvJ83jAfLtnQIVQPoQNRqKleO66JnwQkasDLWuvBiKJJX0/FKaQlXru5zmF4CRfiDZgar+tkgukxthFJMdEMT1jbaWoBQGPefZfHyn56wAFSSSTE5BEP9lWYi4rc7nvhqKoK7GJUe5j1sWCpgaSaS+AcyQIM13JAQq6h/TEP8yo22VrQgWtkH4Tw2hlR7mos0vg0Hjt1/IewgFgi2Tp9Ag8Fzl+gh3ifmbXoNRTiRmLJYWINX6pPWuGe2xI8mSJnMKjoHKQI8G/IGO+XWrwspqNJmsw9Ry8TUK7SfUMLqgWBz4neyRLBCIV9Poog6YijLl9WfGkvnORiqW0iA1Kg3N8pop90wO8UIFkPewUJ9cCuEB9dqYdAUS34JRjAzVFYklt1On8R07+2lCU5iJWL3EYsbR9ODlneFZYkjG4W+iiAN8gxXzwXV2pU40TfNUy0KE14N+V0lG9zI6APnbbqNrPn9AoYD9I13GpfTuh8BUjBo9/RiUWcPJhZywMTO84nNtoeYRn9pFaolOM/1/9DZkZ790y+RPk+XkGNX6pL0tErO3JqB60MjM+ELeWghB0sAOJvN2cM+KDrshlvCWgM/1HIxi0gIvKyIwVTFoGDfkZMI+y18qIuBIaxJRefCcV65dKH1oUKrj+TyXQdw422rxNx1lUTyOS3jxd2U4qr3lI2hC3tlOA0CMUKf8OrWZDTQ62ypQTKLmMwXJ1GxXY6Ke6gbaVEnuMjGzIbzip62h5p+o1MYWcKYR7laeWIKwyd28cUiXWpSJ/DNbbc1eH8A/g37vqNZ6u/kY2EPGy3+K+uo2E8Vb2SgwCNOoo55ve4a1gNNJ1pxLsiS696OKCLjOROocq9mNEjqhlfU5UksUSr0Quzti+s/p7bUWxd40GtIJPGojM1QS04Sf2+k0aJQTo0b+3dYG6/Vsx6xe7TK80euo3iIbkzoOO+yNlvrNk5o6oEKgDGOM4hUat71Cp/kSmuIluht+EtBzyFQ+h85dmnIKChRO1/4DwAevVFkjl8bJPydNJAiKuJxQsJ9vtEK/x5/r/Z7PQIUQoL1F5up/K1QdQ5UVp/RDBz2n76vUBafYYP0dcr2bUQvK4M00KLgwV2m0KzUfzcyDdMUHgRoaHV+6wRbu/aDsAo4uuiYa13+WQ903HS57i7pVCfrdN0YT+oWWowABX4zHjevtrrdj7DFt3dMHiIx6NAXqKN6L+WHS5knNyVx1Xp49W67JuijUumoZikxYVcj540J23MugAlCbX5tx4IJ1M5rftCiWIeiy6zJDrS2zSQA+YnekKk2VDe1jz2wF+N1g9XD5IRPSAN8Fdf64d9kNowK+qwnxrTqfp6LWATKDPk+bafnqRWPJi8kKohRvlNrhfYMJGxUSiZTy+kp6Rp6urx38eHIxN9WbKmdkWgXxsP5e+Cz0EnBln2RCEvWSXCdHo9w780UYcTVtvNrVtEFYvpo35DR9kZqapv9yPtxp4MXf5cbtqnHQb/x8VpvJB8qfxJxHWlYSFAg3nLiO9rkOFCGt6VQoN/IaBJwXbmj+4LoZJ72Zr3q4oWl168ymQ+jmXKt0j3ofCjFvZ5TWvHI2m+oznnZC+r+AyQ/iNtLEzySBML7Swm04kxJ4hGpdTWhKk55kPjzN75E+58FcWPT4gNRor9T87sP7HAfKiIyZRpuLrc8IEg6f51IoI0Gf5wE6Tq4R6XGdCV05IzBjn7VTjt8WDjXPi/mFn/78KnXKL+TsyAXeHG44aSPYIBxqujQrVFQQqBoaqWAy3aN+YgAAEABJREFUmnYsCazbbO1EQ+e2UNMlgNpCW7uBOFaaXXOVp5ZPbqZNI6iCeKlo2lwxE+6IRoNruvPFMb0gI51LtS6C+UHVunVCbCfNLNzvY4NeL9JzcG7A564J1nqmBf2eKwJC7OhdqawCLg2G9IFZTgggg+U18sShzNAIIKcJNIN4A3W6HPm7zEitrDXUdDdpNsdLYUeNlTQF/HtvYZfWcIntL5YTkwQoBQGmmmVdl0Pt6K72mScWbPIONzTeRxtb+/vjcIH1uUj5B/8DyuB7zqaN1wOjBoqbZAaTSFxXmugzWiBbgVIGmO7a53XEDeWZvfTd15JU3EVvH6XB4KkkzDz0mhvwu5fJUI259iubgCMfl1xg+2XrUtxKUrciD1TQ536JtLiHrcqoFziss0svyu7M2EMKOzLN3dkaav5IR9Bba9IITJroVEx6VpBgUQyiLfaDMkHtq9MU474JRZLWzM/YMVVqgJb+zXTLlEtUfRZZUJw52hKZFgvdL7me9koSdLuiidQ8YLKpywCU25GLmtw/OuL6g4kEHpKvssxgQFraASTUTgvamJRYNgE3qI8LtR8OJnVLjUdzf482lgFjTVNc3oFYts6Pyc3bH5jb1RZqXJY10RVKrynBg4E2zCf2TwG/1B4KGVAkWSFP2oFqfcSBk1PwhUP2p5HblaAMPk2+7KLjXI5WSNDthyiD/xpFD3CqAZJucRvVNbLknZ5CYwsNFHZ3xJIrSCu+jAYMx5UqrGJZzHPRuH4a5lh3In1i9bXu+6CC1NSINztixq+oIxow6SS7Vi6eupzefhuYijMj3FLr0OBk05Spb3A8mOJgsieOE6ptE2FWMYuXSkHrjB2PQ4kwheNBB2SUZj7SZQ/IHJ1Oen9LBYr3Dk2nM/1lYIpFKsC/jsaMrkCt+24YxZAr4IlCIpnQDSR/spAWiSZqlldFEwZmI8kAvErt/CmXw/Ow3VxwkpILOCl5o3Hj+lydzmA+sXIS9LuupPP6qoxmMqBQ4AVdXXiTFITAlB2ZLkcI81xqLAvoz8PB7DYl4N6VtrYSww0tiJFS5myLBp2t+0WUv25g2DkBC0AZvE6c8OboCHiwZ5bd4FUEeukGjukOBm+7ZdH+y6gfWUX9yBswSiGf2DkknOSawGItJqLbzP5RUoo+apjG9aTlddCnTzs07ZbuuMN5KbmAi3bp/00nNjVH8SPSJwZDAAnWzkgieSW1QqvJDA7dNKRp6LPAlI2jNjw/zkwadwgwP5X9QAy1dCoeFKXtzKTZdr/WFQmlqP+kqc0Ih92FmUdxt1NsGi2TJEw5y87ODtlFxhlzGd1j5bVdhNPIGDIl1wwYpchp/dGEfiNi6cMh7tHy4POmaX6efHdxmX0m4HNfScfMOSIsqYCTgYxJS7oix9gnAw6UvjC5wPVPVNuW34su7tHWUPNisEko3PIwnVh2Bt38TS/CHz8wOzHO6R7QedApfyaSMD4yVAK42gm1rbzETOpXlztVTqUh01TJM8WT0Hwnm/RUpa62UyZ3fR1sQqak+8E5cSw+AwWTykBAfYii1eMzEwcPFJ0RXcNlqUJ3xuhpkVjqFBDmE6Cq0QmYLidN+HxCaXZvNRLweS6JxPRJdC/Klm6Jfgy59OjHpC1eTH676+QSAat6JRVwkbjxE2FlApSgWBr0ejbsOTmca2uWF2SnPq+DwphLEj77YMnpPTft3ATXHDgtxzGyE2OUp64yaoTaWi4XiFcMvT2x9JB19VUoPdKcpiTgHBlTOQxXb0iIfiudcRUVO9HWryngO3S8QSPzywSrtClveiObyBl7ZPn5Lt0w5cF1Cg2Z9mshjGJIYz4zEjO22s3GUAByGdrl5K9rDvg9jdTX95mFXLLRNNmeJ5Jws0wVQcIpin7XFTAMeDaxC8LJTssyemA/FOnSzwamZMwMr/g+aQtXQJVCD5CN2HvK+IEZNgR93pvA1gAb7QYcrkqCte6LSJlZQAJALcZlMQgxP5LQN8pM4r0/LpmAIx+WXNdm6VjUNPypDIAMw4TFpMXlxMTr6CZ5gCmaGeFnD9VAKIfTGqEoR2RQhbRd9ZBHXngPmLKDAp9VrgsiAEyWgN/7WLDWexDK9GUIO6GMyHXNZLL8fe/PSiLgpO9KrmewKkPAzXU1HvtRKsrIa0YcnuzMFURFjKfrsROglsmBhqmqj45BD+50KDniQNWaa6c0vgNM+RFihXJVgBpg+lDvd99KZssxLuH+AP35s26N2Fb8VUU+HtX1Hh9USXxw0neVyx7vEOLibODjYcatuzdDk/8A8GiWMv7STsRllQglVq3ILN6gpz8PNpHpcuj/t+jNZpVF3KTtNNv155YSOn5JY1zuuW8ZpeeS7lUSSphHkcmNBto7qN4fU7PAWjmjEJg+dE++uUy+5JKySJdxOt2shYji+O7oMMUizHQ2y0Z2LkXRAo7snmfSk/ahHMUv1vk8D8MwZGcmBQ9Et8JX6gdGiZHrYDChX0VvzwOmIDx65gxbMyYRt5kCzrebeTsUbllDv9eQCTg5nf+QLS/UyOn9UAK8ydQs1dtGHYNSFBemeBDNk+zUTySynTULuEHonhDyh+6XVJQCnQmjGaUPE0UjdcSToYD1dNQf9OQeLcpEKQMV0+uaXOVOGJpF3arc2/E27M5YRvCSpqevR5LJKcAUhKaQr6oHxEjclznCrnCT2PFXlYtgJFmyNT/00P9Ata7MnwdMRaB+zla8SZ8PIsBALIYHyrx0kbj+/J4A1UZOmSAzcQf8nj8H/d5vkjlzetDvcQNqpyDCWrCHh36vrGAsSsB1xo2LpGPPshDhgeGeUFRHE5btfitXsQYZuBmYwkB1AUea2zmbJn/UdoeQTRejsiC6zNCI8bLp7csnQpHMDK/8FH1bs/IOQrwFTNnp6sLDqPM90cYuaaqfgFEICZagjMvZEUsuJ4EWyQjjPRTZpKtzpQmStLNz7HxfsNb1t/pazwdl/j1QD+QsF+pnl5sULOBkgGLSL3Plc0s5hfsiGAE81vk+vGHkaovilM6ulJ2GzXRDLTFvhPC9xP1iORRAXQKHRSYIaYp1mNqfoQhIWHsF4O/s7EMdhlLSSKZwqMN2GBldBn9Qz3WGo8802REzbojE9B3RhNEh43KSgG/OxvntBw0GGwqZpS7z71GfcrdqffoNjpbbgn1wIqFfTU+Y5XRYkraL/T4xImLcySHBLbvehBsPsp4MZ2bMpfSDNAh25tuCGrcMYaWkxdUlNTmzylYEixltq2YhZi5XXWwsShSdPOf3Axwdal1xYbih+VdQALUxvIfamLqTHSHdOhMskm7is/QAuqEyTKELP0CpJvlY6S4NGtaMOsYi4qqUnkhCPysa15dQY7aVS5DawjYYeRQXO1Kg9FGqtAVnNG7cSVvb642pT3ma2v1XlepqmNVaChJwWd9URnzDshBhV9Dn/hmMIP7etRvWdEVgVo1FUAgBMzsTKalW3wEjFYQjZ7QtVzd9FYCpaZvWT2/a3Osj5QXQaJry/ipnc5CTOhwd+nJq8epCi0yZ09a1HNbvHEsKCaglDeEVp6Uc5hnrp5+stOYnG3gaMo/TzoeDDVDgo2TNHDA72dW08QSoEKkVk5fQVStq0bjU1bzxpzBEdCb0vHFm0RQBGsUeDcKcTs/MB+l1YEHxUgWsh5GGnNRRBHSXZAzOoxUrnxVNpJYGfK4XwQaklZ2k/GugyIavK0yDy2RzVjmsilbr0XsXvRE+JtTaMtg32B9hCphA39kItkG3SlChG3dugnsnHA2aRYNGNH9GWtzvqAMryUy5yiPOcqA4C8qIIw2ys+0ZBVJH8Rrdyfkq+5JuvKihbeXfWmc2/jVfXdKSPis69DvoJ7Wdw8+VxntmtK04v31mcxuUDdHszGhbSdB9qzXUfHvOatjibGiD62lo8G2V9tkfTRNVv8YwEks+QwLmI9al6AB1NBMh/wSmHiONKOQn2XcwJxSe33CoEHCkzMUW8Ll/WdDyBgfeTXLhUsXaZFAxn4vEk58K+r1PqOwgk8rSPgtBkUCNKzvIsC3gpE/KNM1PWpVtSXXBRe+Gv00youS51ai9fYr++xTYRq2lbqZzfyy2DU6rs1hjK8Q4si3LRssp6nPRPwcZ0ijWTieB+ERDuOWRtGYu6p/de8rrLwVqUl3HYgZvpIfvKCgUIU5wIIQbWlv2aT6aOIsE60NQQsgnJwdwt4XCK26lPvNdOm4rXeA/QWq1KNfniOnQBmOhQMhRv7N1RnPVBwVHEPsJKF+i2rJA7b7O4yl5AO5CQE28YyNPu3xaZR62q0jQ5V7wJ/A7QZ93gBk+6PVuoAHJ+9TWVYMUkPVF/KUjrq9xaNp3a73OZ6yyAmSTUSf0a0m4fQ3U54wk6buyk9ZsCTjSYgTZT5fm6rh+tXNzWZamV4pl5Iv7mH8MeDXLweHF8Tje6vePDN/i0KORycK0q2Wc5jS100LhliQN8XaSL1cKooOF3pXV+EWp0uv0EcZYNn9Vdh0gWR7o7QQ5Yan7w6IxheB4qcMUaqIlTxNTKE5000iuoETzOQWJMCHnBBHyGPyIBl93gg3ocZhFCtMKEqxAwi5BftitIJe/oCB/Hh4ACWOs/bxauHLvO1uO9854aqH0SVmVSR/Wi13DJtxkQXSYabgvkjPykZcay7XAKBFuOHEd2cxXQwEIGSFciAkkICZ2a0NMNzQgv7N9ZtOTwAw76LdZE/B7HoFhQvdgvGJRpAJ+912kBe2AAtmTaFZModc8mXaoO0KR7SGhpjl6BtbKAo60txoE07KDN6knu3GwAMYjiP8hAbcjnXPU8+VOXR+1yQztYgood6qMLNT81tPIcSQbD9RAfCc8c/s3gBmG4LtBn3sODDuwojM6HSDkbMqhfBb/UVfj6okbqizgSIX8fq6Yf3+Nb8/6sKoBg3rLW3e9mbM8k8rmjGMUaA81PUedcnmnfiNGwqFGGnQIu9EOSnR4vLns1whZv5uZcrqaQZyRAWZYIeOnCp9HLiVKwTBDVDiaVG2tZy35Tr8JQ0Na87n7zA9R8sF1Io7NkICz0hWTZgaWrF8DXW/njxrk2C8A7kOVA6Vbkt6+G1Jb82vBjv3q6FgH9d13VxRSW/KnJnqsbiucMe9gONIzcKY7NeLGaDy5IOD3PgpMXtx64GTdG/0XPWhl0XxNoX1JBhwW4RUt9OuoTVMuIUITbRkc+z0HbtskzapQBqgD7TRBnLB++vzXgBlW0Hi41a25P+4ToqypYApFhr7qiCVX2YzEUhT1fvftkYThppsjJ6NUKstxWmhac/8A+UoCjoTbdXvsowP5XWQrvLvynxC5PX8gB99JH4Yx3/8SFEPiuVeh4zf/m7deTdMxMPaHX+nzWfLldbDrhvzBIrzHTofF04+A28ZbT9hDFDfQyP3x/tljmYG8PHt2avzW1R/ef1e0XfrUoLQsbQs1PibfZED8xIFwNj1OBc9OLJT2UMg44t/L511KTgoAAAfeSURBVHgMeKXUmQ1klutETbqxkFBmTFkxqD1fEKx1L4NhTtDvOS0SNzYLAfVQIchce0u0K/UqmuZTsCfrdjlJktY4L1jjerl/QV4TpfQ5kXD7ilWZDFT8+0hx6ahSW7dDx31PDHjRjYFisJxxpzyWENCmx7LZv3MUT6Uf73xglNg6fnYiPHPHZPpFry2hr2xpa6jpgr1/kDk0lhHO2bBnFlbFee3Ik97prM0K8FJOALklHGqaxcJt+EDtlzo8vDngc48N+Ie/cJPIKfNBv3uMjA8MFSRQ43qW7lM9DdJ+C+Xzyz1CxziAtMaXrQrzCrhun5NlPemr0ovsr9Jkboze/+SAF2SKi4xFGpbFh6DInopLd26m08ixk4lX0jFKkb+oIATCyMpVR76jtlDTJZqHhADC04UKOhlB3wSc11u47aU9NP+t1lDzBHqiz6AG8DJV3l32yScCt+x9u3lSU5LO61Q64EI6z9ehAKQ/h65vccqRGUPf9S0YzmjwtmpVocEWsA0OZRtP0aMfpfbzFv0mr9DY+Bry74yr93sPCfq9FwqFXIUloGQzIOUas2Ct54tCaHPpT7J64Aa6LtsBocklYGuwRcfV6/2erznQPZ6Odxfd01JMtSdfJ/7NgWIWaaefHiyw9aAmykg8+Qk6xUarMhmg+K+xPRN0emtLWn0tHPCjfeHCInc/DkZ7dwi6Ulhjex1LBPww5rKv7TvWvU+AEd444Jx67bzvrdsJY6/e5wvtfGg5JP/Z3qfe2+kk/KnzPfh84GCrr9qf1H658PtiGAJaG5oKX/A8hKyd2iQ7xY8es3q1K+mNLiAzz0IS1nNQQJ2wMGVQB2NQeQcK8ZgJjtvbQyf8I98xuhduF7x4u33mSXIWVsGtlQT5PbS5Z9q6Z49wZlKX0lfNpWuQcfrq+i+Il/41gbiVthvJh3B3eMaJD4+UJKauxo1yOnbZIqrU13rLGl5uqJBCEoaI7vBYC6DC1NYKOflBhuQ7Jx43ZqXBJCEhjqUHYCrsMZ3mUrbksyAFGg00xBoNxV/q/K77VN1DOQWczLYajRs35XrMF+/c1KMQ9daWhMsFNR+c2vN3JwmhPqfaD63OD56jJkMmmoD05l5rqEXOE9tXhYRU72PFeh3LUoPrdQIyjGHvfRNP/8Oy3p27t8CptWPBrw28VSRDF3V14S01NSL3tEvGEumbo80fu189yIzWzrRhaqYP22fO3QUjmO5JIX3M+1KwR4KJenmNqvEqGaaa6E6jNiCVWjbhqa4fpKU1n6a5dtTUwPvFzkzNKeCiidR50tdkVfZ8YjesSZZGQ/cceSgceP0iSLy4FnZc0Sue8TAZw3aaafhtx9twwf6HWRW7jIwhcx19AZiSsGHqCSPL9GqTbsFe1dfIMIXQbfYtqenXUi3M+pYQr7Iqkz6pm3cOmvWi6ngo8i68m0paFwo4I5IwPgIMwzDMsMJSwEW6jEulj8mq7BHySUnf1GgiQ+rkr3fntkLSgIAXfzMMwwwzBgi4eBwPJhe3ZTbuOJnrlu0uYDJUFdAS3wnhZKdlGbkLP9SR0NlMyTAMM4wYIODSaCyGHCkq7iVflPRJjVYWDxZvE/Fa0uQKzpDOMAzDlJY+Ak5O3yR15EyritIH9UBkdGeKec2Iw/KYdZgwAeKwzrhekeDCDMMwTH76CLg0mNfkqnjr7reyvqjRzq2D+OJMEJeRFucDhmEYZsjpMalFEcdgwviYVaV1egxWxHMHOO69qDqzfTe8f/GSnr+NNwZf27ZryQOQevv97Dq43my7ZGk2XIfvpGOh7pTjeh+s5625I9L3WJvfszwnqxNA3eizb2rLNst6/XkvrcP9kXfg7ODAuLp0yECsy5CJLfMHy2QYhmHKyj6fUSKVc3X74jy53vovqtbXbsxRceBHxutbsq/+6K0bslv3zMn9D6Z0rHwLvQfbN98ivPvIF/nJ2nFQ7xjoqjRN+DSwgGMYhhlyekyUJBAarSpsNBJZDY7ZR9zMwFM5fHEosGJpKRiGYZjc7NPgZIpwC17oyh8b0zN9EgTOPiVvPdekgWa92lPnQnpO7vidnoa+Gpxn2kTFY40f+NnkCWr7TsifcUXelzOCA2NUChCH0mDBTSZSAxiGYZgho8fZFInrOm3c/St8Y2srtOmdwPRFqr5PTZwDXs0xoAxBfLje714NDMMwzJCRNVGSxiEFneUari7MADMQGco616xShyb8wDAMwwwpWQEnZHoORMvI7QvqDgRmIE3+AywzDGTRzB3AMAzDDCn7TJQxfR39Nc2q0tZ0El7uisAGIw5vppKjdj3ceIcHprj9EPLWwXRPbc56DnQf1J3/iGEYhhkieqkg4ikyVloKuPFOL4yv8wKjAEIbCzeGYZihp2eZgFO4riO9rAuYohAa/BgYhmGYIadHwPn9YqsAPB2GTarRkQc5Mm8P+Dx/AoZhGGbI6ROLMuj3/kWAOBcY29Dg4LZ6v/cbwDAMwwwLBqTLCfjdd7iE+1BS4x4GRoUXQYjjAn7vecAwDMMMG8RghYhYE03ojaTVzSeBFyIb3DTaYyqMUsgE+Q79t16A1goOXA1e91+DQuwChmEYZtghgGEYhmGqEA0YhmEYpgphAccwDMNUJSzgGIZhmKqEBRzDMAxTlbCAYxiGYaoSFnAMwzBMVcICjmEYhqlKWMAxDMMwVcn/AwAA//+3vG/DAAAABklEQVQDAC5OtRF/iWmmAAAAAElFTkSuQmCC" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.1.4</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+<div class="container">
+  <header>
+    <h1>Placa compatível com Arduino por dentro</h1>
+    <p>Clique em qualquer pino ou componente para ver o que ele faz. As abas ao lado da placa trazem experimentos que aparecem no próprio desenho.</p>
+    <p class="aviso"><b>Esta não é uma placa original da Arduino.</b> É uma placa compatível, com a marca do Lab4Bits, desenhada para ensino.</p>
+  </header>
+  <div class="section camadas">
+    <div class="btn-row" id="camadas" role="group" aria-label="Filtrar a placa por camada"></div>
+    <p id="camDesc"></p>
+  </div>
+  <div class="main-grid">
+    <div class="section placa">
+      <div class="scroll"><svg id="placa" viewBox="112 72 1270 990" xmlns="http://www.w3.org/2000/svg" aria-label="Placa do Lab4Bits compatível com Arduino, vista de cima"></svg></div>
+      <p class="nota credito">Desenho da placa adaptado do <a href="https://docs.arduino.cc/resources/pinouts/A000066-full-pinout.pdf" target="_blank" rel="noopener">pinout oficial da Arduino</a>, © Arduino, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Modificado pelo Lab4Bits: cores, textos, etiquetas, marca e animações. O desenho adaptado segue a mesma licença, CC BY-SA 4.0.</p>
+    </div>
+    <div class="section lateral">
+      <div class="tabs" id="abas" role="tablist"></div>
+      <div id="painel" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="section">
+    <h2>Todos os pinos</h2>
+    <p class="nota">Clique em uma linha para localizar o pino na placa.</p>
+    <div class="scroll"><table id="tabPinos"></table></div>
+  </div>
+  <div class="section">
+    <h2>Todos os componentes</h2>
+    <div id="listaComps"></div>
+  </div>
+  <p class="nota rodape">Material didático independente, sem vínculo com a Arduino nem aprovação dela. Arduino® é marca da Arduino S.r.l., citada só para indicar compatibilidade. Valores conforme a documentação da Arduino e o datasheet do ATmega328P. A temperatura do regulador é uma estimativa.</p>
+</div>
+<script>
+/* Dados da placa: pinos, componentes, camadas e desafios.
+   Coordenadas no sistema do desenho (USB para cima). y = centro do pino no header. */
+var PERNA = { // pino do ATmega328P (DIP-28) -> nome
+  1:'PC6',2:'PD0',3:'PD1',4:'PD2',5:'PD3',6:'PD4',7:'VCC',8:'GND',9:'PB6',10:'PB7',11:'PD5',12:'PD6',13:'PD7',14:'PB0',
+  15:'PB1',16:'PB2',17:'PB3',18:'PB4',19:'PB5',20:'AVCC',21:'AREF',22:'GND',23:'PC0',24:'PC1',25:'PC2',26:'PC3',27:'PC4',28:'PC5' };
+
+var LIM_IO = [['Tensão', '0 a 5 V'], ['Corrente', '20 mA recomendados, 40 mA no máximo absoluto'], ['Soma do chip', 'até 200 mA em todos os pinos']];
+
+var PINOS = [
+  // lado esquerdo
+  { id:'nc', n:'NC', lado:'E', y:527, tipo:'nc', t:'Sem conexão', d:'Pino reservado, não ligado a nada. Existe para a placa ter o mesmo formato de conector de modelos mais novos.' },
+  { id:'ioref', n:'IOREF', lado:'E', y:560, tipo:'ref', t:'Referência de tensão das E/S', d:'Informa a um shield em que tensão a placa trabalha. Nesta placa ele está ligado aos 5 V; em placas de 3,3 V, aos 3,3 V. O shield lê esse pino e ajusta seus conversores de nível.', cuidado:'É uma informação para o shield, não uma saída para alimentar circuitos.' },
+  { id:'reset', n:'RESET', lado:'E', y:593, tipo:'ref', av:'PC6', perna:1, t:'Reinício do microcontrolador', d:'Em nível baixo, reinicia o ATmega328P. É o mesmo sinal do botão RESET, trazido ao conector para que um shield também possa reiniciar a placa. Um resistor de 10 kΩ o mantém em 5 V no uso normal.' },
+  { id:'v33', n:'3V3', lado:'E', y:626, tipo:'pwr', t:'Saída de 3,3 V', d:'Sai do regulador de 3,3 V. Serve para sensores e módulos pequenos que trabalham nessa tensão.', lim:[['Tensão','3,3 V'],['Corrente','50 mA (especificação da placa)']], cuidado:'Módulos Wi-Fi como o ESP8266 têm picos acima de 300 mA: use uma fonte separada e una os GNDs.' },
+  { id:'v5', n:'5V', lado:'E', y:659, tipo:'pwr', t:'Barramento de 5 V', d:'É a linha que alimenta o ATmega328P e quase toda a placa. Use para alimentar sensores e módulos de 5 V. A energia vem da USB ou do regulador, conforme a chave automática.', lim:[['Pela USB','até 500 mA no total, limite do polyfuse'],['Pelo jack','depende do calor do regulador']], cuidado:'Alimentar a placa por este pino funciona, mas pula o regulador e as proteções: 6 V aqui já excedem o limite do ATmega328P.' },
+  { id:'gnd1', n:'GND', lado:'E', y:692, tipo:'gnd', t:'Terra', d:'Referência de 0 V. Todo circuito ligado à placa precisa compartilhar o GND com ela. Os três GNDs da placa são o mesmo ponto elétrico.', cuidado:'Com fonte externa para motores ou relés, una o GND dela ao da placa. Sem isso, os sinais não têm referência.' },
+  { id:'gnd2', n:'GND', lado:'E', y:725, tipo:'gnd', t:'Terra', d:'Referência de 0 V, ligada aos outros GNDs da placa. Está ao lado do 5V para facilitar a alimentação da protoboard.' },
+  { id:'vin', n:'VIN', lado:'E', y:758, tipo:'pwr', t:'Tensão antes do regulador', d:'Com fonte no jack, aqui aparece a tensão dela menos a queda do diodo (cerca de 0,7 V). Sem fonte no jack, é por aqui que se alimenta a placa com 7 a 12 V, por exemplo de uma bateria.', lim:[['Recomendado','7 a 12 V'],['Limite','6 a 20 V']], cuidado:'O diodo fica entre o jack e o VIN: quem alimenta pelo pino VIN não tem proteção contra polaridade invertida.' },
+  { id:'a0', n:'A0', lado:'E', y:825, tipo:'ana', av:'PC0', perna:23, adc:0, dig:14 },
+  { id:'a1', n:'A1', lado:'E', y:858, tipo:'ana', av:'PC1', perna:24, adc:1, dig:15 },
+  { id:'a2', n:'A2', lado:'E', y:891, tipo:'ana', av:'PC2', perna:25, adc:2, dig:16 },
+  { id:'a3', n:'A3', lado:'E', y:924, tipo:'ana', av:'PC3', perna:26, adc:3, dig:17 },
+  { id:'a4', n:'A4', lado:'E', y:957, tipo:'ana', av:'PC4', perna:27, adc:4, dig:18, com:'SDA', barr:'I²C', x2:'sda' },
+  { id:'a5', n:'A5', lado:'E', y:990, tipo:'ana', av:'PC5', perna:28, adc:5, dig:19, com:'SCL', barr:'I²C', x2:'scl' },
+  // lado direito
+  { id:'scl', n:'SCL', lado:'D', y:408, tipo:'com', av:'PC5', perna:28, com:'SCL', barr:'I²C', x2:'a5', t:'Relógio do I²C', d:'Linha de relógio do barramento I²C, usada por displays, RTCs e sensores com a biblioteca Wire. É o mesmo pino A5, repetido aqui.', cuidado:'Usar SCL e A5 ao mesmo tempo é usar um único pino. Com I²C ativo, A5 deixa de ser entrada analógica.' },
+  { id:'sda', n:'SDA', lado:'D', y:441, tipo:'com', av:'PC4', perna:27, com:'SDA', barr:'I²C', x2:'a4', t:'Dados do I²C', d:'Linha de dados do barramento I²C. Vários dispositivos dividem os mesmos dois fios, cada um com seu endereço. É o mesmo pino A4, repetido aqui.', cuidado:'As linhas do I²C precisam de resistores de pull-up (em geral 4,7 kΩ). Muitos módulos já os trazem.' },
+  { id:'aref', n:'AREF', lado:'D', y:474, tipo:'ref', perna:21, t:'Referência do conversor analógico', d:'Recebe uma tensão externa que passa a valer como fundo de escala do analogRead. Com 3,3 V em AREF, o valor 1023 corresponde a 3,3 V, e cada passo fica menor.', lim:[['Tensão','0 a 5 V']], cod:'analogReference(EXTERNAL);', cuidado:'Chame analogReference(EXTERNAL) antes do primeiro analogRead. Sem isso, a referência interna entra em curto com a tensão externa.' },
+  { id:'gndd', n:'GND', lado:'D', y:507, tipo:'gnd', t:'Terra', d:'Referência de 0 V, ligada aos outros GNDs. Fica ao lado do D13, o que permite testar um LED com resistor em dois pinos vizinhos.' },
+  { id:'d13', n:'D13', lado:'D', y:540, tipo:'dig', av:'PB5', perna:19, dig:13, com:'SCK', barr:'SPI', extra:'É o pino LED_BUILTIN: comanda o LED L da placa.', cuidado:'Nesta placa o LED L passa por um amplificador operacional e quase não carrega o pino. Em placas mais antigas, o LED ligado direto atrapalhava o uso como entrada.' },
+  { id:'d12', n:'D12', lado:'D', y:573, tipo:'dig', av:'PB4', perna:18, dig:12, com:'CIPO', barr:'SPI', extra:'No SPI, recebe os dados do periférico. O nome antigo é MISO.' },
+  { id:'d11', n:'D11', lado:'D', y:606, tipo:'dig', av:'PB3', perna:17, dig:11, pwm:2, com:'COPI', barr:'SPI', extra:'No SPI, envia os dados ao periférico. O nome antigo é MOSI.', cuidado:'A função tone() usa o Timer2 e desliga o PWM deste pino e do D3.' },
+  { id:'d10', n:'D10', lado:'D', y:639, tipo:'dig', av:'PB2', perna:16, dig:10, pwm:1, com:'SS', barr:'SPI', extra:'No SPI, seleciona o periférico (chip select).', cuidado:'A biblioteca Servo usa o Timer1 e desliga o PWM deste pino e do D9, mesmo com o servo em outro pino.' },
+  { id:'d9', n:'D9', lado:'D', y:672, tipo:'dig', av:'PB1', perna:15, dig:9, pwm:1, cuidado:'A biblioteca Servo usa o Timer1 e desliga o PWM deste pino e do D10.' },
+  { id:'d8', n:'D8', lado:'D', y:705, tipo:'dig', av:'PB0', perna:14, dig:8, extra:'Entrada digital de uso geral, sem função especial nos exemplos comuns. Boa escolha para botões e relés.' },
+  { id:'d7', n:'D7', lado:'D', y:759, tipo:'dig', av:'PD7', perna:13, dig:7, extra:'Pino digital livre de outras funções comuns.' },
+  { id:'d6', n:'D6', lado:'D', y:792, tipo:'dig', av:'PD6', perna:12, dig:6, pwm:0 },
+  { id:'d5', n:'D5', lado:'D', y:825, tipo:'dig', av:'PD5', perna:11, dig:5, pwm:0 },
+  { id:'d4', n:'D4', lado:'D', y:858, tipo:'dig', av:'PD4', perna:6, dig:4, extra:'Pino digital livre de outras funções comuns.' },
+  { id:'d3', n:'D3', lado:'D', y:891, tipo:'dig', av:'PD3', perna:5, dig:3, pwm:2, int:1 },
+  { id:'d2', n:'D2', lado:'D', y:924, tipo:'dig', av:'PD2', perna:4, dig:2, int:0 },
+  { id:'d1', n:'D1', lado:'D', y:957, tipo:'dig', av:'PD1', perna:3, dig:1, com:'TX', barr:'UART', extra:'Transmite a serial do ATmega328P. Está ligado ao ATmega16U2, que leva os dados ao computador.', cuidado:'Evite usar com a USB em uso: a serial e o upload passam por aqui.' },
+  { id:'d0', n:'D0', lado:'D', y:990, tipo:'dig', av:'PD0', perna:2, dig:0, com:'RX', barr:'UART', extra:'Recebe a serial. É por ele que o programa novo chega durante o upload.', cuidado:'Um módulo ligado aqui (Bluetooth, GPS) disputa a linha com o 16U2, e o upload falha. Desconecte durante a gravação ou use SoftwareSerial em outros pinos.' }
+];
+PINOS.forEach(function (p) { // textos comuns
+  var pw = p.pwm != null;
+  if (p.tipo === 'dig') {
+    p.t = 'Entrada e saída digital' + (pw ? ' com PWM' : '');
+    p.d = 'Lê ou escreve dois níveis: LOW (0 V) e HIGH (5 V).' + (p.extra ? ' ' + p.extra : '') +
+      (pw ? ' O til (~) na placa indica PWM: analogWrite() gera pulsos a ' + (p.pwm === 0 ? '977' : '490') + ' Hz, pelo Timer' + p.pwm + '.' : '') +
+      (p.int != null ? ' Aceita interrupção externa (INT' + p.int + '): o programa reage a uma borda sem ficar consultando o pino.' : '');
+    p.cod = p.int != null ? 'attachInterrupt(digitalPinToInterrupt(' + p.dig + '), f, FALLING);' : pw ? 'analogWrite(' + p.dig + ', 128);  // 50%' : p.id === 'd13' ? 'digitalWrite(LED_BUILTIN, HIGH);' : p.com && p.barr === 'UART' ? 'Serial.begin(9600);' : 'digitalWrite(' + p.dig + ', HIGH);';
+    p.lim = LIM_IO;
+  }
+  if (p.tipo === 'ana') {
+    p.t = 'Entrada analógica';
+    p.d = 'Converte uma tensão de 0 a 5 V em um número de 0 a 1023, pelo canal ADC' + p.adc + ' do conversor de 10 bits. Também funciona como pino digital ' + p.dig + '.' + (p.com ? ' É ainda a linha ' + p.com + ' do I²C.' : '');
+    p.cod = 'int v = analogRead(' + p.n + ');';
+    p.lim = LIM_IO;
+    p.cuidado = p.com ? 'Com a biblioteca Wire em uso, este pino pertence ao I²C e não serve para analogRead.' : 'A placa só tem A0 a A5, e nenhum deles faz analogWrite. Com o pino solto, a leitura varia ao acaso.';
+  }
+  if (p.tipo === 'com') p.lim = LIM_IO;
+});
+
+/* componentes: o que faz, como funciona e o que aconteceria sem ele */
+var COMPS = [
+  { id:'usb', n:'Conector USB-B', g:'pc', t:'Dados e energia do computador', d:'Traz 5 V para alimentar a placa e o par de dados (D+ e D−) que vai ao ATmega16U2. É por ele que entram o programa novo e o Monitor Serial.', sem:'Daria para alimentar pelo jack, mas gravar exigiria um programador no ICSP.', num:[['Energia','5 V, até 500 mA']] },
+  { id:'fuse', n:'Polyfuse', cod2:'F1 · 500 mA', g:'pwr', t:'Fusível que se rearma', d:'Fica em série com os 5 V da USB. Com corrente excessiva ele esquenta, sua resistência sobe e a corrente cai. Ao esfriar, volta ao normal sozinho.', sem:'Um curto na protoboard puxaria a corrente direto da porta USB do computador.', num:[['Corrente de trabalho','500 mA']] },
+  { id:'varis', n:'Varistores', cod2:'Z1 e Z2', g:'pc', t:'Proteção contra descarga eletrostática', d:'Ligados às linhas de dados da USB. Com a tensão normal não conduzem; num pico (o choque de um dedo carregado, por exemplo) desviam a energia para o terra.', sem:'Uma descarga no conector chegaria aos pinos de dados do 16U2.' },
+  { id:'mosfet', n:'MOSFET da USB', cod2:'T1 · FDN340P', g:'pwr', t:'A chave entre USB e fonte externa', d:'Transistor canal P que liga ou desliga os 5 V da USB. Quem manda nele é o comparador: com fonte externa suficiente, ele abre e a placa deixa de consumir da USB.', sem:'O regulador e a porta USB ficariam ligados em paralelo, um empurrando corrente para o outro.' },
+  { id:'comp', n:'Comparador', cod2:'U5 · LMV358', g:'pwr', t:'Decide de onde vem a energia', d:'Compara metade da tensão do VIN com 3,3 V. Se VIN passa de 6,6 V, desliga o MOSFET da USB. O chip tem dois amplificadores: o segundo alimenta o LED L, para o LED não pesar no pino D13.', sem:'A troca entre USB e jack teria de ser manual, com um jumper, como nas placas antigas.', num:[['Limiar','VIN = 2 × 3,3 = 6,6 V'],['No jack','cerca de 7,3 V, por causa do diodo']] },
+  { id:'jack', n:'Jack de alimentação', cod2:'P4 · 2,1 mm', g:'pwr', t:'Entrada de fonte externa', d:'Recebe uma fonte de corrente contínua com o positivo no centro. Use quando a placa trabalha longe do computador ou precisa de mais corrente.', sem:'A alternativa seria o pino VIN, sem proteção de polaridade.', num:[['Recomendado','7 a 12 V'],['Limite','6 a 20 V']] },
+  { id:'diodo', n:'Diodo de proteção', cod2:'D1 · M7', g:'pwr', t:'Impede polaridade invertida', d:'Deixa a corrente passar em um só sentido. Se a fonte do jack estiver com a polaridade trocada, ele bloqueia e nada acontece com a placa. O custo é uma queda de cerca de 0,7 V.', sem:'Uma fonte invertida destruiria o regulador e os capacitores.' },
+  { id:'reg5', n:'Regulador de 5 V', cod2:'U1 · NCP1117', g:'pwr', t:'Transforma 7 a 12 V em 5 V', d:'Regulador linear: mantém 5 V na saída e joga fora a diferença em forma de calor. Quanto maior a tensão da fonte e a corrente consumida, mais ele esquenta.', sem:'Os 9 ou 12 V da fonte chegariam ao ATmega328P, que suporta no máximo 6 V.', num:[['Calor','(VIN − 5) × corrente'],['Exemplo','12 V e 200 mA: 1,26 W']], ir:['energia','Ver o calor na aba Energia'] },
+  { id:'eletro', n:'Capacitores eletrolíticos', cod2:'PC1 e PC2 · 47 µF', g:'pwr', t:'Reservatórios do regulador', d:'Um fica na entrada e outro na saída do regulador de 5 V. Guardam carga e cobrem variações rápidas, como a partida de um relé.', sem:'A tensão oscilaria a cada variação de consumo, e a placa poderia reiniciar sozinha.' },
+  { id:'reg33', n:'Regulador de 3,3 V', cod2:'U2 · LP2985', g:'pwr', t:'Gera o pino 3V3', d:'Recebe os 5 V e entrega 3,3 V. Alimenta o pino 3V3 e serve de referência para o comparador da chave automática.', sem:'Sensores de 3,3 V precisariam de um regulador externo.', num:[['Corrente no pino 3V3','50 mA']] },
+  { id:'u2', n:'ATmega16U2', cod2:'U3 · conversor USB-serial', g:'pc', t:'Tradutor entre o computador e o chip principal', d:'O ATmega328P não fala USB, só serial. Este segundo microcontrolador traduz os dois lados, aparece no computador como porta COM, comanda os LEDs TX e RX e dispara o reset automático.', sem:'Seria preciso um adaptador USB-serial externo, como no Pro Mini.', num:[['Memória','16 KB de flash'],['LEDs','TX em PD5 e RX em PD4, portas do próprio 16U2']], cuidado:'Muitas placas compatíveis à venda trazem outro conversor, como o CH340. A função é a mesma, mas o computador pode pedir um driver próprio.', ir:['upload','Ver o upload passo a passo'] },
+  { id:'xtal', n:'Cristal de 16 MHz', cod2:'Y1', g:'pc', t:'Relógio do 16U2', d:'Oscilador de quartzo, muito preciso. A USB exige erro de no máximo 0,25%, e por isso o 16U2 usa cristal.', sem:'O computador não reconheceria a placa de forma confiável.', cuidado:'É comum achar que este cristal é o relógio do ATmega328P. Não é: o dele é o ressonador pequeno ao lado do chip grande.', ir:['relogios','Comparar os dois relógios'] },
+  { id:'rnusb', n:'Resistores da USB', cod2:'RN3 · 22 Ω', g:'pc', t:'Casamento das linhas de dados', d:'Rede de resistores em série com D+ e D−. Reduz reflexões do sinal, que na USB troca de nível 12 milhões de vezes por segundo.', sem:'A comunicação ficaria sujeita a erros, sobretudo com cabo longo.' },
+  { id:'icsp2', n:'ICSP do 16U2', cod2:'ICSP1', g:'pc', t:'Grava o firmware do conversor USB', d:'Conector de seis pinos para regravar o ATmega16U2. Com outro firmware, a placa pode se apresentar ao computador como teclado, mouse ou dispositivo MIDI.', sem:'Restaria o modo DFU, pela própria USB.' },
+  { id:'jp2', n:'Furos JP2', cod2:'PB4 a PB7 do 16U2', g:'pc', t:'Pinos extras do conversor', d:'Quatro furos sem conector que dão acesso a pinos livres do 16U2. Só interessam a quem programa esse chip.', sem:'Nada mudaria no uso normal.' },
+  { id:'reseten', n:'Jumper RESET-EN', g:'pc', t:'Liga ou desliga o reset automático', d:'Trilha fina entre dois contatos. Intacta, o upload reinicia a placa sozinho. Cortada, a placa deixa de reiniciar quando o computador abre a porta serial. Uma gota de solda a refaz.', sem:'Seria preciso apertar RESET na hora certa a cada upload.', ir:['upload','Testar com a trilha cortada'] },
+  { id:'c5', n:'Capacitor do auto-reset', cod2:'C5 · 100 nF', g:'pc', t:'Transforma o DTR em um pulso', d:'Fica entre a linha DTR do 16U2 e o RESET do ATmega328P. Quando o computador abre a porta, o DTR desce e o capacitor deixa passar só um pulso curto: a placa reinicia e segue funcionando.', sem:'Com ligação direta, a placa ficaria parada em reset enquanto a porta estivesse aberta.', nota:'Posição aproximada no desenho.' },
+  { id:'dreset', n:'Diodos do RESET', cod2:'D2 e D3', g:'cpu', t:'Protegem a linha de RESET', d:'Há um para cada microcontrolador. Desviam para os 5 V qualquer pico acima disso na linha de RESET, como o que o capacitor do auto-reset gera ao descarregar.', sem:'Um pico de tensão no RESET poderia colocar o chip em modo de programação por alta tensão.' },
+  { id:'botao', n:'Botão RESET', g:'cpu', t:'Reinicia o programa', d:'Liga o pino RESET ao GND enquanto está apertado. Ao soltar, o bootloader roda por um instante, espera um upload e depois o sketch recomeça do setup().', sem:'Seria preciso desligar e religar a energia.', cuidado:'Não apaga o programa: a flash mantém o sketch. Só as variáveis na RAM se perdem.' },
+  { id:'m328', n:'ATmega328P', cod2:'U4 · DIP-28', g:'cpu', t:'O microcontrolador: aqui roda o seu programa', d:'Processador AVR de 8 bits com memória, conversor analógico, três timers e comunicação serial, SPI e I²C no mesmo chip. Os 20 pinos de D0 a D13 e A0 a A5 saem dele. Como está em soquete, pode ser trocado.', sem:'Sem ele não há onde rodar o programa: o resto da placa existe para alimentá-lo e gravá-lo.', num:[['Flash','32 KB (0,5 KB do bootloader)'],['RAM','2 KB'],['EEPROM','1 KB'],['Relógio','16 MHz']] },
+  { id:'resson', n:'Ressonador de 16 MHz', cod2:'Y2 · cerâmico', g:'cpu', t:'Relógio do ATmega328P', d:'Marca o ritmo do processador: 16 milhões de ciclos por segundo. É menor e mais barato que um cristal, e menos preciso (cerca de 0,5%), o que basta para a serial e para o millis().', sem:'O chip teria de usar o oscilador interno de 8 MHz, ainda menos preciso.', ir:['relogios','Comparar os dois relógios'] },
+  { id:'icsp1', n:'ICSP do 328P', cod2:'ICSP', g:'cpu', t:'Gravação direta e SPI', d:'Seis pinos: CIPO, 5V, SCK, COPI, RESET e GND. Permite gravar o ATmega328P sem bootloader, com um programador ou outro Arduino. Shields como o de Ethernet usam este conector para o SPI.', sem:'Um chip novo, sem bootloader, não poderia ser gravado na placa.' },
+  { id:'ledon', n:'LED ON', g:'led', t:'Placa energizada', d:'Ligado aos 5 V, com um resistor. Acende com qualquer fonte de energia.', sem:'Faltaria o primeiro teste de diagnóstico.', cuidado:'Se apagar ao ligar um circuito, há curto: desconecte tudo na hora.' },
+  { id:'ledl', n:'LED L', g:'led', t:'O LED do Blink', d:'Segue o pino D13 por meio de um amplificador (a segunda metade do comparador). No programa, chama-se LED_BUILTIN. Também pisca quando o bootloader inicia.', sem:'O primeiro programa exigiria um LED externo.', ir:['digital','Acender na aba Digital'] },
+  { id:'ledtx', n:'LED TX', g:'led', t:'Dados saindo para o computador', d:'Pisca quando a placa envia dados pela USB, como em um Serial.print(). Quem o acende é o 16U2.', sem:'Não haveria sinal visível do tráfego serial.', cuidado:'Não acende com a serial usada só pelos pinos D0 e D1, sem passar pela USB.' },
+  { id:'ledrx', n:'LED RX', g:'led', t:'Dados chegando do computador', d:'Pisca quando o computador envia dados à placa. Durante o upload, é o que mais pisca. Quem o acende é o 16U2.', sem:'Não haveria sinal visível do tráfego serial.' },
+  { id:'rn', n:'Redes de resistores', cod2:'RN1, RN2 e RN4', g:'led', t:'Quatro resistores em cada peça', d:'Limitam a corrente dos LEDs, mantêm os RESETs em 5 V (10 kΩ) e ligam a serial do 16U2 aos pinos D0 e D1 por resistores de 1 kΩ.', sem:'Os LEDs queimariam, e um módulo em D0 entraria em curto com o 16U2 em vez de apenas atrapalhar.' },
+  { id:'smd', n:'Capacitores pequenos', cod2:'100 nF e 22 pF', g:'cpu', t:'Filtram ruído junto dos chips', d:'Os de 100 nF, de desacoplamento, entregam energia nos picos de cada ciclo de relógio. Os de 22 pF, ao lado do cristal, ajudam a manter a oscilação na frequência certa.', sem:'Apareceriam travamentos e leituras analógicas instáveis.' }
+];
+
+var CAMADAS = [
+  { id:'', n:'Tudo', d:'Placa completa. A segunda coluna mostra a porta do ATmega328P ligada a cada pino.' },
+  { id:'dig', n:'Digitais', d:'20 pinos digitais: D0 a D13 e também A0 a A5, que atendem por 14 a 19.' },
+  { id:'pwm', n:'PWM (~)', d:'Seis pinos com PWM, dois por timer. A frequência depende do timer.' },
+  { id:'ana', n:'Analógicos', d:'Seis entradas de 10 bits e a referência AREF. São só entradas.' },
+  { id:'com', n:'Comunicação', d:'UART (D0 e D1), SPI (D10 a D13 e ICSP) e I²C (A4 e A5, repetidos em SDA e SCL).' },
+  { id:'int', n:'Interrupções', d:'D2 e D3 são os únicos com attachInterrupt() nesta placa.' },
+  { id:'pwr', n:'Alimentação', d:'Entradas, reguladores, proteção e saídas de energia.' },
+  { id:'pc', n:'USB e gravação', d:'Tudo que fica entre o computador e o ATmega328P.' }
+];
+var FREQ = ['977 Hz', '490 Hz', '490 Hz'];
+/* texto da segunda coluna do rótulo, ou null se o item fica fora da camada */
+function rotulo2(p, cam) {
+  switch (cam) {
+    case 'dig': return p.dig != null ? 'digital ' + p.dig : null;
+    case 'pwm': return p.pwm != null ? 'T' + p.pwm + ' ' + FREQ[p.pwm] : null;
+    case 'ana': return p.adc != null ? 'ADC' + p.adc : p.id === 'aref' ? 'referência' : null;
+    case 'com': return p.com ? p.barr + ' ' + p.com : null;
+    case 'int': return p.int != null ? 'INT' + p.int : null;
+    case 'pwr': return p.tipo === 'pwr' ? { v33:'sai 3,3 V', v5:'sai 5 V', vin:'7 a 12 V' }[p.id] : p.tipo === 'gnd' ? '0 V' : p.id === 'ioref' ? '5 V' : null;
+    case 'pc': return p.barr === 'UART' ? 'serial ' + p.com : p.id === 'reset' ? 'auto-reset' : null;
+    default: return p.av || (p.tipo === 'pwr' ? { v33:'3,3 V', v5:'5 V', vin:'7 a 12 V' }[p.id] : p.tipo === 'gnd' ? '0 V' : '');
+  }
+}
+var COMP_CAM = { com:['icsp1','m328','u2'], pwr:['usb','fuse','mosfet','comp','jack','diodo','reg5','eletro','reg33','ledon'],
+  pc:['usb','varis','rnusb','u2','xtal','icsp2','jp2','reseten','c5','ledtx','ledrx','botao','m328'], dig:['m328','ledl'], pwm:['m328'], ana:['m328'], int:['m328'] };
+function naCamada(item, cam) {
+  if (!cam) return true;
+  if (item.lado) return rotulo2(item, cam) != null;
+  return COMP_CAM[cam].indexOf(item.id) >= 0;
+}
+function item(id) { return PINOS.concat(COMPS).filter(function (x) { return x.id === id; })[0]; }
+
+/* desafios: ok = ids aceitos ao clicar na placa; op = alternativas (a primeira é a certa, a tela embaralha) */
+var QUIZ = [
+  { q:'Clique em um pino que aceita analogWrite() com PWM.', ok:['d3','d5','d6','d9','d10','d11'], e:'PWM sai de D3, D5, D6, D9, D10 e D11, os pinos marcados com ~.' },
+  { q:'Clique no chip que executa o seu sketch.', ok:['m328'], e:'O sketch roda no ATmega328P, o chip grande em soquete. O 16U2 só cuida da USB.' },
+  { q:'Clique no componente que traduz USB em serial.', ok:['u2'], e:'O ATmega16U2 traduz USB em serial e aparece no computador como porta COM.' },
+  { q:'Clique em um pino para ligar a saída de um potenciômetro.', ok:['a0','a1','a2','a3','a4','a5','scl','sda'], e:'A leitura analógica usa A0 a A5. SDA e SCL são os mesmos A4 e A5.' },
+  { q:'Clique no relógio do ATmega328P.', ok:['resson'], e:'É o ressonador cerâmico pequeno, ao lado do chip grande. O cristal prateado é do 16U2.' },
+  { q:'Clique no componente que protege a porta USB do computador contra curto.', ok:['fuse'], e:'O polyfuse de 500 mA limita a corrente e se rearma ao esfriar.' },
+  { q:'Clique em um pino que aceita interrupção externa com attachInterrupt().', ok:['d2','d3'], e:'Nesta placa, só D2 (INT0) e D3 (INT1).' },
+  { q:'Clique no pino onde ligar uma bateria de 9 V para alimentar a placa sem o jack.', ok:['vin'], e:'VIN passa pelo regulador. Ligar 9 V no pino 5V destruiria a placa.' },
+  { q:'Clique no LED comandado por digitalWrite(13, HIGH).', ok:['ledl'], e:'O LED L segue o pino D13, o LED_BUILTIN.' },
+  { q:'Clique no componente que protege contra fonte com polaridade invertida.', ok:['diodo'], e:'O diodo M7 fica logo depois do jack e bloqueia a corrente invertida.' },
+  { q:'Clique na linha de dados do I²C.', ok:['sda','a4'], e:'SDA, que é o mesmo pino A4.' },
+  { q:'Clique no pino que recebe os dados da serial.', ok:['d0'], e:'D0 é o RX: recebe. D1 é o TX: transmite.' },
+  { q:'Clique no componente que esquenta quando a placa usa uma fonte de 12 V.', ok:['reg5'], e:'O regulador linear de 5 V dissipa a diferença de tensão como calor.' },
+  { q:'O upload falha com um módulo Bluetooth ligado em D0 e D1. Por quê?', op:['O módulo disputa a linha serial com o 16U2','O módulo consome toda a corrente da USB','O bootloader foi apagado','D0 e D1 só funcionam como entrada'], e:'O upload usa a mesma serial. Desconecte o módulo ao gravar.' },
+  { q:'Quanto vale analogRead() com 2,5 V no pino e referência padrão de 5 V?', op:['512','255','1023','250'], e:'2,5 ÷ 5 × 1024 = 512.' },
+  { q:'Placa ligada na USB e em uma fonte de 9 V no jack. De onde vem a energia?', op:['Do jack','Da USB','Metade de cada uma','De nenhuma, por conflito'], e:'Com VIN acima de 6,6 V, o comparador desliga o MOSFET da USB.' },
+  { q:'Um motor pequeno precisa de 200 mA. Como ligá-lo?', op:['Com transistor ou driver, comandado por um pino','Direto em um pino PWM','Em dois pinos digitais somados','No pino 3V3'], e:'Um pino fornece 20 mA com segurança. O transistor comanda a corrente maior.' },
+  { q:'O que acontece ao chamar analogWrite(4, 200)?', op:['O pino fica em HIGH, pois D4 não tem PWM','Sai PWM a 490 Hz','Sai uma tensão de 3,9 V','O programa não compila'], e:'Sem PWM, valores de 128 para cima viram HIGH, e os menores viram LOW.' },
+  { q:'Um pino em INPUT, sem nada ligado, mostra valores que mudam sozinhos. Qual é a solução?', op:['Usar INPUT_PULLUP ou um resistor externo','Trocar o ATmega328P','Aumentar a velocidade da serial','Usar analogWrite'], e:'Entrada solta flutua. O pull-up define o nível de repouso em HIGH.' },
+  { q:'Apertar RESET apaga o programa gravado?', op:['Não, a flash mantém o programa','Sim, e é preciso gravar de novo','Só se a USB estiver ligada','Só metade dele'], e:'O reset reinicia a execução. A RAM se perde, a flash permanece.' },
+  { q:'Por que o 16U2 usa cristal, e não um ressonador cerâmico?', op:['A USB exige erro de até 0,25%','O cristal é mais barato','O 16U2 roda a 32 MHz','O cristal consome menos'], e:'O ressonador erra cerca de 0,5%, o dobro do que a USB tolera.' },
+  { q:'Um sensor de 3,3 V não tolera 5 V. Onde alimentá-lo?', op:['No pino 3V3','No pino 5V','No pino IOREF','No pino VIN'], e:'O 3V3 fornece até 50 mA. Os sinais de 5 V para o sensor também precisam de conversor de nível.' },
+  { q:'Seu projeto usa a biblioteca Servo. Quais pinos perdem o PWM?', op:['D9 e D10','D5 e D6','D3 e D11','Todos'], e:'A biblioteca Servo assume o Timer1, que gera o PWM de D9 e D10.' },
+  { q:'Quantos pinos digitais a placa tem, contando os analógicos?', op:['20','14','6','28'], e:'D0 a D13 somam 14, e A0 a A5 também funcionam como digitais 14 a 19.' }
+];
+
+/* Cálculos do simulador, sem tela (testados em teste.js) */
+function br(v, c) { return v.toFixed(c == null ? 2 : c).replace('.', ','); }
+
+/* Energia: fontes {usb, jack (V ou 0), carga (mA)} */
+var Q_DIODO = 0.7, LIMIAR = 6.6, DROPOUT = 1.0, RTH = 60, T_AMB = 25;
+function energia(o) {
+  var vin = o.jack > Q_DIODO ? o.jack - Q_DIODO : 0, r = { vin: vin, limiar: vin > LIMIAR, fonte: 'nenhuma', v5: 0, calor: 0, temp: T_AMB, avisos: [] };
+  if (r.limiar || (vin && !o.usb)) {
+    r.fonte = 'jack'; r.v5 = Math.max(0, Math.min(5, vin - DROPOUT));
+    r.calor = (vin - r.v5) * o.carga / 1000; r.temp = T_AMB + r.calor * RTH;
+    if (r.v5 < 4.5) r.avisos.push('A fonte é baixa demais: o regulador não chega aos 5 V e a placa pode travar.');
+    if (o.jack > 12) r.avisos.push('Acima de 12 V o regulador esquenta muito, mesmo com pouca carga.');
+    if (r.temp >= 150) { r.avisos.push('O regulador passa de 150 °C e a proteção térmica desliga a saída.'); r.corte = true; r.v5 = 0; }
+    else if (r.temp >= 100) r.avisos.push('Regulador quente demais para o toque. Reduza a carga ou a tensão da fonte.');
+  } else if (o.usb) {
+    r.fonte = 'usb'; r.v5 = 5;
+    if (vin) r.avisos.push('Há fonte no jack, mas VIN não passa de 6,6 V: a chave continua na USB.');
+    if (o.carga > 500) { r.corte = true; r.v5 = 0; r.avisos.push('Mais de 500 mA: o polyfuse aquece e corta a energia.'); }
+  }
+  r.v33 = r.v5 > 3.5 ? 3.3 : 0;
+  return r;
+}
+
+/* PWM como o núcleo AVR do Arduino faz */
+function pwm(pino, v) {
+  var p = PINOS.filter(function (x) { return x.dig === pino; })[0];
+  if (p.pwm == null) return { pwm: false, duty: v < 128 ? 0 : 1, freq: 0 };
+  var f = p.pwm === 0 ? 16e6 / 64 / 256 : 16e6 / 64 / 510;
+  var d = v === 0 ? 0 : v === 255 ? 1 : p.pwm === 0 ? (v + 1) / 256 : v / 255; // rápido (T0) x fase correta
+  return { pwm: true, duty: d, freq: f, timer: p.pwm };
+}
+
+/* Conversor A/D de 10 bits */
+function adc(v, ref) { return Math.max(0, Math.min(1023, Math.floor(v * 1024 / ref + 1e-9))); }
+
+/* Registradores: R = {DDR:{B,C,D}, PORT:{B,C,D}}, ext = {PB5:'gnd'|'5v'} */
+function regsNovo() { return { DDR: { B: 0, C: 0, D: 0 }, PORT: { B: 0, C: 0, D: 0 } }; }
+function bit(R, reg, av) { return R[reg][av[1]] >> +av[2] & 1; }
+function poeBit(R, reg, av, v) { var m = 1 << +av[2]; R[reg][av[1]] = v ? R[reg][av[1]] | m : R[reg][av[1]] & ~m; }
+function modo(R, av) { return bit(R, 'DDR', av) ? 'OUTPUT' : bit(R, 'PORT', av) ? 'INPUT_PULLUP' : 'INPUT'; }
+function nivel(R, ext, av) { // 1, 0 ou null (flutuando)
+  if (bit(R, 'DDR', av)) return bit(R, 'PORT', av);
+  if (ext[av]) return ext[av] === '5v' ? 1 : 0;
+  return bit(R, 'PORT', av) ? 1 : null;
+}
+function curto(R, ext, av) { return !!(bit(R, 'DDR', av) && ext[av] && (ext[av] === '5v' ? 1 : 0) !== bit(R, 'PORT', av)); }
+
+/* Relógios: erro em % */
+function relogio(erro) { return { usb: Math.abs(erro) <= 0.25, uart: Math.abs(erro) <= 2, segDia: Math.abs(erro) / 100 * 86400 }; }
+
+/* Upload: roteiro conforme as condições */
+function roteiroUpload(o) {
+  var sincroniza = !o.modulo && (!o.cortada || o.manual);
+  var p = [
+    { t: 'O computador abre a porta serial', d: 'O IDE já compilou o sketch. O Blink ocupa 924 bytes. O avrdude abre a porta COM criada pelo 16U2.', via: ['usb-u2'] },
+    { t: 'O 16U2 baixa a linha DTR', d: 'Abrir a porta ativa o DTR. O capacitor de 100 nF transforma essa descida em um pulso curto no RESET.', via: o.cortada ? [] : ['u2-rst'] },
+    o.cortada && !o.manual ? { t: 'A placa não reinicia', d: 'A trilha RESET-EN está cortada: o pulso não chega, e o sketch antigo continua rodando.', via: [] }
+      : { t: 'O ATmega328P reinicia no bootloader', d: (o.cortada ? 'Você apertou RESET na hora certa. ' : '') + 'O bootloader ocupa 512 bytes da flash. Ele pisca o LED L e espera cerca de 1 segundo por um programa novo.', via: [], l: true }
+  ];
+  if (!sincroniza) {
+    p.push({ t: 'Falha na sincronização', erro: true, rx: true, via: ['usb-u2', 'u2-328'], d: o.modulo ? 'O módulo em D0 e D1 segura a linha serial, e os comandos chegam corrompidos.' : 'O bootloader não está rodando, e ninguém responde ao computador.', msg: 'avrdude: stk500_getsync() attempt 10 of 10: not in sync' });
+    return p;
+  }
+  p.push({ t: 'Sincronização a 115200 bps', d: 'O avrdude pergunta, o bootloader responde. O LED RX pisca na ida e o TX na volta.', via: ['usb-u2', 'u2-328'], rx: true, tx: true });
+  p.push({ t: 'Gravação da flash', d: 'O programa vai em páginas de 128 bytes: 924 bytes ocupam 8 páginas.', via: ['usb-u2', 'u2-328'], rx: true, pag: 8 });
+  p.push({ t: 'Verificação', d: 'O avrdude lê a flash de volta e compara byte a byte. Agora é o TX que mais pisca.', via: ['usb-u2', 'u2-328'], tx: true });
+  p.push({ t: 'O sketch novo começa', d: 'O bootloader passa o controle ao programa, que executa setup() e depois loop(). O LED L pisca a cada segundo.', via: [], blink: true, fim: true });
+  return p;
+}
+
+/* Desenho da placa em SVG (texto puro, sem tela, para poder testar)
+   Adaptado do pinout oficial da Arduino (© Arduino, CC BY-SA 4.0): https://docs.arduino.cc/resources/pinouts/A000066-full-pinout.pdf
+   Modificações do Lab4Bits: cores, textos, etiquetas, marca e animações.
+   Este desenho (função desenhaPlaca e o SVG que ela gera) está sob CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+   O logo do Lab4Bits identifica o autor e não é licenciado como marca. */
+function desenhaPlaca() {
+  function R(x, y, w, h, c, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" class="' + c + '"' + (r ? ' rx="' + r + '"' : '') + '/>'; }
+  function C(x, y, r, c) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" class="' + c + '"/>'; }
+  function T(x, y, s, t, c, rot) { return '<text x="' + x + '" y="' + y + '" font-size="' + s + '" class="' + (c || 'silk') + '"' + (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + '>' + t + '</text>'; }
+  function G(id, hit, miolo) {
+    var i = item(id);
+    return '<g class="c" data-id="' + id + '" tabindex="0" role="button" aria-label="' + i.n + '"><title>' + i.n + '</title>' + miolo +
+      R(hit[0], hit[1], hit[2], hit[3], 'hit', 6) + '</g>';
+  }
+  function smdV(x, y) { return R(x - 8, y - 21, 16, 42, 'pad', 1) + R(x - 8, y - 8, 16, 16, 'blk'); }
+  function smdH(x, y) { return R(x - 18, y - 8, 36, 16, 'pad', 1) + R(x - 8, y - 8, 16, 16, 'blk'); }
+  function rede(x, y) { var s = ''; for (var i = 0; i < 4; i++) s += R(x + 2 + i * 10, y, 6, 32, 'met'); return s + R(x, y + 8, 38, 16, 'blk', 1); }
+  function icsp(x, y, cols, rows) { var s = R(x, y, cols * 33 - 1, rows * 33 - 1, 'blk', 8); for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) s += C(x + 16 + i * 33, y + 16 + j * 33, 6, 'pino'); return s; }
+  function led(id, x, y, n, tx, ty) { return G(id, [x - 15, y - 24, 30, 48], R(x - 8, y - 21, 16, 42, 'pad', 1) + C(x, y, 26, 'halo halo-' + id) + C(x, y, 11, 'led led-' + id) + T(tx, ty, 15, n)); }
+  var s = '<defs><linearGradient id="gPcb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="pcb1"/><stop offset="1" class="pcb2"/></linearGradient>' +
+    '<linearGradient id="gMet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d949a"/><stop offset=".35" stop-color="#d7dcdf"/><stop offset="1" stop-color="#8b9298"/></linearGradient></defs>';
+  // contorno: recorte inferior como na placa real
+  s += '<path d="M411 163H1082Q1094 163 1094 175V1012Q1094 1023 1083 1023H936L904 1056H468L432 1023H411Q399 1023 399 1012V175Q399 163 411 163Z" class="pcb"/>';
+  [[432, 345], [1061, 357], [498, 1023], [862, 1023]].forEach(function (f) { s += C(f[0], f[1], 23, 'furo'); });
+  // marca do Lab4Bits na serigrafia (símbolo de lab4bits/fonte/marca/lab4bits-simbolo-fundo-escuro.svg)
+  s += '<g id="marca" aria-hidden="true"><g transform="translate(838 576) scale(.95)"><clipPath id="clipMarca"><path d="M52 14V46L24 96Q20 106 30 106H90Q100 106 96 96L68 46V14Z"/></clipPath>' +
+    '<path clip-path="url(#clipMarca)" d="M0 78H46V66H59V78H72V66H120V120H0Z" fill="#2DD4BF"/><path d="M57 51h7v7h-7zM59 38h5v5h-5zM56 27h4v4h-4z" fill="#FBBF24"/>' +
+    '<path d="M52 14V46L24 96Q20 106 30 106H90Q100 106 96 96L68 46V14M44 14H76" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M36.5 85.5h6.5v12h-6.5zM62.5 85.5h6.5v12h-6.5zM77 85.5h6.5v12h-6.5zM49.5 87h3.5v10.5M49 97.5h8" fill="none" stroke="#0F1B2D" stroke-width="3.2"/></g>' +
+    T(895, 726, 42, '<tspan fill="#2DD4BF">Lab</tspan><tspan fill="#FBBF24">4</tspan>Bits', 'silk b') + T(895, 758, 17, 'COMPATÍVEL', 'silk b') + T(895, 780, 17, 'com Arduino', 'silk b') + '</g>';
+  // alimentação
+  s += G('jack', [426, 130, 142, 190], R(432, 134, 130, 46, 'blk', 3) + R(445, 176, 104, 139, 'blk2', 3) + R(432, 134, 130, 9, 'met') + T(497, 250, 17, '7–12 V', 'chip'));
+  s += G('diodo', [412, 398, 42, 94], R(419, 400, 27, 88, 'met', 3) + R(417, 410, 32, 68, 'blk', 2) + R(417, 464, 32, 6, 'met'));
+  s += G('reg5', [580, 214, 92, 104], R(601, 218, 49, 24, 'met') + R(587, 290, 18, 25, 'met') + R(617, 290, 18, 25, 'met') + R(647, 290, 18, 25, 'met') + R(583, 237, 86, 59, 'blk', 2) + T(626, 273, 17, '5 V', 'chip'));
+  s += G('fuse', [694, 191, 101, 50], R(697, 198, 95, 36, 'met', 2) + R(713, 195, 63, 42, 'fus', 2) + T(745, 221, 14, '500', 'chip'));
+  s += G('mosfet', [722, 246, 46, 54], R(738, 250, 12, 16, 'met') + R(728, 282, 12, 15, 'met') + R(750, 282, 12, 15, 'met') + R(727, 262, 36, 24, 'blk', 2));
+  s += G('eletro', [476, 358, 96, 180], [403, 495].map(function (y) { return R(478, y - 40, 41, 80, 'blk') + C(518, y, 40, 'lata') + '<path d="M' + 488 + ' ' + (y - 26) + 'A40 40 0 0 0 488 ' + (y + 26) + 'Z" class="blk"/>' + T(528, y + 5, 14, '47 µF', 'esc'); }).join(''));
+  s += G('reg33', [582, 420, 42, 60], R(587, 424, 8, 50, 'met') + R(599, 424, 8, 16, 'met') + R(611, 424, 8, 50, 'met') + R(584, 438, 38, 23, 'blk', 2) + T(603, 455, 12, '3,3', 'chip'));
+  s += G('comp', [640, 382, 49, 82], [648, 656, 665, 673].map(function (x) { return R(x, 385, 5, 76, 'met'); }).join('') + R(643, 401, 43, 43, 'blk', 2) + C(651, 436, 3, 'pino'));
+  // USB e conversor
+  s += G('usb', [818, 78, 160, 206], R(823, 82, 150, 199, 'metal', 2) + [104, 122, 140, 158, 176, 194, 212, 230].map(function (y) { return R(823, y, 150, 5, 'risco'); }).join('') + T(898, 262, 20, 'USB', 'esc b'));
+  s += G('varis', [776, 305, 66, 46], smdV(788, 328) + smdV(831, 328));
+  s += G('rnusb', [848, 308, 46, 41], rede(852, 312));
+  var u = ''; for (var i = 0; i < 8; i++) u += R(823 + i * 7.4, 386, 4, 74, 'met') + R(814, 395 + i * 7.4, 74, 4, 'met');
+  s += G('u2', [812, 384, 78, 78], u + R(818, 390, 66, 66, 'blk', 2) + T(851, 429, 17, '16U2', 'chip'));
+  s += G('xtal', [707, 344, 68, 158], R(711, 348, 60, 149, 'met', 30) + R(717, 354, 48, 137, 'metal', 24) + T(746, 423, 15, '16 MHz', 'esc', -90));
+  s += G('jp2', [894, 386, 64, 66], [909, 942].map(function (x) { return C(x, 402, 12, 'met') + C(x, 435, 12, 'met') + C(x, 402, 6, 'furo') + C(x, 435, 6, 'furo'); }).join(''));
+  s += G('icsp2', [961, 350, 72, 104], icsp(965, 354, 2, 3));
+  s += G('reseten', [738, 504, 34, 46], R(744, 509, 22, 16, 'sol') + R(744, 529, 22, 16, 'sol') + R(753, 522, 4, 10, 'sol'));
+  s += G('c5', [776, 504, 24, 46], smdV(788, 527));
+  // processamento
+  s += G('botao', [1006, 180, 86, 126], [1018, 1080].map(function (x) { return R(x - 8, 184, 16, 120, 'met'); }).join('') + R(1010, 204, 78, 79, 'metal', 3) + '<circle cx="1049" cy="243" r="22" class="tecla"/>' + T(1049, 326, 14, 'RESET'));
+  var pr = ''; for (var k = 0; k < 14; k++) { var y = 543 + k * 33.15; pr += '<rect x="551" y="' + y + '" width="125" height="16" class="met perna" data-perna="e' + k + '"/>'; }
+  s += G('m328', [551, 528, 125, 475], pr + R(564, 532, 98, 468, 'blk', 3) + '<path d="M604 1000A8 8 0 0 1 620 1000Z" class="pcb"/>' + T(620, 766, 27, 'ATmega328P', 'chip b', -90));
+  s += G('resson', [690, 674, 60, 54], R(719, 677, 28, 47, 'met', 2) + R(722, 689, 22, 22, 'fus') + smdV(700, 701));
+  s += G('icsp1', [711, 972, 106, 72], icsp(715, 976, 3, 2));
+  s += G('dreset', [964, 312, 70, 34], R(967, 320, 60, 18, 'met', 3) + R(972, 316, 50, 25, 'blk', 2) + R(730, 927, 62, 18, 'met', 3) + R(735, 924, 50, 25, 'blk', 2) + R(727, 920, 68, 34, 'hit', 6));
+  s += G('rn', [688, 506, 46, 42], rede(692, 511) + rede(901, 511) + rede(811, 908) + R(897, 506, 46, 42, 'hit', 6) + R(807, 903, 46, 42, 'hit', 6));
+  s += G('smd', [775, 356, 26, 136], smdV(788, 377) + smdV(788, 422) + smdV(788, 468) + R(725, 677, 0, 0, 'pad') + smdV(990, 527) + smdV(815, 527) + smdV(989, 259));
+  s += led('ledrx', 843, 527, 'RX', 843, 500) + led('ledtx', 879, 527, 'TX', 879, 500) + led('ledl', 961, 527, 'L', 961, 500) + led('ledon', 875, 924, 'ON', 875, 897);
+  // conectores e pinos
+  s += R(416, 511, 33, 267, 'blk2') + R(416, 808, 33, 199, 'blk2') + R(1044, 391, 33, 331, 'blk2') + R(1044, 742, 33, 265, 'blk2');
+  s += '<g id="gTrilha"></g>';
+  PINOS.forEach(function (p) {
+    var e = p.lado === 'E', x = e ? 432 : 1061, cx = e ? 246 : 1150, pwm = p.pwm != null;
+    s += '<g class="c p p-' + p.tipo + '" data-id="' + p.id + '" tabindex="0" role="button" aria-label="Pino ' + p.n + '">' +
+      '<line x1="' + x + '" y1="' + p.y + '" x2="' + (e ? 342 : 1150) + '" y2="' + p.y + '" class="fio"/>' + R(x - 8, p.y - 8, 16, 16, 'hole', 1) +
+      R(cx, p.y - 14, 96, 28, 'et', 6) + T(cx + 48, p.y + 7, 20, (pwm ? '~' : '') + p.n, 'et-t') +
+      '<text x="' + (e ? 238 : 1254) + '" y="' + (p.y + 6) + '" font-size="17" class="et-2" style="text-anchor:' + (e ? 'end' : 'start') + '"></text>' +
+      R(e ? 116 : 1044, p.y - 16, e ? 333 : 333, 32, 'hit', 6) + '</g>';
+  });
+  return s + '<g id="gFluxo"></g>';
+}
+/* ponto da perna do DIP: pino 1 embaixo à direita (o chanfro fica para baixo) */
+function perna(n) { return n <= 14 ? [676, 982 - (n - 1) * 33.15] : [551, 551 + (n - 15) * 33.15]; }
+
+/* Tela */
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, painel = $('painel'), placa = $('placa');
+  placa.innerHTML = desenhaPlaca();
+  var ABAS = [['explorar', 'Explorar'], ['energia', 'Energia'], ['upload', 'Upload'], ['digital', 'Digital'], ['pwm', 'PWM'], ['adc', 'Analógico'], ['relogios', 'Relógios'], ['desafios', 'Desafios']];
+  var S = {
+    aba: 'explorar', sel: 'm328', cam: '',
+    en: { usb: true, jack: 9, temJack: false, carga: 100 },
+    up: { modulo: false, cortada: false, manual: false, passo: -1, prog: 0, auto: false },
+    R: regsNovo(), ext: {}, dp: 'd13', blink: false, blinkT: 0,
+    pw: { pino: 9, v: 64 }, ad: { pino: 'a0', v: 2.5, ref: 'DEFAULT', aref: 3.3 }, rel: 0.5,
+    qz: null
+  };
+  var luz = {};
+  function G(id) { return placa.querySelector('g[data-id="' + id + '"]'); }
+  function acende(id, v) { // 0 a 1
+    if (luz[id] === v) return; luz[id] = v;
+    placa.querySelector('.halo-' + id).style.opacity = v * .55; var l = placa.querySelector('.led-' + id); l.classList.toggle('lit', v > 0); l.style.fillOpacity = v > 0 ? .45 + v * .55 : 1;
+  }
+  function num(r, v) { return '<div><b>' + v + '</b>' + r + '</div>'; }
+  function faixa(id, r, min, max, passo, v, txt) { return '<div class="linha"><label for="' + id + '">' + r + '</label><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + passo + '" value="' + v + '"><output id="' + id + 'O" for="' + id + '">' + txt + '</output></div>'; }
+  function chk(id, v, r) { return '<label class="chk"><input type="checkbox" id="' + id + '"' + (v ? ' checked' : '') + '><span>' + r + '</span></label>'; }
+  function seletor(id, r, ops, v) { return '<label class="sub" for="' + id + '">' + r + ' </label><select id="' + id + '">' + ops.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
+  function liga(id, ev, f) { var e = $(id); if (e) e.addEventListener(ev, f); }
+  function cx(c, t) { return '<div class="cx ' + c + '">' + t + '</div>'; }
+
+  /* ---------- placa: seleção, camadas, trilhas ---------- */
+  function trilha(p) {
+    if (!p || !p.perna) return '';
+    var q = perna(p.perna), x = p.lado === 'E' ? 432 : 1061, esq = p.lado === 'E', dirLeg = p.perna <= 14, m;
+    if (esq === !dirLeg) { m = (x + q[0]) / 2; return '<path class="trilha" d="M' + x + ' ' + p.y + 'C' + m + ' ' + p.y + ' ' + m + ' ' + q[1] + ' ' + q[0] + ' ' + q[1] + '"/><circle class="alvo" cx="' + q[0] + '" cy="' + q[1] + '" r="11"/>'; }
+    m = esq ? q[0] + 60 : q[0] - 60; // contorna o chip
+    return '<path class="trilha" d="M' + x + ' ' + p.y + 'C' + (esq ? 560 : 860) + ' ' + p.y + ' ' + m + ' ' + (q[1] - 40) + ' ' + q[0] + ' ' + q[1] + '"/><circle class="alvo" cx="' + q[0] + '" cy="' + q[1] + '" r="11"/>';
+  }
+  function marca() {
+    placa.querySelectorAll('.c').forEach(function (g) {
+      var id = g.dataset.id, alvo = S.aba === 'explorar' ? S.sel : S.aba === 'digital' ? S.dp : S.aba === 'pwm' ? 'd' + S.pw.pino : S.aba === 'adc' ? S.ad.pino : null;
+      var it = item(id); g.classList.toggle('sel', id === alvo || (S.aba === 'explorar' && item(S.sel).x2 === id)); g.classList.toggle('fora', !naCamada(it, S.cam)); g.classList.remove('certo', 'errado');
+      if (it.lado) g.querySelector('.et-2').textContent = rotulo2(it, S.cam) || '';
+    });
+    var a = S.aba === 'explorar' ? item(S.sel) : S.aba === 'digital' ? item(S.dp) : S.aba === 'pwm' ? item('d' + S.pw.pino) : S.aba === 'adc' ? item(S.ad.pino) : null;
+    $('gTrilha').innerHTML = trilha(a && a.lado ? a : null);
+  }
+  function fluxo(lista) { $('gFluxo').innerHTML = lista.map(function (f) { return '<path class="fx0" d="' + f[1] + '"/><path class="fx fx-' + f[0] + '" d="' + f[1] + '"/>'; }).join(''); }
+  var VIA = {
+    usb: 'M898 270V300H812V216H745V273H695V340', jack: 'M497 310V332H432V444M432 470V500H466V340H626V300', reg: 'M626 230V206H682V340', vin: 'M466 500V758H432',
+    v5: 'M682 340V515H613V545', p5: 'M682 515H466V659H432', p33: 'M682 480H603V470', s33: 'M590 440H574V626H432',
+    'usb-u2': 'M865 270V390', 'u2-328': 'M851 456V480H800V1000H690V949H676', 'u2-rst': 'M818 440H788V527H755V600H690V982H676'
+  };
+
+  function camadas() {
+    $('camadas').innerHTML = CAMADAS.map(function (c) { return '<button data-cam="' + c.id + '" aria-pressed="' + (S.cam === c.id) + '" class="' + (S.cam === c.id ? 'on' : '') + '">' + c.n + '</button>'; }).join('');
+    $('camDesc').textContent = CAMADAS.filter(function (c) { return c.id === S.cam; })[0].d;
+  }
+  $('camadas').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.cam = b.dataset.cam; camadas(); marca(); });
+
+  /* ---------- abas ---------- */
+  var T = {};
+  T.explorar = function () {
+    var i = item(S.sel), h = '<h3>' + (i.lado ? 'Pino ' + (i.pwm != null ? '~' : '') + i.n : i.n) + '</h3><p class="sub" style="margin-top:2px">' + (i.cod2 ? i.cod2 + ' · ' : '') + i.t + '</p>', tags = [];
+    if (i.av) tags.push('porta ' + i.av); if (i.perna) tags.push('perna ' + i.perna + ' do chip'); if (i.dig != null) tags.push('digital ' + i.dig); if (i.pwm != null) tags.push('PWM Timer' + i.pwm);
+    if (i.adc != null) tags.push('ADC' + i.adc); if (i.int != null) tags.push('INT' + i.int); if (i.com) tags.push(i.barr + ' ' + i.com); if (i.x2) tags.push('mesmo pino que ' + item(i.x2).n);
+    if (tags.length) h += '<div class="tags">' + tags.map(function (t) { return '<span class="tag">' + t + '</span>'; }).join('') + '</div>';
+    h += '<p>' + i.d + '</p>';
+    var nums = i.lim || i.num; if (nums) h += '<dl>' + nums.map(function (l) { return '<dt>' + l[0] + '</dt><dd>' + l[1] + '</dd>'; }).join('') + '</dl>';
+    if (i.cod) h += '<pre>' + i.cod + '</pre>';
+    if (i.sem) h += cx('', '<b>E se não existisse?</b> ' + i.sem);
+    if (i.cuidado) h += cx('av', '<b>Cuidado:</b> ' + i.cuidado);
+    if (i.nota) h += '<p class="sub">' + i.nota + '</p>';
+    var ir = []; if (i.ir) ir.push(i.ir); if (i.av && i.dig != null && !i.ir) ir.push(['digital', 'Usar na aba Digital']); if (i.pwm != null) ir.push(['pwm', 'Gerar PWM']); if (i.adc != null) ir.push(['adc', 'Ler tensão']);
+    if (ir.length) h += '<div class="btn-row" style="margin-top:14px">' + ir.map(function (x) { return '<button data-ir="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    painel.innerHTML = h;
+  };
+
+  T.energia = function () {
+    var e = S.en;
+    painel.innerHTML = '<h3>De onde vem a energia</h3><p>Ligue e desligue as fontes e veja o caminho da corrente na placa.</p>' +
+      chk('enU', e.usb, 'Cabo USB ligado (5 V)') + chk('enJ', e.temJack, 'Fonte ligada no jack') +
+      faixa('enV', 'Tensão do jack', 5, 20, .5, e.jack, '') + faixa('enC', 'Carga no 5V', 10, 800, 10, e.carga, '') + '<div id="enR"></div>';
+    liga('enU', 'change', function () { e.usb = this.checked; calc(); }); liga('enJ', 'change', function () { e.temJack = this.checked; calc(); });
+    liga('enV', 'input', function () { e.jack = +this.value; e.temJack = true; $('enJ').checked = true; calc(); }); liga('enC', 'input', function () { e.carga = +this.value; calc(); });
+    function calc() {
+      var r = energia({ usb: e.usb, jack: e.temJack ? e.jack : 0, carga: e.carga }); $('enVO').textContent = br(e.jack, 1) + ' V'; $('enCO').textContent = e.carga + ' mA';
+      $('enR').innerHTML = '<div class="nums">' + num('fonte em uso', r.corte ? 'cortada' : { usb: 'USB', jack: 'jack', nenhuma: 'nenhuma' }[r.fonte]) + num('pino VIN', br(r.vin, 1) + ' V') + num('pino 5V', br(r.v5, 1) + ' V') + num('pino 3V3', br(r.v33, 1) + ' V') + num('calor no regulador', br(r.calor) + ' W') + num('regulador (estim.)', Math.round(r.temp) + ' °C') + '</div>' +
+        cx('', '<b>Comparador:</b> VIN ' + (r.limiar ? 'passa' : 'não passa') + ' de 6,6 V, então a chave da USB fica ' + (r.limiar ? 'aberta' : 'fechada') + '.') +
+        '<div class="avisos">' + r.avisos.map(function (a) { return cx('av', a); }).join('') + '</div><p class="sub">O calor é (VIN − 5 V) × corrente. A temperatura supõe 60 °C/W e ambiente a 25 °C. VIN é a tensão do jack menos 0,7 V do diodo.</p>';
+      var f = []; if (!r.corte && r.fonte !== 'nenhuma') { f = r.fonte === 'usb' ? [['usb', VIA.usb]] : [['jack', VIA.jack], ['v5', VIA.reg]]; f.push(['v5', VIA.v5], ['v5', VIA.p5]); if (r.v33) f.push(['v5', VIA.p33], ['v5', VIA.s33]); }
+      fluxo(f); acende('ledon', r.v5 > 3 ? Math.min(1, r.v5 / 5) : 0);
+    }
+    calc();
+  };
+
+  T.upload = function () {
+    var u = S.up, rot = roteiroUpload(u), p = u.passo, at = rot[p];
+    painel.innerHTML = '<h3>O caminho do upload</h3>' + chk('upM', u.modulo, 'Módulo Bluetooth ligado em D0 e D1') + chk('upC', u.cortada, 'Trilha RESET-EN cortada') + chk('upR', u.manual, 'Apertar o botão RESET na hora certa') +
+      '<div class="btn-row" style="margin-top:12px"><button class="pri" id="upGo">' + (u.auto ? 'Pausar' : 'Enviar sketch') + '</button><button id="upN"' + (p >= rot.length - 1 ? ' disabled' : '') + '>Próximo passo</button><button id="upZ">Recomeçar</button></div>' +
+      '<ol class="passos">' + rot.map(function (s, i) { return '<li class="' + (i < p ? 'feito' : i === p ? 'agora' + (s.erro ? ' erro' : '') : '') + '">' + s.t + '</li>'; }).join('') + '</ol>' +
+      (at ? cx(at.erro ? 'er' : at.fim ? 'ok' : '', at.d) + (at.pag ? '<div class="barra"><i id="upB" style="width:' + u.prog * 100 + '%"></i></div><p class="sub" id="upP"></p>' : '') + (at.msg ? '<pre>' + at.msg + '</pre>' : '') : cx('', 'Clique em Enviar sketch para acompanhar, ou avance um passo por vez.'));
+    function muda(k) { return function () { u[k] = this.checked; u.passo = -1; u.auto = false; T.upload(); }; }
+    liga('upM', 'change', muda('modulo')); liga('upC', 'change', muda('cortada')); liga('upR', 'change', muda('manual'));
+    liga('upGo', 'click', function () { if (u.auto) u.auto = false; else { u.auto = true; if (u.passo < 0 || u.passo >= rot.length - 1) vai(0); } T.upload(); });
+    liga('upN', 'click', function () { u.auto = false; vai(Math.min(rot.length - 1, u.passo + 1)); T.upload(); }); liga('upZ', 'click', function () { u.auto = false; u.passo = -1; T.upload(); });
+    fluxo(at ? at.via.map(function (v) { return ['dado', VIA[v]]; }) : []);
+  };
+  function vai(n) { S.up.passo = n; S.up.prog = 0; S.up.t0 = performance.now(); }
+
+  var DIGS = PINOS.filter(function (p) { return p.dig != null; }).sort(function (a, b) { return a.dig - b.dig; });
+  T.digital = function () {
+    var p = item(S.dp), av = p.av, R = S.R, m = modo(R, av), nv = nivel(R, S.ext, av), sh = curto(R, S.ext, av), ex = S.ext[av] || '', L = av[1];
+    var cod = { OUTPUT: 'pinMode(' + p.n.replace('D', '') + ', OUTPUT);\ndigitalWrite(' + p.n.replace('D', '') + ', ' + (bit(R, 'PORT', av) ? 'HIGH' : 'LOW') + ');\n\n// o mesmo, direto nos registradores\nDDR' + L + '  |=  (1 << ' + av + ');\nPORT' + L + (bit(R, 'PORT', av) ? ' |=  (1 << ' : ' &= ~(1 << ') + av + ');',
+      INPUT: 'pinMode(' + p.n.replace('D', '') + ', INPUT);\nint v = digitalRead(' + p.n.replace('D', '') + ');\n\n// o mesmo, direto nos registradores\nDDR' + L + '  &= ~(1 << ' + av + ');\nPORT' + L + ' &= ~(1 << ' + av + ');', INPUT_PULLUP: 'pinMode(' + p.n.replace('D', '') + ', INPUT_PULLUP);\nint v = digitalRead(' + p.n.replace('D', '') + ');\n\n// o mesmo, direto nos registradores\nDDR' + L + '  &= ~(1 << ' + av + ');\nPORT' + L + ' |=  (1 << ' + av + ');' }[m];
+    function b(attr, v, t, on, dis) { return '<button ' + attr + '="' + v + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '"' + (dis ? ' disabled' : '') + '>' + t + '</button>'; }
+    var h = '<h3>Entrada, saída e registradores</h3><p>Escolha um pino aqui ou clique nele na placa.</p><div class="btn-row" style="margin-top:10px">' + seletor('dgP', 'Pino', DIGS.map(function (d) { return [d.id, d.n + ' (' + d.av + ')']; }), p.id) + '<button id="dgB" class="' + (S.blink ? 'on' : '') + '">' + (S.blink ? 'Parar Blink' : 'Blink no D13') + '</button><button id="dgZ">RESET</button></div>' +
+      '<h4>pinMode</h4><div class="btn-row">' + ['INPUT', 'INPUT_PULLUP', 'OUTPUT'].map(function (x) { return b('data-modo', x, x, m === x); }).join('') + '</div>' +
+      '<h4>digitalWrite</h4><div class="btn-row">' + b('data-wr', 1, 'HIGH', m === 'OUTPUT' && bit(R, 'PORT', av), m !== 'OUTPUT') + b('data-wr', 0, 'LOW', m === 'OUTPUT' && !bit(R, 'PORT', av), m !== 'OUTPUT') + '</div>' +
+      '<h4>Ligado ao pino, por fora</h4><div class="btn-row">' + b('data-ext', '', 'nada', !ex) + b('data-ext', 'gnd', 'GND (botão apertado)', ex === 'gnd') + b('data-ext', '5v', '5V', ex === '5v') + '</div>' +
+      cx(sh ? 'er' : nv == null ? 'av' : 'ok', sh ? '<b>Curto-circuito.</b> O pino empurra um nível e o fio impõe o outro. A corrente passa dos 40 mA e pode queimar o pino.' : nv == null ? '<b>Flutuando.</b> digitalRead() devolve 0 ou 1 ao acaso. Use INPUT_PULLUP.' : '<b>' + p.n + ' em ' + (nv ? 'HIGH (5 V)' : 'LOW (0 V)') + '.</b> ' + (m === 'OUTPUT' ? 'Nível imposto pelo programa.' : ex ? 'Nível imposto pelo circuito externo.' : 'Nível mantido pelo pull-up interno, de 20 a 50 kΩ.'));
+    h += '<h4>Registradores da porta ' + L + ' (clique em um bit para trocá-lo)</h4><table class="regs"><tr><th></th>';
+    for (var i = 7; i >= 0; i--) h += '<th class="' + (i === +av[2] ? 'foco' : '') + '">' + i + '</th>'; h += '</tr>';
+    ['DDR', 'PORT', 'PIN'].forEach(function (r) {
+      h += '<tr><th>' + r + L + '</th>'; for (var i = 7; i >= 0; i--) { var a = 'P' + L + i, livre = DIGS.some(function (d) { return d.av === a; }), c = i === +av[2] ? ' class="foco"' : '';
+        if (!livre) h += '<td' + c + '>–</td>'; else if (r === 'PIN') { var n = nivel(R, S.ext, a); h += '<td' + c + '><span class="' + (n ? 'um' : '') + '">' + (n == null ? '?' : n) + '</span></td>'; }
+        else h += '<td' + c + '><button data-reg="' + r + '" data-bit="' + a + '" aria-label="' + r + L + ' bit ' + i + '" class="' + (bit(R, r, a) ? 'on' : '') + '">' + bit(R, r, a) + '</button></td>'; } h += '</tr>';
+    });
+    h += '</table><p class="sub">DDR define a direção, PORT escreve ou liga o pull-up, PIN lê.' + (L === 'B' ? ' PB6 e PB7 ficam com o ressonador.' : L === 'C' ? ' PC6 é o RESET, e PC7 não existe.' : '') + '</p><pre>' + cod + '</pre>';
+    var st = painel.scrollTop; painel.innerHTML = h; painel.scrollTop = st;
+    liga('dgP', 'change', function () { S.dp = this.value; T.digital(); marca(); });
+    liga('dgB', 'click', function () { S.blink = !S.blink; if (S.blink) { S.dp = 'd13'; delete S.ext.PB5; poeBit(R, 'DDR', 'PB5', 1); poeBit(R, 'PORT', 'PB5', 1); S.blinkT = performance.now(); } T.digital(); marca(); });
+    liga('dgZ', 'click', function () { S.R = regsNovo(); S.blink = false; T.digital(); });
+    if (!S.blink) acende('ledl', nivel(R, S.ext, 'PB5') ? 1 : 0); else acende('ledl', bit(R, 'PORT', 'PB5'));
+  };
+
+  T.pwm = function () {
+    var w = S.pw;
+    painel.innerHTML = '<h3>PWM: ligar e desligar rápido</h3><p>O pino só sabe ser 0 ou 5 V. Alternando depressa, a média simula um valor intermediário.</p><div class="btn-row" style="margin-top:10px">' + seletor('pwP', 'Pino', DIGS.filter(function (d) { return d.dig < 14; }).map(function (d) { return [d.dig, (d.pwm != null ? '~' : '') + d.n + (d.pwm != null ? '' : ' (sem PWM)')]; }), w.pino) + '</div>' +
+      faixa('pwV', 'analogWrite', 0, 255, 1, w.v, '') + '<svg class="onda" id="pwO" viewBox="0 0 440 150" preserveAspectRatio="none"></svg><div id="pwR"></div>';
+    liga('pwP', 'change', function () { w.pino = +this.value; calc(); marca(); }); liga('pwV', 'input', function () { w.v = +this.value; calc(); });
+    function calc() {
+      var r = pwm(w.pino, w.v), n = 4 * r.freq / 1000, d = 'M20 ', y = function (v) { return v ? 30 : 110; }; $('pwVO').textContent = w.v;
+      if (!r.pwm || r.duty === 0 || r.duty === 1) d += y(r.duty) + 'H420'; else { d = 'M20 110'; for (var i = 0; i < n; i++) { var x = 20 + i * 400 / n, X = Math.min(420, x + r.duty * 400 / n), F = Math.min(420, 20 + (i + 1) * 400 / n); d += 'H' + x + 'V30H' + X + 'V110H' + F; } }
+      $('pwO').innerHTML = '<path d="M20 110H420" stroke="#3c4642"/><path d="' + d + '" fill="none" stroke="#7df0b8" stroke-width="2.5"/><path d="M20 ' + (110 - r.duty * 80) + 'H420" stroke="#ffc531" stroke-width="2" stroke-dasharray="7 5"/><text x="20" y="20">5 V</text><text x="290" y="20" style="fill:#ffc531">média ' + br(r.duty * 5) + ' V</text><text x="20" y="136">0 ms</text><text x="386" y="136">4 ms</text>';
+      $('pwR').innerHTML = '<div class="nums">' + num('ciclo ativo', br(r.duty * 100, 1) + '%') + num('tensão média', br(r.duty * 5) + ' V') + num('frequência', r.pwm ? Math.round(r.freq) + ' Hz' : '–') + num('gerado por', r.pwm ? 'Timer' + r.timer : 'nada') + '</div>' +
+        '<h4>Brilho de um LED neste pino</h4><div class="barra"><i style="width:100%;background:#ffc531;opacity:' + r.duty + '"></i></div>' +
+        (r.pwm ? cx('', ['O Timer0 também conta o millis() e o delay(). Por isso D5 e D6 têm outra frequência, e mudá-la altera o tempo do programa.', 'O Timer1 é usado pela biblioteca Servo. Com ela, D9 e D10 perdem o PWM.', 'O Timer2 é usado por tone(). Durante o som, D3 e D11 perdem o PWM.'][r.timer]) : cx('av', 'D' + w.pino + ' não tem PWM: abaixo de 128 vira LOW, de 128 para cima vira HIGH.')) + '<pre>analogWrite(' + w.pino + ', ' + w.v + ');</pre>';
+    }
+    calc();
+  };
+
+  T.adc = function () {
+    var a = S.ad;
+    painel.innerHTML = '<h3>Da tensão ao número</h3><p>O conversor compara a tensão do pino com uma referência e devolve um valor de 0 a 1023.</p><div class="btn-row" style="margin-top:10px">' + seletor('adP', 'Pino', [0, 1, 2, 3, 4, 5].map(function (i) { return ['a' + i, 'A' + i]; }), a.pino) + seletor('adR', 'Referência', [['DEFAULT', 'DEFAULT (5 V)'], ['INTERNAL', 'INTERNAL (1,1 V)'], ['EXTERNAL', 'EXTERNAL (AREF)']], a.ref) + '</div>' +
+      faixa('adV', 'Potenciômetro', 0, 5, .01, a.v, '') + faixa('adX', 'Tensão em AREF', 1, 5, .1, a.aref, '') + '<div id="adS"></div>';
+    liga('adP', 'change', function () { a.pino = this.value; calc(); marca(); }); liga('adR', 'change', function () { a.ref = this.value; calc(); });
+    liga('adV', 'input', function () { a.v = +this.value; calc(); }); liga('adX', 'input', function () { a.aref = +this.value; calc(); });
+    function calc() {
+      var ref = { DEFAULT: 5, INTERNAL: 1.1, EXTERNAL: a.aref }[a.ref], n = adc(a.v, ref), bin = ('000000000' + n.toString(2)).slice(-10); $('adX').disabled = a.ref !== 'EXTERNAL'; $('adVO').textContent = br(a.v) + ' V'; $('adXO').textContent = a.ref === 'EXTERNAL' ? br(a.aref, 1) + ' V' : '–';
+      $('adS').innerHTML = '<div class="nums">' + num('analogRead(' + a.pino.toUpperCase() + ')', n) + num('cada passo vale', br(ref / 1024 * 1000) + ' mV') + num('valor em binário', '<span style="font-size:15px">' + bin.slice(0, 2) + ' ' + bin.slice(2, 6) + ' ' + bin.slice(6) + '</span>') + '</div><div class="barra"><i style="width:' + n / 1023 * 100 + '%"></i></div>' +
+        cx('', 'Conta: ' + br(a.v) + ' ÷ ' + br(ref, 1) + ' × 1024 = ' + br(a.v / ref * 1024, 1) + (a.v >= ref ? ', limitado a 1023' : '')) +
+        (a.v > ref ? cx('av', '<b>Saturado.</b> Acima da referência o valor fica em 1023 e a informação se perde.') : a.ref === 'INTERNAL' ? cx('ok', 'Referência de 1,1 V: passos cerca de 4,5 vezes menores, boa para sinais fracos.') : '') +
+        (a.ref === 'EXTERNAL' ? cx('av', 'Com tensão em AREF, chame analogReference(EXTERNAL) antes de qualquer analogRead(), para não causar um curto interno.') : '') +
+        '<pre>' + (a.ref === 'DEFAULT' ? '' : 'analogReference(' + a.ref + ');\n') + 'int n = analogRead(' + a.pino.toUpperCase() + ');\nfloat volts = n * ' + ref.toFixed(1) + ' / 1024;</pre><p class="sub">Cada leitura leva cerca de 0,1 ms.</p>';
+    }
+    calc();
+  };
+
+  T.relogios = function () {
+    painel.innerHTML = '<h3>Por que há dois relógios</h3><p>Cada microcontrolador tem o seu. Os dois marcam 16 MHz, mas com precisões diferentes. Mude o erro e veja o que ainda funciona.</p>' + faixa('reE', 'Erro do relógio', 0, 3, .05, S.rel, '') + '<div class="btn-row" style="margin-top:10px"><button data-err="0.005">Cristal do 16U2</button><button data-err="0.5">Ressonador do 328P</button></div><div id="reS"></div>';
+    liga('reE', 'input', function () { S.rel = +this.value; calc(); });
+    painel.querySelectorAll('[data-err]').forEach(function (b) { b.onclick = function () { S.rel = +b.dataset.err; $('reE').value = S.rel; calc(); }; });
+    function calc() { var r = relogio(S.rel); $('reEO').textContent = br(S.rel, S.rel < .05 && S.rel > 0 ? 3 : 2) + '%';
+      $('reS').innerHTML = '<div class="nums">' + num('o millis() desvia', S.rel ? (r.segDia < 60 ? br(r.segDia, 1) + ' s/dia' : br(r.segDia / 60, 1) + ' min/dia') : 'zero') + '</div>' + cx(r.usb ? 'ok' : 'er', '<b>USB (tolera 0,25%):</b> ' + (r.usb ? 'funciona.' : 'fora da especificação. O computador pode não reconhecer a placa.')) + cx(r.uart ? 'ok' : 'er', '<b>Serial UART (tolera cerca de 2%):</b> ' + (r.uart ? 'funciona.' : 'aparecem caracteres trocados no Monitor Serial.')) +
+        '<p>O ressonador é menor e mais barato, e seu erro típico de 0,5% basta para a serial. A USB é mais exigente, e por isso o 16U2 recebeu o cristal.</p>' + cx('av', '<b>Na prática:</b> não use millis() para marcar as horas por dias seguidos. Para isso, ligue um módulo RTC, como o DS3231, no I²C.'); }
+    calc();
+  };
+
+  function sorteia(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; }
+  function novaRodada() { S.qz = { l: sorteia(QUIZ).slice(0, 10).map(function (q) { return { q: q, ops: q.op ? sorteia(q.op) : null }; }), i: 0, pts: 0, resp: null, erros: [] }; }
+  T.desafios = function () {
+    if (!S.qz) novaRodada(); var z = S.qz;
+    if (z.i >= z.l.length) { painel.innerHTML = '<h3>' + z.pts + ' de ' + z.l.length + ' certas</h3>' + (z.erros.length ? '<p>Para revisar:</p>' + z.erros.map(function (q) { return cx('', '<b>' + q.q + '</b><br>' + q.e); }).join('') : '<p>Nenhum erro nesta rodada.</p>') + '<div class="btn-row" style="margin-top:14px"><button class="pri" id="qzN">Nova rodada</button></div>'; liga('qzN', 'click', function () { novaRodada(); T.desafios(); }); return; }
+    var a = z.l[z.i], q = a.q, r = z.resp;
+    painel.innerHTML = '<p class="sub" style="margin-top:0">Desafio ' + (z.i + 1) + ' de ' + z.l.length + ' · ' + z.pts + ' certas</p><h3 style="margin-top:6px;line-height:1.35">' + q.q + '</h3>' +
+      (a.ops ? '<div class="ops">' + a.ops.map(function (o, i) { return '<button data-op="' + i + '"' + (r ? ' disabled' : '') + ' class="' + (r && o === q.op[0] ? 'certo' : r && o === r.v ? 'errado' : '') + '">' + o + '</button>'; }).join('') + '</div>' : r ? '' : cx('', 'Responda clicando na placa.')) +
+      (r ? cx(r.ok ? 'ok' : 'er', '<b>' + (r.ok ? 'Certo.' : 'Ainda não.') + '</b> ' + (a.ops || r.ok ? '' : 'Você clicou em ' + item(r.v).n + '. ') + q.e) + '<div class="btn-row" style="margin-top:14px"><button class="pri" id="qzP">' + (z.i === z.l.length - 1 ? 'Ver resultado' : 'Próximo') + '</button></div>' : '');
+    liga('qzP', 'click', function () { z.i++; z.resp = null; marca(); T.desafios(); });
+  };
+  function responde(v, certo) { var z = S.qz; if (z.resp) return; z.resp = { v: v, ok: certo }; if (certo) z.pts++; else z.erros.push(z.l[z.i].q); T.desafios(); }
+
+  /* ---------- navegação ---------- */
+  function abas() { $('abas').innerHTML = ABAS.map(function (a) { return '<button role="tab" data-aba="' + a[0] + '" aria-selected="' + (S.aba === a[0]) + '" class="' + (S.aba === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join(''); }
+  function abre(aba) {
+    S.aba = aba; S.up.auto = false; S.blink = false;
+    fluxo([]); acende('ledon', 1); ['ledl', 'ledtx', 'ledrx'].forEach(function (l) { acende(l, 0); });
+    if (aba === 'desafios') { S.cam = ''; camadas(); }
+    abas(); marca(); painel.scrollTop = 0; T[aba]();
+  }
+  function hash(h) { try { history.replaceState(null, '', '#' + h); } catch (e) {} }
+  function mostra(id) { S.sel = id; abre('explorar'); hash(id); }
+  $('abas').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { abre(b.dataset.aba); hash(b.dataset.aba); } });
+  function clica(id) {
+    var p = item(id);
+    if (S.aba === 'desafios') { var z = S.qz, a = z && z.l[z.i]; if (!a || !a.q.ok || z.resp) return; var certo = a.q.ok.indexOf(id) >= 0; responde(id, certo); if (!certo) G(id).classList.add('errado'); a.q.ok.forEach(function (i) { G(i).classList.add('certo'); }); return; }
+    if (S.aba === 'digital' && p.dig != null) { S.dp = id; T.digital(); marca(); return; }
+    if (S.aba === 'pwm' && id[0] === 'd' && p.dig != null) { S.pw.pino = p.dig; T.pwm(); marca(); return; }
+    if (S.aba === 'adc' && p.adc != null) { S.ad.pino = id; T.adc(); marca(); return; }
+    mostra(id);
+    if (window.innerWidth <= 1000) painel.querySelector('h3').scrollIntoView({ block: 'center' });
+  }
+  placa.addEventListener('click', function (e) { var g = e.target.closest('.c'); if (g) clica(g.dataset.id); });
+  placa.addEventListener('keydown', function (e) { var g = e.target.closest('.c'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clica(g.dataset.id); } });
+  painel.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var d = b.dataset, av = S.aba === 'digital' ? item(S.dp).av : null;
+    if (d.ir) { var i = item(S.sel); if (d.ir === 'digital') S.dp = i.dig != null ? i.id : 'd13'; if (d.ir === 'pwm') S.pw.pino = i.dig; if (d.ir === 'adc') S.ad.pino = i.id; abre(d.ir); hash(d.ir); }
+    else if (d.op != null) { var a = S.qz.l[S.qz.i], v = a.ops[+d.op]; responde(v, v === a.q.op[0]); }
+    else if (d.modo || d.wr != null || d.ext != null || d.reg) {
+      S.blink = false;
+      if (d.modo) { poeBit(S.R, 'DDR', av, d.modo === 'OUTPUT'); poeBit(S.R, 'PORT', av, d.modo === 'INPUT_PULLUP'); }
+      if (d.wr != null) poeBit(S.R, 'PORT', av, +d.wr);
+      if (d.ext != null) { if (d.ext) S.ext[av] = d.ext; else delete S.ext[av]; }
+      if (d.reg) { poeBit(S.R, d.reg, d.bit, !bit(S.R, d.reg, d.bit)); S.dp = DIGS.filter(function (x) { return x.av === d.bit; })[0].id; marca(); }
+      T.digital();
+    }
+  });
+
+  /* ---------- tabelas ---------- */
+  $('tabPinos').innerHTML = '<thead><tr><th>Pino</th><th>Porta</th><th>Perna</th><th>PWM</th><th>Outras funções</th><th>Para que serve</th></tr></thead><tbody>' + PINOS.map(function (p) { var o = []; if (p.adc != null) o.push('ADC' + p.adc); if (p.com) o.push(p.barr + ' ' + p.com); if (p.int != null) o.push('INT' + p.int); if (p.id === 'd13') o.push('LED L'); return '<tr data-v="' + p.id + '"><td><button>' + p.n + '</button></td><td>' + (p.av || '–') + '</td><td>' + (p.perna || '–') + '</td><td>' + (p.pwm != null ? FREQ[p.pwm] : '–') + '</td><td>' + (o.join(', ') || '–') + '</td><td>' + p.t + '</td></tr>'; }).join('') + '</tbody>';
+  $('listaComps').innerHTML = COMPS.map(function (c) { return '<button data-v="' + c.id + '"><b>' + c.n + '</b><span>' + c.t + '</span></button>'; }).join('');
+  ['tabPinos', 'listaComps'].forEach(function (i) { $(i).addEventListener('click', function (e) { var v = e.target.closest('[data-v]'); if (v) { S.cam = ''; camadas(); mostra(v.dataset.v); document.querySelector('.main-grid').scrollIntoView({ block: 'start' }); } }); });
+
+  /* ---------- tempo ---------- */
+  function quadro(t) {
+    if (S.aba === 'upload') {
+      var u = S.up, rot = roteiroUpload(u), a = rot[u.passo], q = Math.floor(t / 90) % 2;
+      if (a) {
+        var dt = t - u.t0, dur = a.pag ? 4500 : 3200;
+        if (a.pag) { u.prog = Math.min(1, dt / 4000); var pg = Math.floor(u.prog * 8); if ($('upB')) { $('upB').style.width = u.prog * 100 + '%'; $('upP').textContent = 'Página ' + pg + ' de 8 · ' + Math.min(924, pg * 128) + ' de 924 bytes'; } }
+        acende('ledrx', a.rx && q && !(a.pag && u.prog >= 1) ? 1 : 0); acende('ledtx', a.tx && !q ? 1 : 0);
+        acende('ledl', a.l ? (dt < 900 && Math.floor(dt / 150) % 2 === 0 ? 1 : 0) : a.blink ? (Math.floor(dt / 1000) % 2 === 0 ? 1 : 0) : 0);
+        if (u.auto && dt > dur) { if (u.passo < rot.length - 1) vai(u.passo + 1); if (u.passo >= rot.length - 1) u.auto = false; T.upload(); }
+      } else ['ledrx', 'ledtx', 'ledl'].forEach(function (l) { acende(l, 0); });
+    }
+    if (S.aba === 'digital' && S.blink && t - S.blinkT >= 1000) { S.blinkT = t; poeBit(S.R, 'PORT', 'PB5', !bit(S.R, 'PORT', 'PB5')); if (!painel.contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') T.digital(); else acende('ledl', bit(S.R, 'PORT', 'PB5')); }
+    requestAnimationFrame(quadro);
+  }
+  function rota() { var h = decodeURIComponent(location.hash.slice(1)).replace(/^perfil=/, ''); if (T[h]) abre(h); else if (item(h)) { S.sel = h; abre('explorar'); } else abre('explorar'); }
+  window.addEventListener('hashchange', rota);
+  camadas(); rota(); requestAnimationFrame(quadro);
+})();
+
+</script>
+<footer class="bb-foot">Simulador · versão 1.1.4 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações), exceto o desenho da placa, adaptado do <a href="https://docs.arduino.cc/resources/pinouts/A000066-full-pinout.pdf" target="_blank" rel="noopener">pinout oficial da Arduino</a> (© Arduino) e licenciado sob <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a> · <a href="../../">Lab4Bits</a><br>Arduino® é marca da Arduino S.r.l. Citação apenas descritiva: projeto educacional independente, sem vínculo com os titulares nem aprovação deles.</footer>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Smart Lamp no FIWARE Made Simple: simulador do exemplo</title>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Internet das Coisas</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="smart-lamp-fiware.html">Abrir o simulador</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria-o-exemplo-da-smart-lamp">Teoria: o exemplo da Smart Lamp</a><ol class="part-sub"><li><a href="#11-o-que-é-a-smart-lamp">O que é a Smart Lamp</a></li><li><a href="#12-os-componentes-e-as-camadas">Os componentes e as camadas</a></li><li><a href="#13-provisionamento-o-que-o-iot-agent-precisa-saber">Provisionamento: o que o IoT Agent precisa saber</a></li><li><a href="#14-ultralight-20-e-os-tópicos-mqtt">UltraLight 2.0 e os tópicos MQTT</a></li><li><a href="#15-o-caminho-da-telemetria-1-a-6">O caminho da telemetria (1 a 6)</a></li><li><a href="#16-o-caminho-do-comando-a-a-e">O caminho do comando (A a E)</a></li><li><a href="#17-o-que-o-simulador-simplifica">O que o simulador simplifica</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-barra-superior">Barra superior</a></li><li><a href="#22-a-collection">A collection</a></li><li><a href="#23-o-diagrama">O diagrama</a></li><li><a href="#24-o-esp32">O ESP32</a></li><li><a href="#25-abas-e-dashboard">Abas e dashboard</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--o-tour-guiado"><span class="n">01</span>O tour guiado</a></li><li><a href="#experimento-2--por-que-a-medida-é-descartada"><span class="n">02</span>Por que a medida é descartada</a></li><li><a href="#experimento-3--estado-atual--histórico"><span class="n">03</span>Estado atual × histórico</a></li><li><a href="#experimento-4--o-comando-e-o-pending"><span class="n">04</span>O comando e o PENDING</a></li><li><a href="#experimento-5--firmware-sem-confirmação"><span class="n">05</span>Firmware sem confirmação</a></li><li><a href="#experimento-6--placa-fora-do-ar"><span class="n">06</span>Placa fora do ar</a></li><li><a href="#experimento-7--a-apikey-errada"><span class="n">07</span>A apikey errada</a></li><li><a href="#experimento-8--subscription-duplicada"><span class="n">08</span>Subscription duplicada</a></li><li><a href="#experimento-9--sem-esp32-o-dispositivo-http"><span class="n">09</span>Sem ESP32: o dispositivo HTTP</a></li><li><a href="#experimento-10--limpeza-na-ordem-certa"><span class="n">10</span>Limpeza na ordem certa</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Internet das Coisas</div>
+  <h1>Smart Lamp no FIWARE Made Simple: simulador do exemplo</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="smart-lamp-fiware.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="smart-lamp-fiware.png" alt="Simulador da Smart Lamp com a plataforma já provisionada: à esquerda a collection do Postman com 2.1, 2.3 e 2.6 concluídas, à direita o diagrama de arquitetura do FIWARE Made Simple com as camadas Aplicação, Back-end e IoT, a telemetria numerada de 1 a 6, o comando de A a E e o LED do ESP32 aceso"></figure><p class="capa-leg"><i>O mesmo exemplo do repositório, peça por peça: a collection do Postman (pastas 0 a 6), o diagrama de arquitetura com a telemetria numerada de 1 a 6 e o comando de A a E e, mais abaixo na página, o firmware <code>smart_lamp.ino</code> rodando num ESP32 virtual e o <code>dashboard.py</code> lendo o STH-Comet. Ver o <a href="#experimento-1--o-tour-guiado">Experimento 1</a>.</i></p>
+</header>
+
+<section id="1-teoria-o-exemplo-da-smart-lamp">
+<h2><span class="num">PARTE 1</span>Teoria: o exemplo da Smart Lamp</h2>
+<h3 id="11-o-que-é-a-smart-lamp">1.1 O que é a Smart Lamp</h3>
+<p>A Smart Lamp é o exemplo de ponta a ponta do <b>FIWARE Made Simple</b>. Um ESP32 lê um <b>LDR</b> (sensor de luz) no GPIO34 e controla um <b>LED</b> no GPIO2. A placa faz duas coisas:</p>
+<ul><li><b>Mede:</b> publica a luminosidade (0 a 100) a cada 5 s e o estado do LED (<code>on</code>/<code>off</code>) a cada 60 s e sempre que ele muda.</li><li><b>Atua:</b> recebe os comandos <code>on</code> e <code>off</code> vindos da plataforma, acende ou apaga o LED e confirma.</li></ul>
+<p>A mesma lâmpada aparece na plataforma como a entidade <b><code>urn:ngsi-ld:Lamp:001</code></b>, do tipo <code>Lamp</code>, com os atributos <code>luminosity</code> e <code>state</code> e os comandos <code>on</code> e <code>off</code>. O simulador usa exatamente os nomes, portas, tópicos e corpos de requisição do repositório.</p>
+<h3 id="12-os-componentes-e-as-camadas">1.2 Os componentes e as camadas</h3>
+<p>O diagrama do simulador reproduz o diagrama de arquitetura do repositório, em três faixas:</p>
+<div class="tbl"><table><tr><th>Camada</th><th>Componente</th><th>Porta</th><th>Papel</th></tr><tr><td>Aplicação</td><td>Postman, scripts, <code>dashboard.py</code>, Compass</td><td>—</td><td>provisionam, consultam e mandam comandos</td></tr><tr><td>Back-end (cloud)</td><td><b>Orion Context Broker</b> 4.5</td><td>1026</td><td>guarda o <b>estado atual</b> das entidades (NGSI-v2)</td></tr><tr><td></td><td><b>IoT Agent UltraLight</b> 3.7</td><td>4041 (API) · 7896 (HTTP)</td><td>traduz UltraLight ↔ NGSI-v2 e repassa comandos</td></tr><tr><td></td><td><b>STH-Comet</b> 2.11</td><td>8666</td><td>guarda o <b>histórico</b> de curto prazo</td></tr><tr><td></td><td>Mosquitto 2.0</td><td>1883 · 9001 (WebSocket)</td><td>broker MQTT</td></tr><tr><td></td><td>MongoDB (contexto)</td><td>interna</td><td>bancos <code>orion-smart</code> e <code>iotagentul</code></td></tr><tr><td></td><td>MongoDB (histórico)</td><td>27017</td><td>bancos <code>sth_&lt;service&gt;</code>, com usuário</td></tr><tr><td>IoT (edge)</td><td>ESP32 + LDR + LED</td><td>—</td><td>mede e atua</td></tr></table></div>
+<p>Os componentes do back-end rodam no Docker Compose numa rede interna chamada <code>fiware</code>. Dentro dela eles se acham <b>pelo nome do serviço</b> (<code>orion:1026</code>, <code>iot-agent:4041</code>, <code>sth-comet:8666</code>, <code>mosquitto:1883</code>). Por isso a subscription aponta para <code>http://sth-comet:8666/notify</code> e não para <code>localhost</code>.</p>
+<h3 id="13-provisionamento-o-que-o-iot-agent-precisa-saber">1.3 Provisionamento: o que o IoT Agent precisa saber</h3>
+<p>Com <code>autoprovision: false</code>, o IoT Agent <b>descarta</b> qualquer mensagem que não consiga associar a um device conhecido. Duas requisições resolvem isso:</p>
+<ol><li><b>2.1 Service group</b> (<code>POST /iot/services</code>): diz que o apikey <code>TEF</code>, no resource <code>/iot/d</code>, pertence ao service <code>smart</code>.</li><li><b>2.3 Device</b> (<code>POST /iot/devices</code>): diz que o device <code>lamp001</code> é a entidade <code>urn:ngsi-ld:Lamp:001</code>, que <code>l</code> vira <code>luminosity</code> (Integer), <code>s</code> vira <code>state</code> (Text) e que ele aceita os comandos <code>on</code> e <code>off</code> via MQTT.</li></ol>
+<p>Ao provisionar o device, o IoT Agent faz duas coisas no Orion: cria a entidade (com <code>on</code> e <code>off</code> vazios) e cria uma <b>registration</b> (2.5), que avisa ao Orion que os comandos dessa entidade são fornecidos por <code>http://iot-agent:4041</code>.</p>
+<p>Os headers <code>fiware-service: smart</code> e <code>fiware-servicepath: /</code> separam os dados de cada inquilino. A mesma requisição sem eles olha para outro service e não encontra nada.</p>
+<h3 id="14-ultralight-20-e-os-tópicos-mqtt">1.4 UltraLight 2.0 e os tópicos MQTT</h3>
+<p>O UltraLight é o formato de texto que o ESP32 publica. São pares <code>chave|valor</code> separados por <code>|</code>:</p>
+<div class="tbl"><table><tr><th>Tópico</th><th>Payload</th><th>Sentido</th></tr><tr><td><code>/TEF/lamp001/attrs</code></td><td><code>s\|on</code></td><td>ESP32 → broker (vários atributos)</td></tr><tr><td><code>/TEF/lamp001/attrs/l</code></td><td><code>42</code></td><td>ESP32 → broker (um atributo só)</td></tr><tr><td><code>/TEF/lamp001/cmd</code></td><td><code>lamp001@on\|</code></td><td>IoT Agent → ESP32 (comando)</td></tr><tr><td><code>/TEF/lamp001/cmdexe</code></td><td><code>lamp001@on\|ok</code></td><td>ESP32 → IoT Agent (confirmação)</td></tr></table></div>
+<p>O tópico começa pelo <b>apikey</b> e pelo <b>device_id</b>. É assim que o IoT Agent descobre de qual device veio a medida. Um apikey errado no firmware gera <code>DEVICE_GROUP_NOT_FOUND</code> no log.</p>
+<h3 id="15-o-caminho-da-telemetria-1-a-6">1.5 O caminho da telemetria (1 a 6)</h3>
+<div class="tbl"><table><tr><th>Passo</th><th>De → para</th><th>O que acontece</th></tr><tr><td>1</td><td>ESP32 → Mosquitto</td><td>publica <code>/TEF/lamp001/attrs/l 42</code> (MQTT)</td></tr><tr><td>2</td><td>Mosquitto → IoT Agent</td><td>entrega a mensagem ao IoT Agent, que assina os tópicos de todos os devices</td></tr><tr><td>3</td><td>IoT Agent → Orion</td><td>atualiza <code>luminosity</code> e <code>TimeInstant</code> (NGSI-v2)</td></tr><tr><td>4</td><td>Orion → STH-Comet</td><td>notifica por causa da subscription (2.6)</td></tr><tr><td>5</td><td>STH-Comet → MongoDB</td><td>grava o valor em <code>sth_smart</code></td></tr><tr><td>6</td><td>dashboard → STH-Comet</td><td>consulta <code>lastN=30</code> e desenha o gráfico</td></tr></table></div>
+<p>Os passos 1 a 5 são <b>push</b>: cada medida empurra a próxima etapa. O passo 6 é <b>pull</b>: o dashboard pergunta a cada 3 s. O Orion só guarda o último valor. Quem quer uma série precisa do STH-Comet.</p>
+<p>A subscription usa <code>httpCustom</code> e monta o corpo no formato NGSI-v1 que o STH-Comet espera. Como o IoT Agent também atualiza o metadado <code>TimeInstant</code>, e a subscription tem <code>notifyOnMetadataChange: true</code>, cada medida gera uma notificação, mesmo quando o valor se repete. Uma mensagem só com <code>s|on</code> não muda <code>luminosity</code> e por isso não notifica.</p>
+<h3 id="16-o-caminho-do-comando-a-a-e">1.6 O caminho do comando (A a E)</h3>
+<div class="tbl"><table><tr><th>Passo</th><th>De → para</th><th>O que acontece</th></tr><tr><td>A</td><td>Postman → Orion</td><td><code>PATCH /v2/entities/urn:ngsi-ld:Lamp:001/attrs</code> com <code>{&quot;on&quot;: {&quot;type&quot;:&quot;command&quot;,&quot;value&quot;:&quot;&quot;}}</code></td></tr><tr><td>B</td><td>Orion → IoT Agent</td><td>a registration manda o Orion encaminhar o comando</td></tr><tr><td>C</td><td>IoT Agent → ESP32</td><td>marca <code>on_status: PENDING</code> e publica <code>lamp001@on\|</code> em <code>/TEF/lamp001/cmd</code></td></tr><tr><td>D</td><td>ESP32 → IoT Agent</td><td>acende o LED e publica <code>lamp001@on\|ok</code> em <code>/TEF/lamp001/cmdexe</code></td></tr><tr><td>E</td><td>IoT Agent → Orion</td><td>grava <code>on_status: OK</code> e <code>on_info: ok</code></td></tr></table></div>
+<p>O Orion responde <b>204</b> já no passo A. O 204 só quer dizer que o comando foi aceito, não que a lâmpada acendeu. Quem confirma é o <code>on_status</code> (requisição 4.3). Se o ESP32 não publicar em <code>/cmdexe</code>, o status fica em <code>PENDING</code>, que é o que acontecia com o firmware anterior à Rev4.</p>
+<h3 id="17-o-que-o-simulador-simplifica">1.7 O que o simulador simplifica</h3>
+<ul><li>Os componentes não são containers de verdade. As respostas foram <b>capturadas da plataforma real</b> e o simulador reproduz o formato delas: códigos HTTP, corpos JSON, mensagens de erro e linhas de log do IoT Agent.</li><li>Os tempos são esticados para a animação ser visível: na plataforma real um comando vai e volta em milissegundos.</li><li>O <code>_id</code> dos documentos, os horários e a luminosidade (ruído de ±1 sobre o valor do controle) são gerados no navegador.</li><li>O tópico de comando usa QoS 0, como no firmware: se a placa estiver desconectada, o comando se perde e fica <code>PENDING</code>.</li><li>Não há expiração de comando, segurança (PEP/Keyrock) nem persistência entre recarregamentos da página.</li></ul>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-barra-superior">2.1 Barra superior</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Função</th></tr><tr><td><b>Pausar / Continuar</b></td><td>congela o relógio da simulação (ESP32, broker e animação)</td></tr><tr><td><b>Velocidade</b></td><td>0,5×, 1×, 2× ou 4×</td></tr><tr><td><b>Provisionar tudo</b></td><td>roda 2.1, 2.3 e 2.6 em sequência, como no primeiro uso da plataforma</td></tr><tr><td><b>Plataforma nova</b></td><td>apaga grupos, devices, entidades, registrations, subscriptions e histórico</td></tr><tr><td><b>Tour guiado</b></td><td>13 passos com o caminho completo, do health check ao comando confirmado</td></tr></table></div>
+<h3 id="22-a-collection">2.2 A collection</h3>
+<p>A coluna da esquerda é a collection <b>FIWARE Made Simple</b> do repositório, com as mesmas pastas e requisições:</p>
+<div class="tbl"><table><tr><th>Pasta</th><th>Requisições</th></tr><tr><td>0. Health Check</td><td>versões do Orion, IoT Agent e STH-Comet</td></tr><tr><td>1. Orion Context Broker</td><td>CRUD numa entidade de demonstração, <code>urn:ngsi-ld:Lamp:002</code></td></tr><tr><td>2. Provisioning</td><td>service group, device, registration e subscription</td></tr><tr><td>3. Simulate the device</td><td>medida UltraLight por HTTP e leitura no Orion</td></tr><tr><td>4. Commands</td><td><code>on</code>, <code>off</code> e status do comando</td></tr><tr><td>5. History</td><td>subscriptions, <code>lastN</code>, período paginado e agregação por minuto</td></tr><tr><td>6. Cleanup</td><td>desfaz tudo na ordem certa</td></tr></table></div>
+<p>Clique numa requisição para ver URL, headers e corpo. <b>Send</b> executa a requisição: o pacote aparece no diagrama, a resposta mostra o código HTTP e o JSON, e os testes da collection aparecem como PASS/FAIL. Uma requisição concluída ganha ✓ na árvore e uma que falhou ganha ✗.</p>
+<h3 id="23-o-diagrama">2.3 O diagrama</h3>
+<ul><li><b>Linhas verdes</b> são telemetria (badges 1 a 6) e <b>laranja</b> são comandos (A a E). As <b>cinza</b> são as requisições do Postman.</li><li><b>Tracejado</b> é MQTT, <b>contínuo</b> é HTTP e <b>pontilhado</b> é acesso ao MongoDB.</li><li>O badge do trecho por onde passa um pacote cresce. Um ✗ vermelho marca onde a mensagem foi descartada, com o motivo ao lado.</li><li>Cada caixa mostra o estado atual: grupos e devices no IoT Agent, o último valor no Orion e o número de valores e subscriptions no STH-Comet.</li><li>Clicar numa caixa abre a aba <b>Componente</b> com o papel dela.</li></ul>
+<h3 id="24-o-esp32">2.4 O ESP32</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Efeito</th></tr><tr><td><b>Luz sobre o LDR</b></td><td>luminosidade de 0 a 100 (ADC 0 a 4095), com atalhos <i>Cobrir com a mão</i>, <i>Sala iluminada</i> e <i>Lanterna do celular</i></td></tr><tr><td><b>Placa ligada (USB)</b></td><td>desligar e religar faz o boot de novo (pisca o LED e reconecta)</td></tr><tr><td><b>Wi-Fi disponível</b></td><td>sem Wi-Fi a placa tenta reconectar a cada 2 s e não publica</td></tr><tr><td><b>Firmware sem confirmação</b></td><td>executa o comando mas não publica em <code>/cmdexe</code></td></tr><tr><td><b>APIKEY / DEVICE_ID</b> + <b>Gravar firmware e reiniciar</b></td><td>troca as constantes do firmware para testar erros de configuração</td></tr></table></div>
+<h3 id="25-abas-e-dashboard">2.5 Abas e dashboard</h3>
+<div class="tbl"><table><tr><th>Aba</th><th>Conteúdo</th></tr><tr><td><b>Monitor serial</b></td><td>as mensagens do <code>smart_lamp.ino</code> a 115200 baud</td></tr><tr><td><b>mosquitto_sub</b></td><td>tudo o que passa pelo broker (<code>-t &#x27;#&#x27; -v</code>)</td></tr><tr><td><b>Log do IoT Agent</b></td><td>linhas no formato real (<code>lvl=ERROR</code>, <code>MEASURES-004</code>…)</td></tr><tr><td><b>IoT Agent / Orion / STH-Comet</b></td><td>o conteúdo de cada componente naquele instante</td></tr><tr><td><b>Componente</b></td><td>descrição do componente clicado no diagrama</td></tr></table></div>
+<p>O cartão <b>dashboard.py</b> imita o exemplo <code>examples/dashboards</code>: série laranja com marcadores, média tracejada em azul e "Latest value". Desmarque <b>dashboard.py rodando</b> para parar o passo 6.</p>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<section class="exp" id="experimento-1--o-tour-guiado"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>O tour guiado</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> clique em <b>Tour guiado</b> (ou abra a página com <code>#tour</code> no fim do endereço).</p>
+<ol><li>Siga os 13 passos com <b>Próximo</b>. Cada um executa uma requisição e destaca no diagrama só os componentes envolvidos.</li><li>Repare na ordem: health check, telemetria descartada, provisionamento, telemetria completa, dashboard e comando confirmado.</li></ol>
+<p><b>Para discutir:</b> qual passo corresponde a cada número e letra do diagrama do repositório?</p>
+</div></section>
+<section class="exp" id="experimento-2--por-que-a-medida-é-descartada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>Por que a medida é descartada</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <b>Plataforma nova</b>, aba <b>Log do IoT Agent</b>.</p>
+<ol><li>A placa já publica, mas o log mostra <code>DEVICE_GROUP_NOT_FOUND</code> e <code>MEASURES-004: Device not found</code>.</li><li>Rode só a <b>2.1</b>. O erro muda para <code>not provisioned due autoprovision is disabled</code>.</li><li>Rode a <b>2.3</b>. As medidas passam a chegar ao Orion (aba <b>Orion</b>).</li></ol>
+<p><b>Para discutir:</b> que informação cada requisição deu ao IoT Agent? O que mudaria com <code>autoprovision: true</code>?</p>
+</div></section>
+<section class="exp" id="experimento-3--estado-atual--histórico"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>Estado atual × histórico</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <b>Provisionar tudo</b> e espere um minuto.</p>
+<ol><li>Rode <b>3.2</b> e veja um único valor de <code>luminosity</code>, com o <code>TimeInstant</code> da última medida. (A 1.3 consulta a <code>Lamp:002</code>, a entidade de demonstração da pasta 1.)</li><li>Rode <b>5.2</b> (<code>lastN=30</code>), <b>5.3</b> (paginado) e <b>5.4</b> (máximo por minuto).</li><li>Mova o controle de luz e compare o gráfico do dashboard com a resposta da 3.2.</li></ol>
+<p><b>Para discutir:</b> por que o dashboard consulta o STH-Comet e não o Orion?</p>
+</div></section>
+<section class="exp" id="experimento-4--o-comando-e-o-pending"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>O comando e o PENDING</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> plataforma provisionada, velocidade <b>0,5×</b>.</p>
+<ol><li>Rode <b>4.1</b> e, logo em seguida, <b>4.3</b>: <code>on_status</code> está <code>PENDING</code>.</li><li>Acompanhe C, D e E no diagrama e o LED do GPIO2 acender.</li><li>Rode a <b>4.3</b> de novo: <code>on_status: OK</code>, <code>on_info: ok</code>.</li></ol>
+<p><b>Para discutir:</b> o que o 204 da 4.1 garante? E o que ele não garante?</p>
+</div></section>
+<section class="exp" id="experimento-5--firmware-sem-confirmação"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Firmware sem confirmação</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> marque <b>Firmware sem confirmação</b>.</p>
+<ol><li>Rode <b>4.2</b>. O LED apaga, mas nada aparece em <code>/cmdexe</code> na aba <b>mosquitto_sub</b>.</li><li>A <b>4.3</b> mostra <code>off_status: PENDING</code> para sempre.</li></ol>
+<p><b>Para discutir:</b> do ponto de vista de uma aplicação, a lâmpada apagou ou não? Por que a Rev4 do firmware passou a confirmar?</p>
+</div></section>
+<section class="exp" id="experimento-6--placa-fora-do-ar"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>Placa fora do ar</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> plataforma provisionada, desmarque <b>Wi-Fi disponível</b>.</p>
+<ol><li>Rode <b>4.1</b>. O comando chega ao broker, mas não há ninguém conectado para recebê-lo: ✗ no trecho C.</li><li>Religue o Wi-Fi. O comando não volta: ele foi publicado com QoS 0.</li></ol>
+<p><b>Para discutir:</b> como a aplicação deveria tratar um comando que nunca sai de <code>PENDING</code>?</p>
+</div></section>
+<section class="exp" id="experimento-7--a-apikey-errada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>A apikey errada</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> em <b>APIKEY</b>, troque <code>TEF</code> por <code>ABC</code> e clique em <b>Gravar firmware e reiniciar</b>.</p>
+<ol><li>As medidas chegam ao broker como <code>/ABC/lamp001/attrs/l</code>, mas o log do IoT Agent mostra <code>DEVICE_GROUP_NOT_FOUND</code> com <code>&quot;apikey&quot;:&quot;ABC&quot;</code>.</li><li>Rode <b>4.1</b>: o IoT Agent publica em <code>/TEF/lamp001/cmd</code>, mas a placa assina <code>/ABC/...</code> e não recebe.</li><li>Volte para <code>TEF</code> e grave de novo.</li></ol>
+<p><b>Para discutir:</b> onde o apikey precisa ser igual: no firmware, no service group, no device?</p>
+</div></section>
+<section class="exp" id="experimento-8--subscription-duplicada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 08</span>Subscription duplicada</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> plataforma provisionada.</p>
+<ol><li>Rode a <b>2.6</b> de novo e depois a <b>5.1</b>: são duas subscriptions iguais.</li><li>Na aba <b>STH-Comet</b>, cada medida passa a gerar dois documentos.</li><li>Use <b>6.1</b> para apagar uma delas (ela usa o <code>subscription_id</code> guardado pela última 2.6).</li></ol>
+<p><b>Para discutir:</b> por que a pasta 2 se chama <i>run once</i>?</p>
+</div></section>
+<section class="exp" id="experimento-9--sem-esp32-o-dispositivo-http"><div class="exp-head"><h2><span class="num">EXPERIMENTO 09</span>Sem ESP32: o dispositivo HTTP</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> desmarque <b>Placa ligada (USB)</b>.</p>
+<ol><li>Rode <b>3.1</b> algumas vezes. A medida entra pelo IoT Agent na porta <b>7896</b> (badge 1 da caixa <i>Dispositivo HTTP</i>) e segue o mesmo caminho de 3 a 5.</li><li>Rode <b>3.2</b> e <b>3.3</b>.</li></ol>
+<p><b>Para discutir:</b> o que muda para o Orion e para o STH-Comet quando a medida vem por HTTP em vez de MQTT?</p>
+</div></section>
+<section class="exp" id="experimento-10--limpeza-na-ordem-certa"><div class="exp-head"><h2><span class="num">EXPERIMENTO 10</span>Limpeza na ordem certa</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> plataforma provisionada e com histórico.</p>
+<ol><li>Rode <b>6.1</b> a <b>6.5</b> em ordem e observe as caixas do diagrama zerarem.</li><li>Depois da <b>6.3</b>, a <b>2.5</b> volta vazia: apagar o device apaga a registration dos comandos.</li></ol>
+<p><b>Para discutir:</b> o que aconteceria se o service group fosse apagado antes do device?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>CABRINI, Fábio Henrique. <b>FIWARE Made Simple</b>. GitHub, 2026. Disponível em: https://github.com/fabiocabrini/fiware-made-simple.</li><li>FIWARE FOUNDATION. <b>FIWARE-NGSI v2 Specification</b>. Disponível em: https://fiware.github.io/specifications/ngsiv2/stable/.</li><li>TELEFÓNICA I+D / FIWARE. <b>Orion Context Broker</b>: documentação. Disponível em: https://fiware-orion.readthedocs.io/.</li><li>TELEFÓNICA I+D / FIWARE. <b>IoT Agent for the Ultralight 2.0 protocol</b>: documentação. Disponível em: https://fiware-iotagent-ul.readthedocs.io/.</li><li>TELEFÓNICA I+D / FIWARE. <b>STH-Comet</b>: documentação. Disponível em: https://fiware-sth-comet.readthedocs.io/.</li><li>OASIS. <b>MQTT Version 3.1.1</b>. 2014. Disponível em: https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html.</li></ul>
+</section>
+<footer>Documentação do simulador "Smart Lamp · FIWARE Made Simple" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Lab4Bits</a>.<br>FIWARE é marca da FIWARE Foundation. Postman é marca da Postman, Inc. Citação apenas descritiva: projeto educacional independente, sem vínculo com os titulares nem aprovação deles.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Histórico de versões
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
+O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
+
+## [1.0.0] — 2026-12-16
+
+Primeira versão do Lab4Bits, com 17 simuladores em 4 categorias.
+
+### Redes de Computadores
+- **Modelo OSI × pilha TCP/IP · Encapsulamento** — 1.3.1
+- **Switch Ethernet · Tabela CAM** — 1.1.0
+- **IP · Fragmentação e PMTUD** — 1.7.0
+- **OSPF · Estado de enlace e Dijkstra** — 1.1.1
+- **Dijkstra · Aula interativa** — 1.1.1
+- **TCP · Flags e máquina de estados** — 1.0.0
+- **TCP · Janela deslizante e controle de fluxo** — 1.1.1
+- **TCP · Controle de congestionamento** — 1.1.0
+- **Daemon × Container na nuvem** — 1.0.0
+
+### Sistemas Embarcados
+- **Placa compatível com Arduino por dentro** — 1.1.4
+- **Protoboard e componentes** — 1.0.2
+- **Simulador do microprocessador 4004** — 1.1.0
+- **Lab4Bits Calc 4004 · calculadora com 4004, 4001, 4002 e 4003** — 1.3.4
+- **C · Operadores bit a bit** — 1.1.2
+
+### Internet das Coisas
+- **Smart Lamp · FIWARE Made Simple** — 1.0.0
+- **Lab4Bits Flux · Gêmeo digital** — 1.2.3
+
+### Sinais e Sistemas
+- **Série de Fourier · Onda quadrada** — 1.1.0

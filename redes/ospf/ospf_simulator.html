@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.1.1">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador OSPF — Protocolo de Roteamento</title>
+<style>
+  :root {
+    --bg: #f8f8f6;
+    --bg2: #ffffff;
+    --bg3: #f1efe8;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --text: #1a1a18;
+    --text2: #5f5e5a;
+    --text3: #888780;
+    --blue-bg: #e6f1fb; --blue-text: #0c447c; --blue-border: #378add;
+    --green-bg: #eaf3de; --green-text: #3b6d11; --green-border: #639922;
+    --green2-bg: #e1f5ee; --green2-text: #0f6e56; --green2-border: #1d9e75;
+    --amber-bg: #faeeda; --amber-text: #633806; --amber-border: #ba7517;
+    --teal-bg: #e1f5ee; --teal-text: #085041; --teal-border: #0f6e56;
+    --gray-bg: #f1efe8; --gray-text: #5f5e5a; --gray-border: #b4b2a9;
+    --coral-bg: #faece7; --coral-text: #712b13; --coral-border: #d85a30;
+    --radius: 10px; --radius-sm: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1a18; --bg2: #242422; --bg3: #2c2c2a;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --text: #e8e6de; --text2: #b4b2a9; --text3: #888780;
+      --blue-bg: #042c53; --blue-text: #85b7eb; --blue-border: #185fa5;
+      --green-bg: #173404; --green-text: #97c459; --green-border: #3b6d11;
+      --green2-bg: #04342c; --green2-text: #9fe1cb; --green2-border: #0f6e56;
+      --amber-bg: #412402; --amber-text: #fac775; --amber-border: #854f0b;
+      --teal-bg: #04342c; --teal-text: #5dcaa5; --teal-border: #1d9e75;
+      --gray-bg: #2c2c2a; --gray-text: #b4b2a9; --gray-border: #5f5e5a;
+      --coral-bg: #4a1b0c; --coral-text: #f0997b; --coral-border: #993c1d;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+      --bg: #1a1a18; --bg2: #242422; --bg3: #2c2c2a;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --text: #e8e6de; --text2: #b4b2a9; --text3: #888780;
+      --blue-bg: #042c53; --blue-text: #85b7eb; --blue-border: #185fa5;
+      --green-bg: #173404; --green-text: #97c459; --green-border: #3b6d11;
+      --green2-bg: #04342c; --green2-text: #9fe1cb; --green2-border: #0f6e56;
+      --amber-bg: #412402; --amber-text: #fac775; --amber-border: #854f0b;
+      --teal-bg: #04342c; --teal-text: #5dcaa5; --teal-border: #1d9e75;
+      --gray-bg: #2c2c2a; --gray-text: #b4b2a9; --gray-border: #5f5e5a;
+      --coral-bg: #4a1b0c; --coral-text: #f0997b; --coral-border: #993c1d;
+      color-scheme: dark;
+    }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6;
+  }
+  header {
+    background: var(--bg2); border-bottom: 0.5px solid var(--border2);
+    padding: 1rem 1.5rem; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 17px; font-weight: 600; }
+  header p { font-size: 12px; color: var(--text2); }
+  .badge {
+    font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600;
+    background: var(--blue-bg); color: var(--blue-text); border: 0.5px solid var(--blue-border);
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 1.25rem; }
+
+  /* Controls */
+  .controls {
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  select {
+    font-size: 13px; padding: 6px 10px; border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border2); background: var(--bg3); color: var(--text);
+    cursor: pointer;
+  }
+  button {
+    font-size: 12px; padding: 6px 14px; border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border2); background: var(--bg3); color: var(--text);
+    cursor: pointer; font-weight: 500; transition: background 0.15s, opacity 0.15s;
+  }
+  button:hover { background: var(--bg2); filter: brightness(0.95); }
+  button:active { transform: scale(0.98); }
+  button.primary {
+    background: var(--blue-bg); color: var(--blue-text);
+    border-color: var(--blue-border);
+  }
+  button.success {
+    background: var(--green2-bg); color: var(--green2-text);
+    border-color: var(--green2-border);
+  }
+  .sep { flex: 1; }
+
+  /* Phase strip */
+  .phase-strip {
+    display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap;
+  }
+  .phase-chip {
+    font-size: 11px; padding: 4px 12px; border-radius: 20px;
+    border: 0.5px solid var(--border2); color: var(--text2);
+    font-weight: 500; transition: all 0.2s;
+  }
+  .phase-chip.active {
+    background: var(--amber-bg); color: var(--amber-text);
+    border-color: var(--amber-border);
+  }
+  .phase-chip.done {
+    background: var(--green2-bg); color: var(--green2-text);
+    border-color: var(--green2-border);
+  }
+
+  /* Canvas */
+  #netcanvas {
+    width: 100%; height: 320px; display: block;
+    border-radius: var(--radius); border: 0.5px solid var(--border);
+    background: var(--bg3); margin-bottom: 1rem; cursor: crosshair;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 1rem;
+    font-size: 11px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; color: var(--text2); }
+  .dot {
+    width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid transparent;
+    flex-shrink: 0;
+  }
+  .line-sample {
+    width: 20px; height: 3px; border-radius: 2px;
+  }
+
+  /* Grid */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.25rem;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 600; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;
+  }
+
+  /* Log */
+  .log { max-height: 200px; overflow-y: auto; }
+  .log-entry {
+    font-size: 12px; line-height: 1.6; padding: 4px 0;
+    border-bottom: 0.5px solid var(--border); color: var(--text2);
+  }
+  .log-entry.active { color: var(--text); font-weight: 500; }
+  .log-entry.done { color: var(--green2-text); }
+  .log-entry.phase {
+    color: var(--amber-text); font-weight: 600;
+    border-bottom-color: var(--amber-border);
+  }
+
+  /* Status bar */
+  #statusBar {
+    font-size: 12px; color: var(--text2); margin-top: 10px;
+    padding: 6px 8px; background: var(--bg3);
+    border-radius: var(--radius-sm); min-height: 28px;
+  }
+
+  /* Distance table */
+  table {
+    width: 100%; border-collapse: collapse; font-size: 12px;
+  }
+  th {
+    font-size: 10px; font-weight: 600; color: var(--text3);
+    text-align: left; padding: 5px 8px;
+    border-bottom: 0.5px solid var(--border2); text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  td { padding: 5px 8px; border-bottom: 0.5px solid var(--border); }
+  tr.highlight td { background: var(--amber-bg); color: var(--amber-text); }
+  tr.settled td { background: var(--green2-bg); color: var(--green2-text); }
+  tr.on-path td { background: var(--teal-bg); color: var(--teal-text); font-weight: 600; }
+
+  /* Tooltip */
+  #tooltip {
+    position: fixed; background: var(--bg2); border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12px;
+    pointer-events: none; z-index: 100; display: none;
+    box-shadow: var(--shadow); max-width: 200px; line-height: 1.5;
+  }
+  #tooltip strong { display: block; margin-bottom: 2px; }
+
+  /* Info box */
+  .info-box {
+    background: var(--blue-bg); border: 0.5px solid var(--blue-border);
+    border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1rem;
+    font-size: 12px; color: var(--blue-text); line-height: 1.6;
+  }
+  .info-box strong { font-weight: 600; }
+
+  /* Route result */
+  #routeResult {
+    background: var(--green2-bg); border: 0.5px solid var(--green2-border);
+    border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1rem;
+    font-size: 13px; color: var(--green2-text); display: none;
+  }
+  #routeResult strong { font-weight: 600; font-size: 15px; }
+
+  /* Speed control */
+  .speed-row { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .speed-row input[type=range] { width: 80px; }
+</style>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" href="../../assets/lab4bits-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/lab4bits-icone-180-apple-touch.png">
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('lab4bits-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<nav class="bb-bar" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.1.1</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+
+<header>
+  <div>
+    <h1>Simulador OSPF</h1>
+    <p>Open Shortest Path First — Algoritmo de Dijkstra distribuído</p>
+  </div>
+  <span class="badge">Redes de Computadores</span>
+</header>
+
+<main>
+
+<div class="info-box">
+  <strong>Como usar:</strong> selecione os roteadores de origem e destino, depois clique em
+  <em>Executar OSPF</em> para ver a simulação completa, ou use <em>Próximo passo</em>
+  para avançar manualmente. Passe o mouse sobre os roteadores para ver detalhes.
+</div>
+
+<div class="controls">
+  <label>Origem:</label>
+  <select id="srcSelect"></select>
+  <label>Destino:</label>
+  <select id="dstSelect"></select>
+  <button class="primary" onclick="runAll()">▶ Executar OSPF</button>
+  <button onclick="stepOnce()">Próximo passo ›</button>
+  <button onclick="resetSim()">↺ Reiniciar</button>
+  <div class="speed-row">
+    <label>Velocidade:</label>
+    <input type="range" id="speedSlider" min="1" max="5" value="3" step="1">
+    <span id="speedLabel" style="font-size:11px;color:var(--text3);min-width:36px">Normal</span>
+  </div>
+</div>
+
+<div class="phase-strip" id="phaseStrip">
+  <div class="phase-chip" data-phase="0">① Descoberta (Hello)</div>
+  <div class="phase-chip" data-phase="1">② Sync LSDB</div>
+  <div class="phase-chip" data-phase="2">③ Dijkstra</div>
+  <div class="phase-chip" data-phase="3">④ Tabela de rotas</div>
+</div>
+
+<canvas id="netcanvas"></canvas>
+
+<div class="legend">
+  <div class="legend-item"><div class="dot" style="background:var(--blue-bg);border-color:var(--blue-border)"></div> Origem</div>
+  <div class="legend-item"><div class="dot" style="background:var(--coral-bg);border-color:var(--coral-border)"></div> Destino</div>
+  <div class="legend-item"><div class="dot" style="background:var(--amber-bg);border-color:var(--amber-border)"></div> Nó atual (Dijkstra)</div>
+  <div class="legend-item"><div class="dot" style="background:var(--green2-bg);border-color:var(--green2-border)"></div> Custo fixado</div>
+  <div class="legend-item"><div class="dot" style="background:var(--teal-bg);border-color:var(--teal-border)"></div> Caminho mínimo</div>
+  <div class="legend-item"><div class="line-sample" style="background:var(--green2-border)"></div> Aresta do caminho</div>
+  <div class="legend-item"><div class="line-sample" style="background:var(--amber-border)"></div> Aresta sendo relaxada</div>
+</div>
+
+<div id="routeResult"></div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-title">Log de eventos OSPF</div>
+    <div class="log" id="stepLog"></div>
+    <div id="statusBar">Selecione origem e destino para começar a simulação.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Tabela de distâncias — Dijkstra</div>
+    <table>
+      <thead>
+        <tr><th>Roteador</th><th>Distância</th><th>Via (predecessor)</th><th>Estado</th></tr>
+      </thead>
+      <tbody id="distBody"></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<div id="tooltip"></div>
+
+<script>
+/* tema: data-theme no <html> (botão ◐ da barra do Lab4Bits) ou, sem ele, o tema do sistema */
+const temaEscuro = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const aoMudarTema = fn => { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fn); new MutationObserver(fn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); };
+const NODES = [
+  { id:'A', x:0.13, y:0.20, label:'R-A' },
+  { id:'B', x:0.50, y:0.10, label:'R-B' },
+  { id:'C', x:0.87, y:0.20, label:'R-C' },
+  { id:'D', x:0.25, y:0.60, label:'R-D' },
+  { id:'E', x:0.75, y:0.60, label:'R-E' },
+  { id:'F', x:0.50, y:0.88, label:'R-F' },
+];
+const EDGES = [
+  { a:'A', b:'B', w:4 },
+  { a:'A', b:'D', w:2 },
+  { a:'B', b:'C', w:3 },
+  { a:'B', b:'D', w:5 },
+  { a:'B', b:'E', w:6 },
+  { a:'C', b:'E', w:2 },
+  { a:'D', b:'F', w:7 },
+  { a:'E', b:'F', w:3 },
+  { a:'D', b:'E', w:8 },
+];
+
+const SPEEDS = [1200, 800, 500, 300, 150];
+const SPEED_LABELS = ['Lenta','Devagar','Normal','Rápida','Máxima'];
+
+const nodeMap = {};
+NODES.forEach(n => nodeMap[n.id] = n);
+
+function buildAdj() {
+  const adj = {};
+  NODES.forEach(n => adj[n.id] = []);
+  EDGES.forEach(e => {
+    adj[e.a].push({ to: e.b, w: e.w });
+    adj[e.b].push({ to: e.a, w: e.w });
+  });
+  return adj;
+}
+
+const canvas = document.getElementById('netcanvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  W = rect.width;
+  H = 320;
+  canvas.width = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  draw();
+}
+
+window.addEventListener('resize', resize);
+
+function npos(n) { return { x: n.x * W, y: n.y * H }; }
+
+function isDark() {
+  return temaEscuro();
+}
+
+function cssVar(v) {
+  return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+}
+
+// State
+let simState = null;
+let stepIndex = 0;
+let steps = [];
+let settled = new Set();
+let dist = {};
+let prev = {};
+let currentNode = null;
+let visitingNode = null;
+let shortestPath = [];
+let phase = -1;
+let discovering = new Set();
+
+function isOnPath(a, b) {
+  for (let i = 0; i < shortestPath.length - 1; i++) {
+    if ((shortestPath[i]===a && shortestPath[i+1]===b) ||
+        (shortestPath[i]===b && shortestPath[i+1]===a)) return true;
+  }
+  return false;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const dark = isDark();
+
+  // Draw edges
+  EDGES.forEach(e => {
+    const a = npos(nodeMap[e.a]);
+    const b = npos(nodeMap[e.b]);
+    const onPath = shortestPath.length > 1 && isOnPath(e.a, e.b);
+    const isRelaxing = currentNode && visitingNode &&
+      ((currentNode===e.a && visitingNode===e.b) || (currentNode===e.b && visitingNode===e.a));
+
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    if (onPath) {
+      ctx.strokeStyle = dark ? '#1D9E75' : '#0F6E56';
+      ctx.lineWidth = 3;
+    } else if (isRelaxing) {
+      ctx.strokeStyle = '#EF9F27';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 3]);
+    } else {
+      ctx.strokeStyle = dark ? '#3d3d3a' : '#c8c6be';
+      ctx.lineWidth = 1;
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Weight label
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const dx = b.x-a.x, dy = b.y-a.y;
+    const len = Math.sqrt(dx*dx+dy*dy);
+    const ox = -dy/len*14, oy = dx/len*14;
+
+    ctx.font = `500 12px -apple-system,sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+    // Background pill for weight
+    const wText = String(e.w);
+    const tw = ctx.measureText(wText).width + 10;
+    ctx.fillStyle = dark ? '#2c2c2a' : '#f8f8f6';
+    ctx.beginPath();
+    ctx.roundRect(mx+ox-tw/2, my+oy-9, tw, 18, 5);
+    ctx.fill();
+
+    ctx.fillStyle = onPath ? (dark?'#9fe1cb':'#0f6e56') : isRelaxing ? '#ba7517' : (dark?'#888780':'#5f5e5a');
+    ctx.fillText(wText, mx+ox, my+oy);
+  });
+
+  // Draw nodes
+  NODES.forEach(n => {
+    const p = npos(n);
+    const isSettled = settled.has(n.id);
+    const isCurrent = currentNode === n.id;
+    const onPath = shortestPath.includes(n.id);
+    const isSrc = simState && n.id === simState.src;
+    const isDst = simState && n.id === simState.dst;
+    const isDisc = phase === 0 && discovering.has(n.id);
+
+    let fill, stroke, textColor;
+
+    if (onPath && phase >= 3) {
+      fill = dark ? '#0f6e56' : '#e1f5ee';
+      stroke = dark ? '#5dcaa5' : '#1d9e75'; textColor = dark ? '#9fe1cb' : '#085041';
+    } else if (isCurrent && phase === 2) {
+      fill = dark ? '#412402' : '#faeeda';
+      stroke = '#ef9f27'; textColor = dark ? '#fac775' : '#633806';
+    } else if (isSettled && phase >= 2) {
+      fill = dark ? '#04342c' : '#e1f5ee';
+      stroke = dark ? '#1d9e75' : '#0f6e56'; textColor = dark ? '#9fe1cb' : '#085041';
+    } else if (isSrc) {
+      fill = dark ? '#042c53' : '#e6f1fb';
+      stroke = '#378add'; textColor = dark ? '#85b7eb' : '#0c447c';
+    } else if (isDst) {
+      fill = dark ? '#4a1b0c' : '#faece7';
+      stroke = '#d85a30'; textColor = dark ? '#f0997b' : '#712b13';
+    } else if (isDisc) {
+      fill = dark ? '#412402' : '#faeeda';
+      stroke = '#ef9f27'; textColor = dark ? '#fac775' : '#633806';
+    } else {
+      fill = dark ? '#2c2c2a' : '#f1efe8';
+      stroke = dark ? '#5f5e5a' : '#b4b2a9'; textColor = dark ? '#b4b2a9' : '#5f5e5a';
+    }
+
+    // Shadow for current/path nodes
+    if (isCurrent || (onPath && phase >= 3)) {
+      ctx.shadowColor = onPath && phase >= 3 ? '#1d9e75' : '#ef9f27';
+      ctx.shadowBlur = 12;
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 24, 0, Math.PI*2);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = (isCurrent || onPath && phase >= 3) ? 2.5 : 1;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Label
+    ctx.font = `600 12px -apple-system,sans-serif`;
+    ctx.fillStyle = textColor;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(n.label, p.x, p.y);
+
+    // Distance label below node (phase 2+)
+    if (phase >= 2 && dist[n.id] !== undefined) {
+      const dv = dist[n.id] === Infinity ? '∞' : dist[n.id];
+      ctx.font = `500 11px -apple-system,sans-serif`;
+      ctx.fillStyle = isSettled ? (dark?'#9fe1cb':'#0f6e56') : (dark?'#888780':'#5f5e5a');
+      ctx.fillText('d=' + dv, p.x, p.y + 36);
+    }
+  });
+}
+
+function buildSteps(src, dst) {
+  const steps = [];
+  const adj = buildAdj();
+
+  // Phase 0: Hello
+  steps.push({ type:'phase', phase:0,
+    status:'Fase 1 — os roteadores enviam Hello packets para descobrir vizinhos.',
+    log:'[Fase 1] Descoberta de vizinhos iniciada.' });
+
+  NODES.forEach(n => {
+    const viz = adj[n.id].map(e => `R-${e.to}(${e.w})`).join(', ');
+    steps.push({ type:'hello', node:n.id,
+      log:`R-${n.id} → Hello enviado | vizinhos responderam: ${viz}` });
+  });
+
+  // Phase 1: LSDB
+  steps.push({ type:'phase', phase:1,
+    status:'Fase 2 — cada roteador inunda a rede com seu LSA (Link State Advertisement).',
+    log:'[Fase 2] Sincronização da base de dados (LSDB).' });
+
+  NODES.forEach(n => {
+    steps.push({ type:'lsa', node:n.id,
+      log:`LSA de R-${n.id} propagado → todos os roteadores atualizam o grafo.` });
+  });
+
+  // Phase 2: Dijkstra
+  steps.push({ type:'phase', phase:2,
+    status:`Fase 3 — R-${src} executa Dijkstra para calcular o menor custo a cada destino.`,
+    log:`[Fase 3] Dijkstra iniciado em R-${src}.` });
+
+  const d = {}, p = {}, visited = new Set();
+  NODES.forEach(n => { d[n.id] = Infinity; p[n.id] = null; });
+  d[src] = 0;
+
+  steps.push({ type:'init', dist:{...d}, prev:{...p}, settled:new Set(), current:null,
+    status:`Inicialização: dist[${src}] = 0, todos os demais = ∞`,
+    log:`Inicializar tabela de distâncias. Origem R-${src} = 0.` });
+
+  for (let i = 0; i < NODES.length; i++) {
+    let u = null;
+    NODES.forEach(n => { if (!visited.has(n.id) && (u===null || d[n.id]<d[u])) u=n.id; });
+    if (u===null || d[u]===Infinity) break;
+    visited.add(u);
+
+    steps.push({ type:'pick', dist:{...d}, prev:{...p}, settled:new Set(visited), current:u, visiting:null,
+      status:`Selecionar R-${u} como o nó de menor distância não visitada (dist = ${d[u]}).`,
+      log:`▶ R-${u} selecionado — dist=${d[u]}. Marcado como definitivo.` });
+
+    adj[u].forEach(edge => {
+      const alt = d[u] + edge.w;
+      const better = alt < d[edge.to];
+      steps.push({ type:'check', dist:{...d}, prev:{...p}, settled:new Set(visited), current:u, visiting:edge.to,
+        status:`Relaxar R-${u}→R-${edge.to}: ${d[u]} + ${edge.w} = ${alt} ${better ? '< ' + (d[edge.to]===Infinity?'∞':d[edge.to]) + ' ✓ atualiza' : '>= ' + (d[edge.to]===Infinity?'∞':d[edge.to]) + ' — ignora'}`,
+        log:`  Testar R-${u}→R-${edge.to} (peso ${edge.w}): via ${u} = ${alt}${better?' → atualizado':''}` });
+      if (better) { d[edge.to] = alt; p[edge.to] = u; }
+    });
+  }
+
+  // Phase 3: Route table
+  const path = [];
+  let cur = dst;
+  while (cur !== null) { path.unshift(cur); cur = p[cur]; }
+  const cost = d[dst];
+
+  steps.push({ type:'phase', phase:3,
+    status:`Fase 4 — Tabela de rotas instalada em R-${src}.`,
+    log:`[Fase 4] Dijkstra concluído. Custo R-${src}→R-${dst} = ${cost}.` });
+
+  steps.push({ type:'done', dist:d, prev:p, settled:new Set(visited), path, src, dst, cost,
+    status:`Rota ótima: ${path.map(x=>'R-'+x).join(' → ')} | Custo total: ${cost}`,
+    log:`✓ Caminho mínimo: ${path.map(x=>'R-'+x).join(' → ')} (custo = ${cost})` });
+
+  return steps;
+}
+
+function applyStep(s) {
+  if (s.type === 'phase') {
+    phase = s.phase;
+    discovering.clear();
+    updatePhaseStrip();
+    setStatus(s.status);
+    addLog(s.log, 'phase');
+  } else if (s.type === 'hello') {
+    discovering.add(s.node);
+    addLog(s.log);
+  } else if (s.type === 'lsa') {
+    addLog(s.log);
+  } else if (['init','pick','check'].includes(s.type)) {
+    dist = s.dist; prev = s.prev; settled = s.settled;
+    currentNode = s.current; visitingNode = s.visiting || null;
+    updateDistTable(s.dist, s.prev, s.settled, s.current, []);
+    addLog(s.log, s.type==='pick' ? 'active' : '');
+    setStatus(s.status);
+  } else if (s.type === 'done') {
+    dist = s.dist; prev = s.prev; settled = s.settled;
+    shortestPath = s.path; currentNode = null; visitingNode = null;
+    updateDistTable(s.dist, s.prev, s.settled, null, s.path);
+    addLog(s.log, 'done');
+    setStatus(s.status);
+    showRouteResult(s.path, s.cost, s.src, s.dst);
+    updatePhaseStrip(3);
+    phase = 3;
+  }
+  draw();
+}
+
+function updatePhaseStrip(force) {
+  const p = force !== undefined ? force : phase;
+  document.querySelectorAll('.phase-chip').forEach(chip => {
+    const cp = parseInt(chip.dataset.phase);
+    chip.classList.toggle('done', cp < p);
+    chip.classList.toggle('active', cp === p);
+  });
+}
+
+function setStatus(msg) {
+  document.getElementById('statusBar').textContent = msg;
+}
+
+function addLog(msg, cls='') {
+  const log = document.getElementById('stepLog');
+  const div = document.createElement('div');
+  div.className = 'log-entry ' + cls;
+  div.textContent = msg;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function updateDistTable(d, p, s, cur, path) {
+  const tbody = document.getElementById('distBody');
+  tbody.innerHTML = '';
+  NODES.forEach(n => {
+    const tr = document.createElement('tr');
+    if (path && path.includes(n.id) && phase >= 3) tr.className = 'on-path';
+    else if (n.id === cur) tr.className = 'highlight';
+    else if (s && s.has(n.id)) tr.className = 'settled';
+    const dv = d[n.id] === Infinity ? '∞' : d[n.id];
+    const pv = p[n.id] ? 'R-' + p[n.id] : '—';
+    const est = (path && path.includes(n.id) && phase >= 3) ? '★ caminho' :
+                s && s.has(n.id) ? '✓ fixo' : n.id === cur ? '▶ atual' : '?';
+    tr.innerHTML = `<td>R-${n.id}</td><td>${dv}</td><td>${pv}</td><td>${est}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function showRouteResult(path, cost, src, dst) {
+  const el = document.getElementById('routeResult');
+  el.style.display = 'block';
+  el.innerHTML = `<strong>Rota ótima encontrada:</strong> ${path.map(x=>'R-'+x).join(' → ')}<br>
+    Custo total: <strong>${cost}</strong> &nbsp;|&nbsp; Saltos: ${path.length - 1}`;
+}
+
+function getDelay() {
+  const v = parseInt(document.getElementById('speedSlider').value);
+  return SPEEDS[v - 1];
+}
+
+function resetSim() {
+  simState = null; stepIndex = 0; steps = [];
+  settled = new Set(); dist = {}; prev = {};
+  currentNode = null; visitingNode = null;
+  shortestPath = []; phase = -1; discovering.clear();
+  document.getElementById('stepLog').innerHTML = '';
+  document.getElementById('distBody').innerHTML = '';
+  document.getElementById('routeResult').style.display = 'none';
+  setStatus('Selecione origem e destino para começar a simulação.');
+  document.querySelectorAll('.phase-chip').forEach(c => c.classList.remove('active','done'));
+  draw();
+}
+
+let autoRunning = false;
+function runAll() {
+  if (autoRunning) return;
+  const src = document.getElementById('srcSelect').value;
+  const dst = document.getElementById('dstSelect').value;
+  if (src === dst) { alert('Origem e destino devem ser diferentes!'); return; }
+  resetSim();
+  simState = { src, dst };
+  steps = buildSteps(src, dst);
+  stepIndex = 0;
+  autoRunning = true;
+
+  function next() {
+    if (stepIndex >= steps.length) { autoRunning = false; return; }
+    applyStep(steps[stepIndex++]);
+    const delay = steps[stepIndex-1].type === 'hello' || steps[stepIndex-1].type === 'lsa'
+      ? getDelay() * 0.6 : getDelay();
+    setTimeout(next, delay);
+  }
+  next();
+}
+
+function stepOnce() {
+  if (autoRunning) return;
+  if (!simState) {
+    const src = document.getElementById('srcSelect').value;
+    const dst = document.getElementById('dstSelect').value;
+    if (src === dst) { alert('Origem e destino devem ser diferentes!'); return; }
+    resetSim();
+    simState = { src, dst };
+    steps = buildSteps(src, dst);
+    stepIndex = 0;
+  }
+  if (stepIndex < steps.length) applyStep(steps[stepIndex++]);
+}
+
+// Speed slider
+document.getElementById('speedSlider').addEventListener('input', function() {
+  document.getElementById('speedLabel').textContent = SPEED_LABELS[this.value - 1];
+});
+
+// Populate selects
+const srcSel = document.getElementById('srcSelect');
+const dstSel = document.getElementById('dstSelect');
+NODES.forEach(n => {
+  const o1 = document.createElement('option'); o1.value = n.id; o1.textContent = 'R-' + n.id;
+  const o2 = document.createElement('option'); o2.value = n.id; o2.textContent = 'R-' + n.id;
+  srcSel.appendChild(o1); dstSel.appendChild(o2);
+});
+dstSel.value = 'F';
+
+// Tooltip
+const tooltip = document.getElementById('tooltip');
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  let found = null;
+  NODES.forEach(n => { const p = npos(n); if (Math.hypot(mx-p.x, my-p.y) < 26) found = n; });
+  if (found) {
+    const adj = buildAdj();
+    const viz = adj[found.id].map(v => `R-${v.to} (peso ${v.w})`).join(', ');
+    const dv = dist[found.id] !== undefined ? (dist[found.id]===Infinity?'∞':dist[found.id]) : '—';
+    tooltip.style.display = 'block';
+    tooltip.style.left = (e.clientX + 14) + 'px';
+    tooltip.style.top = (e.clientY - 10) + 'px';
+    tooltip.innerHTML = `<strong>${found.label}</strong>Vizinhos: ${viz}<br>Distância atual: ${dv}`;
+  } else { tooltip.style.display = 'none'; }
+});
+canvas.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+
+// Init
+window.addEventListener('load', () => { resize(); });
+aoMudarTema(() => { draw(); });
+</script>
+<footer class="bb-foot">Simulador · versão 1.1.1 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações), exceto as questões do ENADE 2023, do INEP, citadas para estudo · <a href="../../">Lab4Bits</a><br>Cisco®, IOS® e Catalyst® são marcas da Cisco Systems, Inc. e/ou de suas afiliadas nos Estados Unidos e em outros países. Citação apenas descritiva: projeto educacional independente, sem vínculo com os titulares nem aprovação deles.</footer>
+</body>
+</html>

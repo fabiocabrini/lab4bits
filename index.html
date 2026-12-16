@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lab4Bits — simuladores didáticos de Prof. Dr. Fábio Henrique Cabrini</title>
+<meta name="description" content="Simuladores didáticos de redes de computadores, sistemas embarcados, Internet das Coisas e sinais, para usar direto no navegador, com documentação e experimentos.">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<meta property="og:title" content="Lab4Bits">
+<meta property="og:description" content="Simuladores didáticos para usar direto no navegador, com documentação e experimentos.">
+<meta property="og:image" content="https://fabiocabrini.github.io/lab4bits/assets/lab4bits-logo-horizontal-fundo-escuro.png">
+<meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F1B2D">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" href="assets/lab4bits-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/lab4bits-icone-180-apple-touch.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); }
+a { color: var(--hi); }
+.top { background: #0F1B2D; color: #e6ebf1; }
+.top .in, main, footer { max-width: 1180px; margin: 0 auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+.top .in { padding-top: 46px; padding-bottom: 40px; }
+.logo { margin: 0; line-height: 0; }
+.logo img { display: block; width: min(100%, 520px); height: auto; margin-left: -6px; }
+.by { margin-top: 18px; font: 13px var(--f-mono); color: #9aa6b4; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.by a { color: inherit; }
+.catnav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.catnav a { color: #e6ebf1; text-decoration: none; border: 1px solid #3a4553; padding: 6px 12px; border-radius: 99px; font-size: 14px; }
+.catnav a:hover { border-color: #f0b03a; color: #f0b03a; }
+.catnav a.ext { border-style: dashed; }
+.card p.real { flex: 0; margin: -6px 0 14px; font-size: 14px; }
+.card p.real a { font-weight: 600; }
+.ferr { margin-top: 56px; padding-top: 8px; border-top: 1px dashed var(--line); }
+main { padding-top: 8px; padding-bottom: 30px; }
+.cat { margin-top: 44px; scroll-margin-top: 16px; }
+.cathead { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.cathead h2 { font: 700 28px/1.2 var(--f-display); margin: 0; letter-spacing: -0.01em; }
+.count { font: 600 12px var(--f-mono); color: var(--act); text-transform: uppercase; letter-spacing: .08em; }
+.catdesc { color: var(--muted); margin: 6px 0 18px; max-width: 70ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 18px; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+.thumb { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--code-bg); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; transition: transform .25s; }
+.card:hover .thumb img { transform: scale(1.03); }
+.cbody { padding: 14px 16px 16px; display: flex; flex-direction: column; flex: 1; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags span { font: 600 11px var(--f-mono); color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; }
+.card h3 { font: 600 19px/1.25 var(--f-display); margin: 10px 0 6px; }
+.card h3 a { color: var(--ink); text-decoration: none; }
+.card p { margin: 0 0 14px; color: var(--muted); font-size: 15px; flex: 1; }
+.cfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ver { font: 12px var(--f-mono); color: var(--muted); }
+.acts { display: flex; gap: 8px; }
+.b { font: 600 14px var(--f-body); text-decoration: none; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--hi); white-space: nowrap; }
+.b.doc { color: var(--hi); } .b.doc:hover { background: var(--code-bg); }
+.b.go { background: var(--hi); color: var(--paper); } .b.go:hover { filter: brightness(1.1); }
+.sobre { margin-top: 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+.sobre div { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.sobre h2 { font: 600 18px var(--f-display); margin: 0 0 8px; }
+.sobre p, .sobre li { font-size: 15px; color: var(--muted); }
+.sobre code { font: 13px var(--f-mono); background: var(--code-bg); padding: 8px 10px; border-radius: 6px; display: block; color: var(--ink); white-space: normal; }
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); margin-top: 40px; padding-top: 16px; padding-bottom: 40px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1 class="logo"><img src="assets/lab4bits-logo-cabecalho.png" width="1400" height="315" alt="Lab4Bits · simuladores didáticos"></h1>
+  <div class="by"><span>por Prof. Dr. Fábio Henrique Cabrini</span><span>17 simuladores</span><span>1 ferramenta externa</span><span>versão 1.0.0</span><a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></div>
+  <nav class="catnav" aria-label="Categorias"><a href="#redes">Redes de Computadores</a><a href="#embarcados">Sistemas Embarcados</a><a href="#iot">Internet das Coisas</a><a href="#sinais">Sinais e Sistemas</a><a class="ext" href="#ferramentas">Ferramentas</a></nav>
+</div></header>
+<main>
+<section class="cat" id="redes">
+<div class="cathead"><h2>Redes de Computadores</h2><span class="count">9 simuladores</span></div>
+<p class="catdesc">Do modelo OSI ao quadro Ethernet, à fragmentação IP, ao roteamento por estado de enlace (OSPF e Dijkstra) e ao TCP: flags e estados da conexão, controle de fluxo e de congestionamento.</p>
+<div class="grid"><article class="card">
+  <a class="thumb" href="redes/osi/osi-tcpip-simulator.html"><img src="redes/osi/osi-tcpip-simulator.png" alt="Captura do simulador Modelo OSI × pilha TCP/IP · Encapsulamento" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>OSI</span><span>TCP/IP</span><span>encapsulamento</span></div>
+    <h3><a href="redes/osi/osi-tcpip-simulator.html">Modelo OSI × pilha TCP/IP · Encapsulamento</a></h3>
+    <p>As sete camadas do OSI e o mapeamento para o TCP/IP de 4 e de 5 camadas: um GET HTTP ou HTTPS, uma consulta DNS ou um ping vai do laptop do cliente ao servidor, por switch e roteador, e a resposta volta; a tela do laptop mostra o navegador ou o terminal. Cada camada mostra a PDU que montou (dados, segmento ou datagrama do usuário, pacote, quadro, sequência de bits) e o sinal digital corre no meio físico. Teste com rodadas de 20 perguntas sorteadas de um banco de 108.</p>
+    <div class="cfoot"><span class="ver">v1.3.1 · 6 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/osi/documentacao.html">Documentação</a><a class="b go" href="redes/osi/osi-tcpip-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/switch-cam/switch-cam-simulator.html"><img src="redes/switch-cam/switch_cam_learning.png" alt="Captura do simulador Switch Ethernet · Tabela CAM" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>Ethernet</span><span>camada de enlace</span></div>
+    <h3><a href="redes/switch-cam/switch-cam-simulator.html">Switch Ethernet · Tabela CAM</a></h3>
+    <p>Aprendizado de endereços MAC, inundação, envelhecimento e capacidade da tabela CAM numa topologia com dois switches.</p>
+    <div class="cfoot"><span class="ver">v1.1.0 · 8 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/switch-cam/documentacao.html">Documentação</a><a class="b go" href="redes/switch-cam/switch-cam-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/fragmentacao/fragmentacao-pmtud-simulator.html"><img src="redes/fragmentacao/fragmentacao_pmtud.png" alt="Captura do simulador IP · Fragmentação e PMTUD" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>IPv4</span><span>IPv6</span><span>camada de rede</span></div>
+    <h3><a href="redes/fragmentacao/fragmentacao-pmtud-simulator.html">IP · Fragmentação e PMTUD</a></h3>
+    <p>Fragmentação e refragmentação no IPv4, PMTUD iterativo com ICMPv6 Packet Too Big, DF=1 e black hole em quatro rotas (PPPoE, túnel GRE, ATM).</p>
+    <div class="cfoot"><span class="ver">v1.7.0 · 7 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/fragmentacao/documentacao.html">Documentação</a><a class="b go" href="redes/fragmentacao/fragmentacao-pmtud-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/ospf/ospf_simulator.html"><img src="redes/ospf/ospf_simulator.png" alt="Captura do simulador OSPF · Estado de enlace e Dijkstra" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>OSPF</span><span>roteamento</span></div>
+    <h3><a href="redes/ospf/ospf_simulator.html">OSPF · Estado de enlace e Dijkstra</a></h3>
+    <p>Hello, sincronização da LSDB, Dijkstra rodada a rodada e tabela de rotas numa rede de 6 roteadores; inclui a questão de OSPF do ENADE 2023.</p>
+    <div class="cfoot"><span class="ver">v1.1.1 · 6 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/ospf/documentacao.html">Documentação</a><a class="b go" href="redes/ospf/ospf_simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/dijkstra/dijkstra_aula.html"><img src="redes/dijkstra/dijkstra_aula.png" alt="Captura do simulador Dijkstra · Aula interativa" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>grafos</span><span>roteamento</span></div>
+    <h3><a href="redes/dijkstra/dijkstra_aula.html">Dijkstra · Aula interativa</a></h3>
+    <p>Intuição, execução passo a passo com a tabela de distâncias, pseudocódigo, ligação com o OSPF e quiz, numa rede de 5 cidades.</p>
+    <div class="cfoot"><span class="ver">v1.1.1 · aula interativa</span>
+      <span class="acts"><a class="b go" href="redes/dijkstra/dijkstra_aula.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/tcp-flags/tcp-flags-estados-simulator.html"><img src="redes/tcp-flags/tcp-flags-estados.png" alt="Captura do simulador TCP · Flags e máquina de estados" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>TCP</span><span>flags</span><span>máquina de estados</span></div>
+    <h3><a href="redes/tcp-flags/tcp-flags-estados-simulator.html">TCP · Flags e máquina de estados</a></h3>
+    <p>Uma conexão do connect() ao fim do TIME-WAIT, segmento por segmento: handshake de 3 vias, encerramento de 4 e de 3 vias, half-close, aberturas e encerramentos simultâneos, RST, URG e ECN. A escada mostra as flags, o Seq e o Ack de cada segmento e o estado de cada host; a máquina de estados da RFC 9293 acompanha cliente e servidor. Qualquer segmento pode ser descartado para ver a reação do TCP.</p>
+    <div class="cfoot"><span class="ver">v1.0.0 · 11 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/tcp-flags/documentacao.html">Documentação</a><a class="b go" href="redes/tcp-flags/tcp-flags-estados-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/janela-deslizante/sliding-window-simulator.html"><img src="redes/janela-deslizante/sliding_window_stack.png" alt="Captura do simulador TCP · Janela deslizante e controle de fluxo" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>TCP</span><span>camada de transporte</span></div>
+    <h3><a href="redes/janela-deslizante/sliding-window-simulator.html">TCP · Janela deslizante e controle de fluxo</a></h3>
+    <p>Buffers de envio e recepção, rwnd, janela zero e persist timer, Silly Window Syndrome (Nagle e Clark), ACK atrasado e recuperação de perdas.</p>
+    <div class="cfoot"><span class="ver">v1.1.1 · 10 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/janela-deslizante/documentacao.html">Documentação</a><a class="b go" href="redes/janela-deslizante/sliding-window-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/tcp-congestionamento/tcp-congestion-simulator.html"><img src="redes/tcp-congestionamento/tcp_congestion_control.png" alt="Captura do simulador TCP · Controle de congestionamento" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>TCP</span><span>cwnd</span></div>
+    <h3><a href="redes/tcp-congestionamento/tcp-congestion-simulator.html">TCP · Controle de congestionamento</a></h3>
+    <p>Slow start, congestion avoidance, fast retransmit e fast recovery; Reno × CUBIC e como Linux e Windows iniciam a transmissão.</p>
+    <div class="cfoot"><span class="ver">v1.1.0 · 8 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/tcp-congestionamento/documentacao.html">Documentação</a><a class="b go" href="redes/tcp-congestionamento/tcp-congestion-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/daemon-docker/daemon-vs-docker-simulator.html"><img src="redes/daemon-docker/daemon_vs_docker_divergencia.png" alt="Captura do simulador Daemon × Container na nuvem" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>Docker</span><span>Linux</span><span>nuvem</span></div>
+    <h3><a href="redes/daemon-docker/daemon-vs-docker-simulator.html">Daemon × Container na nuvem</a></h3>
+    <p>O mesmo nginx como daemon do systemd e dentro de um container Docker: Security Group, netfilter, DNAT, bridge, veth e conntrack.</p>
+    <div class="cfoot"><span class="ver">v1.0.0 · 6 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/daemon-docker/documentacao.html">Documentação</a><a class="b go" href="redes/daemon-docker/daemon-vs-docker-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article></div>
+</section><section class="cat" id="embarcados">
+<div class="cathead"><h2>Sistemas Embarcados</h2><span class="count">5 simuladores</span></div>
+<p class="catdesc">Eletrônica e computação por dentro: da protoboard e da placa compatível com Arduino, pino a pino, ao assembly do microprocessador 4004 executado fase a fase.</p>
+<div class="grid"><article class="card">
+  <a class="thumb" href="embarcados/placa-compativel/placa-compativel.html"><img src="embarcados/placa-compativel/placa-compativel.png" alt="Captura do simulador Placa compatível com Arduino por dentro" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>Arduino</span><span>ATmega328P</span><span>pinout</span></div>
+    <h3><a href="embarcados/placa-compativel/placa-compativel.html">Placa compatível com Arduino por dentro</a></h3>
+    <p>A função de cada pino e componente de uma placa do Lab4Bits compatível com Arduino (não é uma placa original), com um clique no desenho: portas do ATmega328P, limites elétricos, cuidados e o que aconteceria sem cada peça. Experimentos na própria placa: troca automática entre USB e jack, upload passo a passo, registradores DDR, PORT e PIN, PWM, conversor analógico e os dois relógios, além de desafios.</p>
+    <div class="cfoot"><span class="ver">v1.1.4 · 7 experimentos</span>
+      <span class="acts"><a class="b doc" href="embarcados/placa-compativel/documentacao.html">Documentação</a><a class="b go" href="embarcados/placa-compativel/placa-compativel.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="embarcados/protoboard/protoboard-simulator.html"><img src="embarcados/protoboard/protoboard.png" alt="Captura do simulador Protoboard e componentes" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>protoboard</span><span>código de cores</span><span>multímetro</span></div>
+    <h3><a href="embarcados/protoboard/protoboard-simulator.html">Protoboard e componentes</a></h3>
+    <p>Quais furos da protoboard são ligados por dentro e como ler o valor de resistores, potenciômetros, LDR, capacitores e LEDs. Sete montagens passo a passo, oito circuitos com defeito para consertar e bancada livre com fonte e multímetro: LED sem resistor queima, curto desarma a fonte. Também traz desafios sorteados.</p>
+    <div class="cfoot"><span class="ver">v1.0.2 · 8 experimentos</span>
+      <span class="acts"><a class="b doc" href="embarcados/protoboard/documentacao.html">Documentação</a><a class="b go" href="embarcados/protoboard/protoboard-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="embarcados/microprocessador-4004/simulador-4004.html"><img src="embarcados/microprocessador-4004/simulador-4004.png" alt="Captura do simulador Simulador do microprocessador 4004" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>assembly</span><span>MCS-4</span><span>arquitetura</span></div>
+    <h3><a href="embarcados/microprocessador-4004/simulador-4004.html">Simulador do microprocessador 4004</a></h3>
+    <p>Escreva assembly do 4004, monte e acompanhe cada fase do ciclo de máquina na CPU, na ROM 4001 e na RAM 4002. Manual com 13 experimentos para iniciantes.</p>
+    <div class="cfoot"><span class="ver">v1.1.0 · 13 experimentos</span>
+      <span class="acts"><a class="b doc" href="embarcados/microprocessador-4004/manual-4004.html">Documentação</a><a class="b go" href="embarcados/microprocessador-4004/simulador-4004.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="embarcados/calculadora-4004/calculadora-4004.html"><img src="embarcados/calculadora-4004/calculadora-4004.png" alt="Captura do simulador Lab4Bits Calc 4004 · calculadora com 4004, 4001, 4002 e 4003" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>assembly</span><span>4003</span><span>E/S</span></div>
+    <h3><a href="embarcados/calculadora-4004/calculadora-4004.html">Lab4Bits Calc 4004 · calculadora com 4004, 4001, 4002 e 4003</a></h3>
+    <p>Uma calculadora de quatro operações feita só com os chips 4004, 4001, 4002 e 4003: o 4003 multiplexa o visor de 7 segmentos e o teclado, e o firmware em assembly faz as contas em BCD.</p>
+    <div class="cfoot"><span class="ver">v1.3.4 · 10 experimentos</span>
+      <span class="acts"><a class="b doc" href="embarcados/calculadora-4004/documentacao.html">Documentação</a><a class="b go" href="embarcados/calculadora-4004/calculadora-4004.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="embarcados/bitwise/simulador_bitwise.html"><img src="embarcados/bitwise/simulador_bitwise.png" alt="Captura do simulador C · Operadores bit a bit" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>linguagem C</span><span>ENADE</span></div>
+    <h3><a href="embarcados/bitwise/simulador_bitwise.html">C · Operadores bit a bit</a></h3>
+    <p>O laço com |, ^, &amp;, &gt;&gt; e &lt;&lt; da Questão 16 do ENADE 2023 executado volta a volta, em binário, e de onde vem cada alternativa errada.</p>
+    <div class="cfoot"><span class="ver">v1.1.2 · 6 experimentos</span>
+      <span class="acts"><a class="b doc" href="embarcados/bitwise/documentacao.html">Documentação</a><a class="b go" href="embarcados/bitwise/simulador_bitwise.html">Abrir ▶</a></span></div>
+  </div>
+</article></div>
+</section><section class="cat" id="iot">
+<div class="cathead"><h2>Internet das Coisas</h2><span class="count">2 simuladores</span></div>
+<p class="catdesc">Do sensor à aplicação: dispositivos de borda, MQTT, plataformas como o FIWARE e gêmeos digitais, mensagem por mensagem.</p>
+<div class="grid"><article class="card">
+  <a class="thumb" href="iot/smart-lamp/smart-lamp-fiware.html"><img src="iot/smart-lamp/smart-lamp-fiware.png" alt="Captura do simulador Smart Lamp · FIWARE Made Simple" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>FIWARE</span><span>MQTT</span><span>Postman</span><span>UltraLight</span></div>
+    <h3><a href="iot/smart-lamp/smart-lamp-fiware.html">Smart Lamp · FIWARE Made Simple</a></h3>
+    <p>O exemplo do repositório peça por peça: a collection do Postman (pastas 0 a 6) executada contra um FIWARE simulado, o diagrama com a telemetria de 1 a 6 e o comando de A a E, o firmware do ESP32 com LDR e LED, o log do IoT Agent e o dashboard lendo o STH-Comet, com respostas capturadas da plataforma real.</p>
+    <p class="real">Na plataforma real: <a href="#ferramentas">FIWARE Made Simple</a></p>
+    <div class="cfoot"><span class="ver">v1.0.0 · 10 experimentos</span>
+      <span class="acts"><a class="b doc" href="iot/smart-lamp/documentacao.html">Documentação</a><a class="b go" href="iot/smart-lamp/smart-lamp-fiware.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="iot/gemeo-digital/gemeo-digital-vazao.html"><img src="iot/gemeo-digital/gemeo-digital-vazao.png" alt="Captura do simulador Lab4Bits Flux · Gêmeo digital" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>FIWARE</span><span>MQTT</span><span>gêmeo digital</span><span>edge</span></div>
+    <h3><a href="iot/gemeo-digital/gemeo-digital-vazao.html">Lab4Bits Flux · Gêmeo digital</a></h3>
+    <p>Um medidor de vazão com ESP32 publica por MQTT no FIWARE (IoT Agent, Orion, STH-Comet); a instalação física e o seu gêmeo digital aparecem lado a lado, com dashboard, agente de IA com chat (pergunte a vazão, o consumo ou se há vazamento; ele consulta o Orion e o STH-Comet) que envia comandos de volta, gatilhos de alerta ajustáveis, falhas injetáveis e tour guiado. Chuveiro, torneira e privada podem vazar: com um só medidor, o agente compara cada hora com os 7 dias anteriores, arrisca a origem pelo padrão e fecha o registro geral.</p>
+    <p class="real">Na plataforma real: <a href="#ferramentas">FIWARE Made Simple</a></p>
+    <div class="cfoot"><span class="ver">v1.2.3 · 12 experimentos</span>
+      <span class="acts"><a class="b doc" href="iot/gemeo-digital/documentacao.html">Documentação</a><a class="b go" href="iot/gemeo-digital/gemeo-digital-vazao.html">Abrir ▶</a></span></div>
+  </div>
+</article></div>
+</section><section class="cat" id="sinais">
+<div class="cathead"><h2>Sinais e Sistemas</h2><span class="count">1 simulador</span></div>
+<p class="catdesc">Sinais no tempo e na frequência: como harmônicos se somam, quanto de banda um sinal precisa e de onde vêm os artefatos.</p>
+<div class="grid"><article class="card">
+  <a class="thumb" href="sinais/fourier/simulador_fourier.html"><img src="sinais/fourier/simulador_fourier.png" alt="Captura do simulador Série de Fourier · Onda quadrada" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>Fourier</span><span>espectro</span></div>
+    <h3><a href="sinais/fourier/simulador_fourier.html">Série de Fourier · Onda quadrada</a></h3>
+    <p>Some harmônicos ímpares um a um e veja a onda quadrada surgir: espectro 1/k, erro RMS, energia de Parseval e fenômeno de Gibbs.</p>
+    <div class="cfoot"><span class="ver">v1.1.0 · 5 experimentos</span>
+      <span class="acts"><a class="b doc" href="sinais/fourier/documentacao.html">Documentação</a><a class="b go" href="sinais/fourier/simulador_fourier.html">Abrir ▶</a></span></div>
+  </div>
+</article></div>
+</section><section class="cat ferr" id="ferramentas">
+<div class="cathead"><h2>Ferramentas</h2><span class="count">1 ferramenta externa</span></div>
+<p class="catdesc">Ambientes reais para praticar o que os simuladores mostram. Não rodam no navegador: precisam de instalação (Docker) e ficam em repositórios próprios, com versão, licença e idioma próprios.</p>
+<div class="grid"><article class="card ext">
+  <a class="thumb" href="https://github.com/fabiocabrini/fiware-made-simple" target="_blank" rel="noopener"><img src="assets/ferramentas/fiware-made-simple.png" alt="FIWARE Made Simple" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>FIWARE</span><span>Docker</span><span>sandbox</span></div>
+    <h3><a href="https://github.com/fabiocabrini/fiware-made-simple" target="_blank" rel="noopener">FIWARE Made Simple ↗</a></h3>
+    <p>A plataforma FIWARE completa (Orion, IoT Agent UltraLight, STH-Comet, Mosquitto e MongoDB) num único docker-compose, pronta para subir no notebook, no servidor do laboratório ou na nuvem, com firmware do ESP32, collection do Postman, dashboards e teste automático. O Smart Lamp simula o exemplo deste repositório, e o Lab4Bits Flux usa a mesma pilha.</p>
+    <div class="cfoot"><span class="ver">externo · Docker · em inglês · licença MIT</span>
+      <span class="acts"><a class="b go" href="https://github.com/fabiocabrini/fiware-made-simple" target="_blank" rel="noopener">Ver no GitHub ↗</a></span></div>
+  </div>
+</article></div>
+</section>
+<section class="sobre" id="sobre">
+  <div><h2>De onde vem o nome</h2><p>O projeto nasceu de um simulador do <a href="embarcados/microprocessador-4004/simulador-4004.html">4004</a>, o microprocessador de 4 bits, e da <a href="embarcados/calculadora-4004/calculadora-4004.html">calculadora</a> construída com ele. O frasco do logo guarda quatro bits, um <i>nibble</i>: <b>0100</b>, o número 4 em binário.</p></div>
+  <div><h2>Como usar</h2><p>Clique em <b>Abrir</b> para usar o simulador e em <b>Documentação</b> para a teoria, o guia e os experimentos. Tudo funciona no navegador do computador, do tablet ou do celular. Para usar sem internet, salve a página (Ctrl+S): cada simulador é um arquivo único. As <b>Ferramentas</b> do fim da página abrem no GitHub e precisam de instalação.</p></div>
+  <div><h2>Licença e créditos</h2><p>Os simuladores e as documentações podem ser usados e compartilhados livremente em aulas, cursos e estudos, <b>desde que o autor seja citado</b>, sem fins comerciais e sem versões modificadas (<a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>). O desenho da placa compatível com Arduino é exceção: adaptado do pinout oficial da Arduino, segue a <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a>. As questões do ENADE 2023 são do INEP e não fazem parte da licença. Para outros usos, fale com o autor. As ferramentas externas têm licença própria, indicada no repositório de cada uma.</p></div>
+  <div id="marcas"><h2>Marcas e materiais de terceiros</h2><p>O Lab4Bits é um projeto educacional independente, sem vínculo com as empresas e organizações citadas nem aprovação delas. Os nomes aparecem só para identificar a tecnologia estudada. Arduino® é marca da Arduino S.r.l. Intel® é marca da Intel Corporation ou de suas subsidiárias. Cisco®, IOS® e Catalyst® são marcas da Cisco Systems, Inc. e/ou de suas afiliadas nos Estados Unidos e em outros países. Docker é marca ou marca registrada da Docker, Inc. nos Estados Unidos e/ou em outros países. NGINX é marca da F5, Inc. Ubuntu é marca da Canonical Ltd. AWS e Amazon EC2 são marcas da Amazon.com, Inc. ou de suas afiliadas. Postman é marca da Postman, Inc. FIWARE é marca da FIWARE Foundation. As demais marcas pertencem aos seus titulares.</p><p>Alguns simuladores carregam a biblioteca <a href="https://github.com/chartjs/Chart.js/blob/master/LICENSE.md" target="_blank" rel="noopener">Chart.js</a> (licença MIT, © Chart.js Contributors) e as páginas usam fontes do <a href="https://fonts.google.com/" target="_blank" rel="noopener">Google Fonts</a>, com licenças abertas.</p></div>
+  <div><h2>Como citar</h2><p>Por exemplo, para o simulador do 4004:</p><code>CABRINI, Fábio Henrique. Simulador do microprocessador 4004, versão 1.1.0. Lab4Bits, 2026. Disponível em: https://fabiocabrini.github.io/lab4bits/</code></div>
+</section>
+</main>
+<footer>© 2026 Prof. Dr. Fábio Henrique Cabrini · Lab4Bits v1.0.0 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · <a href="https://github.com/fabiocabrini/lab4bits">código no GitHub</a></footer>
+</body>
+</html>

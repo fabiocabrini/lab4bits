@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador TCP — Flags e Máquina de Estados</title>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f1;
+    --bg-tertiary: #eeecea;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-tertiary: #9b9b96;
+    --border-light: rgba(0,0,0,0.10);
+    --border-mid: rgba(0,0,0,0.18);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --blue: #378ADD;
+    --blue-dark: #185FA5;
+    --green: #1D9E75;
+    --red: #D85A30;
+    --red-dark: #993C1D;
+    --amber: #EF9F27;
+    --amber-dark: #BA7517;
+    --purple: #7F77DD;
+    --gray: #8a8a85;
+    --hostA: #C2255C;
+    --hostB: #0B8A94;
+    --k-syn: #378ADD;
+    --k-ack: #8a8a85;
+    --k-data: #1D9E75;
+    --k-fin: #7F77DD;
+    --k-rst: #D85A30;
+    --k-urg: #BA7517;
+    --lit: #FFF3D6;
+    --lit-text: #7A4A00;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #282825;
+      --bg-tertiary: #323230;
+      --text-primary: #f0ede8;
+      --text-secondary: #a0a09a;
+      --text-tertiary: #6a6a65;
+      --border-light: rgba(255,255,255,0.08);
+      --border-mid: rgba(255,255,255,0.15);
+      --hostA: #F06595;
+      --hostB: #3BC9DB;
+      --k-syn: #5AA2EA;
+      --k-ack: #a0a09a;
+      --k-data: #3CC497;
+      --k-fin: #9D97EA;
+      --k-rst: #F0784E;
+      --k-urg: #F2B54A;
+      --lit: #4A3A12;
+      --lit-text: #FFE2A0;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #282825;
+      --bg-tertiary: #323230;
+      --text-primary: #f0ede8;
+      --text-secondary: #a0a09a;
+      --text-tertiary: #6a6a65;
+      --border-light: rgba(255,255,255,0.08);
+      --border-mid: rgba(255,255,255,0.15);
+      --hostA: #F06595;
+      --hostB: #3BC9DB;
+      --k-syn: #5AA2EA;
+      --k-ack: #a0a09a;
+      --k-data: #3CC497;
+      --k-fin: #9D97EA;
+      --k-rst: #F0784E;
+      --k-urg: #F2B54A;
+      --lit: #4A3A12;
+      --lit-text: #FFE2A0;
+      color-scheme: dark;
+  }
+
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container { max-width: 1380px; margin: 0 auto; }
+
+  header { margin-bottom: 1.5rem; }
+  header h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+  header p  { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+  .section {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    min-width: 0;
+  }
+  .section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    margin-bottom: 12px;
+  }
+  .section-title.spaced { margin-top: 16px; }
+
+  /* Perfis */
+  .group-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .group-row .g-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); width: 150px; flex: none; }
+  @media (max-width: 700px) { .group-row .g-lbl { width: 100%; } }
+  .profile-btn {
+    background: var(--bg-secondary); color: var(--text-secondary);
+    border: 0.5px solid var(--border-mid); font-size: 12px; padding: 6px 12px;
+  }
+  .profile-btn:hover { color: var(--text-primary); }
+  .profile-btn.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+  .profile-desc {
+    font-size: 12px; color: var(--text-secondary); margin-top: 10px; line-height: 1.7;
+    background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 14px;
+    height: 132px; overflow-y: auto;
+  }
+  .profile-desc b { font-weight: 500; color: var(--text-primary); }
+
+  /* Parâmetros */
+  .params-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .param-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 12px; min-width: 0; }
+  .param-card .p-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); display: block; margin-bottom: 4px; }
+  .param-card .p-val-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
+  .param-card .p-num { font-size: 18px; font-weight: 500; color: var(--blue); }
+  .param-card .p-unit { font-size: 11px; color: var(--text-tertiary); }
+  .param-card .p-hint { font-size: 10.5px; color: var(--text-tertiary); margin-top: 4px; line-height: 1.45; }
+  .param-card input[type=range] { width: 100%; accent-color: var(--blue); }
+  .param-card select {
+    width: 100%; font-family: inherit; font-size: 12px; padding: 5px 6px; margin: 2px 0;
+    border-radius: 6px; border: 0.5px solid var(--border-mid); background: var(--bg-primary); color: var(--text-primary);
+  }
+  .chk { display: flex; align-items: flex-start; gap: 6px; font-size: 11px; color: var(--text-secondary); margin-top: 6px; cursor: pointer; line-height: 1.4; }
+  .chk input { accent-color: var(--green); margin-top: 1px; }
+
+  /* Botões */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn-row + .btn-row { margin-top: 8px; }
+  button { font-family: inherit; font-size: 13px; padding: 7px 14px; border-radius: var(--radius-md); cursor: pointer; border: none; transition: background 0.15s, transform 0.08s; }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .btn-step   { background: var(--blue); color: #fff; }
+  .btn-step:hover { background: var(--blue-dark); }
+  .btn-auto   { background: var(--blue-dark); color: #fff; min-width: 120px; }
+  .btn-auto:hover { background: #0C447C; }
+  .btn-loss   { background: var(--red); color: #fff; }
+  .btn-loss:hover { background: var(--red-dark); }
+  .btn-reset  { background: var(--bg-secondary); color: var(--text-primary); border: 0.5px solid var(--border-mid); }
+  .btn-reset:hover { background: var(--bg-tertiary); }
+  button.small { font-size: 11px; padding: 4px 10px; }
+
+  .ctl-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 16px; }
+  @media (max-width: 900px) { .ctl-grid { grid-template-columns: minmax(0, 1fr); } }
+  .speed-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .speed-row label { font-size: 12px; color: var(--text-secondary); }
+  .speed-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--blue); }
+  .speed-val { font-size: 12px; color: var(--text-secondary); min-width: 60px; text-align: right; }
+  .status-line { font-size: 12px; color: var(--text-secondary); margin-top: 10px; line-height: 1.6; }
+  .status-line b { color: var(--text-primary); font-weight: 500; }
+  .drop-note { font-size: 11px; color: var(--red); margin-top: 6px; height: 16px; }
+
+  .narr {
+    background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 14px;
+    height: 178px; overflow-y: auto; font-size: 12.5px; line-height: 1.65; color: var(--text-secondary);
+  }
+  .narr .n-head { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); margin-bottom: 4px; }
+  .narr .n-item { padding: 3px 0; border-bottom: 0.5px solid var(--border-light); }
+  .narr .n-item:last-child { border-bottom: none; }
+  .narr b { color: var(--text-primary); font-weight: 600; }
+  .hA { color: var(--hostA) !important; }
+  .hB { color: var(--hostB) !important; }
+  .tr { white-space: nowrap; background: var(--lit); color: var(--lit-text); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+  .tr b { color: var(--lit-text) !important; }
+  .fl { font-weight: 600; }
+  .k-syn { color: var(--k-syn); } .k-ack { color: var(--k-ack); } .k-data { color: var(--k-data); }
+  .k-fin { color: var(--k-fin); } .k-rst { color: var(--k-rst); } .k-urg { color: var(--k-urg); }
+  code { font-family: inherit; background: var(--bg-tertiary); border-radius: 3px; padding: 0 3px; }
+
+  /* Palco */
+  .stage { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 1100px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+  .ladder-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; min-height: 26px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--text-secondary); margin-left: auto; }
+  .legend span::before { content: ''; display: inline-block; width: 14px; height: 3px; margin-right: 4px; vertical-align: middle; background: currentColor; }
+  .ladder-scroll { height: 660px; overflow-y: auto; overflow-x: hidden; border-radius: var(--radius-md); background: var(--bg-primary); border: 0.5px solid var(--border-light); position: relative; }
+  #hosts-svg { position: sticky; top: 0; z-index: 2; display: block; width: 100%; background: var(--bg-primary); border-bottom: 0.5px solid var(--border-light); }
+  #ladder-svg { display: block; width: 100%; }
+  .canvas-info { font-size: 11px; color: var(--text-tertiary); margin-top: 8px; line-height: 1.5; min-height: 32px; }
+  .fsm-wrap { background: var(--bg-primary); border-radius: var(--radius-md); border: 0.5px solid var(--border-light); height: 660px; display: flex; flex-direction: column; }
+  #fsm-svg { display: block; width: 100%; flex: 1; min-height: 0; }
+  .fsm-foot { font-size: 11px; color: var(--text-tertiary); padding: 6px 10px 8px; line-height: 1.5; border-top: 0.5px solid var(--border-light); height: 58px; overflow: hidden; }
+  .fsm-foot b { color: var(--text-secondary); font-weight: 500; }
+
+  /* SVG */
+  svg text { font-family: 'Courier New', Courier, monospace; }
+  .lad-line-fut { stroke: var(--border-mid); stroke-width: 1.5; stroke-dasharray: 3 4; }
+  .lad-line { stroke: var(--text-primary); stroke-width: 1.6; }
+  .lad-st-lbl { font-size: 11px; font-weight: 700; }
+  .lad-lbl { font-size: 11.5px; font-weight: 700; }
+  .lad-sub { font-size: 9.5px; fill: var(--text-secondary); }
+  .lad-hit { stroke: transparent; stroke-width: 14; cursor: pointer; fill: none; }
+  .lad-cursor { stroke: var(--amber-dark); stroke-width: 1; stroke-dasharray: 5 4; }
+  .lad-cursor-lbl { font-size: 10.5px; fill: var(--amber-dark); }
+  .lad-break { fill: var(--bg-secondary); }
+  .lad-break-lbl { font-size: 10.5px; fill: var(--text-tertiary); }
+  .lad-brk { stroke: var(--text-tertiary); stroke-width: 1.2; fill: none; }
+  .lad-brk-lbl { font-size: 10px; fill: var(--text-secondary); }
+  .sel-halo { stroke: var(--amber); stroke-opacity: 0.35; stroke-width: 9; fill: none; }
+  .host-name { font-size: 13px; font-weight: 700; }
+  .host-sub { font-size: 10.5px; fill: var(--text-secondary); }
+  .host-app { font-size: 10px; fill: var(--text-tertiary); }
+  .ic-body { fill: var(--bg-secondary); stroke: var(--text-secondary); stroke-width: 1.2; }
+  .ic-screen { fill: #9fc8ee; stroke: var(--text-secondary); stroke-width: 1; }
+  .ic-dark { fill: #2a3542; stroke: var(--text-secondary); stroke-width: 1.2; }
+  .ic-slot { fill: #61707f; }
+  .ic-led { fill: #3CC497; }
+
+  .fsm-edge { fill: none; stroke: var(--border-mid); stroke-width: 1.3; }
+  .fsm-edge-lbl { font-size: 9.6px; fill: var(--text-tertiary); }
+  .fsm-node rect { fill: var(--bg-primary); stroke: var(--border-mid); stroke-width: 1; stroke-dasharray: 3 3; }
+  .fsm-node.visited rect { fill: var(--bg-secondary); stroke: var(--text-tertiary); stroke-dasharray: none; }
+  .fsm-node text { font-size: 10.6px; font-weight: 700; fill: var(--text-secondary); text-anchor: middle; }
+  .fsm-node.visited text { fill: var(--text-primary); }
+  .fsm-tok text { font-size: 10px; font-weight: 700; fill: #fff; text-anchor: middle; }
+  .fsm-legend { font-size: 10px; fill: var(--text-tertiary); }
+  @keyframes pulse { 0% { stroke-opacity: 1; } 50% { stroke-opacity: 0.35; } 100% { stroke-opacity: 1; } }
+  .fresh { animation: pulse 1.1s ease-in-out infinite; }
+
+  /* Flags */
+  .flags-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 1100px) { .flags-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .flag-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 9px 10px; height: 168px; overflow: hidden; border: 1.5px solid transparent; transition: background 0.2s, border-color 0.2s; }
+  .flag-card .f-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .flag-card .f-name { font-size: 17px; font-weight: 700; color: var(--text-secondary); }
+  .flag-card .f-bit { font-size: 9.5px; color: var(--text-tertiary); }
+  .flag-card .f-val { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+  .flag-card .f-cnt { font-size: 10.5px; color: var(--text-tertiary); }
+  .flag-card .f-desc { font-size: 10.5px; color: var(--text-secondary); margin-top: 6px; line-height: 1.45; }
+  .flag-card.on { background: var(--lit); border-color: var(--amber); }
+  .flag-card.on .f-name, .flag-card.on .f-val { color: var(--lit-text); }
+  .flag-card.used .f-name { color: var(--text-primary); }
+  .flags-foot { font-size: 11px; color: var(--text-tertiary); margin-top: 10px; line-height: 1.6; height: 36px; overflow: hidden; }
+  .flags-foot b { color: var(--text-secondary); font-weight: 500; }
+
+  /* Cabeçalho */
+  .dt-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 1000px) { .dt-grid { grid-template-columns: minmax(0, 1fr); } }
+  .seg-summary { font-size: 12px; line-height: 1.6; background: var(--bg-secondary); border-radius: var(--radius-md); padding: 8px 12px; height: 62px; overflow: hidden; color: var(--text-secondary); }
+  .seg-summary b { color: var(--text-primary); }
+  .hdr-ruler, .hdr { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); }
+  .hdr-ruler { margin-top: 10px; }
+  .hdr-ruler span { font-size: 7.5px; color: var(--text-tertiary); text-align: center; }
+  .hdr { border-top: 1px solid var(--border-mid); border-left: 1px solid var(--border-mid); }
+  .hc { border-right: 1px solid var(--border-mid); border-bottom: 1px solid var(--border-mid); padding: 3px 3px; text-align: center; min-width: 0; height: 44px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+  .hc .hl { font-size: 9px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hc .hv { font-size: 12.5px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hc .hx { font-size: 9px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hc.fbit { padding: 2px 0; }
+  .hc.fbit .hl { font-size: 7.5px; letter-spacing: 0; }
+  .hc.fbit .hv { font-size: 12px; }
+  .hc.fbit.on { background: var(--lit); }
+  .hc.fbit.on .hv, .hc.fbit.on .hl { color: var(--lit-text); }
+  .hc.opt .hv { font-size: 11px; font-weight: 500; }
+  .ip-line { font-size: 11px; color: var(--text-secondary); margin-top: 8px; line-height: 1.6; height: 36px; overflow: hidden; }
+  .ip-line b { color: var(--text-primary); font-weight: 500; }
+  .dt-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  .tcb { width: 100%; font-size: 12px; border-collapse: collapse; table-layout: fixed; }
+  .tcb th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); padding: 0 6px 6px 0; font-weight: 500; }
+  .tcb th.hA, .tcb th.hB { font-size: 11px; font-weight: 700; }
+  .tcb td { padding: 4px 6px 4px 0; border-top: 0.5px solid var(--border-light); color: var(--text-secondary); vertical-align: top; line-height: 1.4; overflow-wrap: anywhere; height: 28px; }
+  .tcb td:first-child { color: var(--text-primary); font-weight: 500; width: 118px; }
+  .st-pill { display: inline-block; padding: 1px 8px; border-radius: 10px; color: #fff; font-weight: 700; font-size: 11.5px; }
+
+  /* Lista e log */
+  .ll-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 1000px) { .ll-grid { grid-template-columns: minmax(0, 1fr); } }
+  .pkt-wrap { height: 300px; overflow-y: auto; background: var(--bg-secondary); border-radius: var(--radius-md); }
+  .pkt { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .pkt th { position: sticky; top: 0; background: var(--bg-tertiary); text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); padding: 6px 8px; font-weight: 500; }
+  .pkt td { padding: 4px 8px; border-top: 0.5px solid var(--border-light); color: var(--text-secondary); white-space: nowrap; cursor: pointer; }
+  .pkt td.info { white-space: normal; }
+  .pkt tr:hover td { background: var(--bg-tertiary); }
+  .pkt tr.cur td { background: var(--lit); color: var(--lit-text); }
+  .pkt tr.sel td { outline: 1.5px solid var(--amber); outline-offset: -1.5px; }
+  .pkt tr.lost td { text-decoration: line-through; opacity: 0.7; }
+  .pkt .retx { color: var(--red); }
+  .event-log { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 8px 12px; height: 300px; overflow-y: auto; font-size: 11.5px; line-height: 1.55; }
+  .event-log .ev { padding: 4px 0; border-bottom: 0.5px solid var(--border-light); color: var(--text-secondary); overflow-wrap: anywhere; }
+  .event-log .ev.now { background: var(--lit); color: var(--lit-text); border-radius: 4px; padding: 4px 6px; }
+  .event-log .ev b { color: inherit; }
+  .ev-t { color: var(--text-tertiary); margin-right: 6px; }
+
+  /* Referência */
+  .info-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .info-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); padding: 0 8px 8px 0; font-weight: 500; }
+  .info-table td { overflow-wrap: anywhere; padding: 6px 8px 6px 0; border-top: 0.5px solid var(--border-light); color: var(--text-secondary); vertical-align: top; line-height: 1.5; }
+  .info-table td:first-child { font-weight: 600; color: var(--text-primary); width: 150px; }
+  .ref-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 1000px) { .ref-grid { grid-template-columns: minmax(0, 1fr); } }
+  .tag { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 4px; margin-left: 6px; vertical-align: middle; font-weight: 500; background: #EEEDFE; color: #3C3489; }
+  :root[data-theme="dark"] .tag { background: #3C3489; color: #CECBF6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag { background: #3C3489; color: #CECBF6; } }
+
+  .sim-foot { text-align: center; font-size: 11px; color: var(--text-tertiary); margin-top: 1.5rem; padding-bottom: 2rem; }
+</style>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" href="../../assets/lab4bits-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/lab4bits-icone-180-apple-touch.png">
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000;box-sizing:border-box;width:100vw;max-width:none;min-height:56px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);flex:none}
+html{overflow-x:clip}body{padding-top:0!important;margin-top:0!important}
+.bb-bar a{color:inherit;text-decoration:none}.bb-bar .bb-home{flex:none;border-radius:4px;margin:0;padding:0;font-weight:600}.bb-home img{display:block}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('lab4bits-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<nav class="bb-bar" style="margin-bottom:20px" aria-label="Lab4Bits"><a class="bb-home" href="../../" title="Todos os simuladores"><img src="data:image/png;base64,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" width="147" height="40" alt="Lab4Bits"></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('lab4bits-tema',r.dataset.theme)}catch(e){}});</script>
+<div class="container">
+
+  <header>
+    <h1>TCP — Flags e Máquina de Estados</h1>
+    <p>Simulador interativo · handshake de 3 vias · encerramento de 4 e de 3 vias · half-close · abertura e encerramento simultâneos · RST · TIME-WAIT · SYN, ACK, FIN, RST, PSH, URG, ECE, CWR e AE</p>
+  </header>
+
+  <div class="section">
+    <div class="section-title">cenário — perfil de simulação</div>
+    <div id="profile-groups"></div>
+    <div class="profile-desc" id="profile-desc"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">parâmetros da rede e do TCP (a simulação é refeita na hora)</div>
+    <div class="params-grid">
+      <div class="param-card">
+        <span class="p-label">atraso de propagação</span>
+        <div class="p-val-row"><span class="p-num" id="v-prop">40</span><span class="p-unit">ms (só ida)</span></div>
+        <input type="range" id="i-prop" min="5" max="150" step="5" value="40">
+        <div class="p-hint">RTT ≈ 2 × propagação + transmissão + processamento.</div>
+      </div>
+      <div class="param-card">
+        <span class="p-label">banda do enlace</span>
+        <select id="i-bw"><option value="1">1 Mbps</option><option value="2" selected>2 Mbps</option><option value="10">10 Mbps</option><option value="100">100 Mbps</option></select>
+        <div class="p-hint">Define o tempo de transmissão: com banda baixa as setas de segmentos grandes ficam visivelmente separadas.</div>
+      </div>
+      <div class="param-card">
+        <span class="p-label">processamento no host</span>
+        <div class="p-val-row"><span class="p-num" id="v-proc">5</span><span class="p-unit">ms</span></div>
+        <input type="range" id="i-proc" min="0" max="30" step="1" value="5">
+        <div class="p-hint">Tempo entre receber um segmento e responder (o "processamento" do servidor entre o SYN e o SYN,ACK).</div>
+      </div>
+      <div class="param-card">
+        <span class="p-label">RTO inicial</span>
+        <select id="i-rto"><option value="1000" selected>1 s (RFC 6298, Linux)</option><option value="3000">3 s (RFC 1122, antigo)</option></select>
+        <div class="p-hint">Espera antes de retransmitir o SYN. Depois da 1ª medida de RTT: RTO = máx(200 ms, SRTT + 4·RTTVAR).</div>
+      </div>
+      <div class="param-card">
+        <span class="p-label">TIME-WAIT (2·MSL)</span>
+        <select id="i-msl"><option value="2000">2 s (didático)</option><option value="60000" selected>60 s (Linux)</option><option value="240000">240 s (RFC 9293: MSL = 2 min)</option></select>
+        <div class="p-hint">Intervalos longos aparecem comprimidos na escada (⋯).</div>
+      </div>
+      <div class="param-card">
+        <span class="p-label">opções</span>
+        <label class="chk"><input type="checkbox" id="i-delack" checked> ACK atrasado (40 ms ou a cada 2 segmentos)</label>
+        <label class="chk"><input type="checkbox" id="i-rel" checked> Seq/Ack relativos (como o Wireshark)</label>
+        <label class="chk"><input type="checkbox" id="i-nums" checked> Seq/Ack nas setas</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="section ctl-grid">
+    <div>
+      <div class="section-title">controles</div>
+      <div class="btn-row">
+        <button class="btn-auto" id="btn-play">Iniciar ▶</button>
+        <button class="btn-step" id="btn-prev">⏮ Passo anterior</button>
+        <button class="btn-step" id="btn-next">Próximo passo ⏭</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-step" id="btn-end">Executar até o fim ⏩</button>
+        <button class="btn-reset" id="btn-reset">↺ Reiniciar</button>
+      </div>
+      <div class="speed-row">
+        <label for="i-speed">velocidade</label>
+        <input type="range" id="i-speed" min="0" max="6" step="1" value="2">
+        <span class="speed-val" id="v-speed">1×</span>
+      </div>
+      <label class="chk"><input type="checkbox" id="i-stepstop"> pausar a cada passo (bom para a aula)</label>
+      <div class="status-line" id="status-line"></div>
+      <div class="drop-note" id="drop-note"></div>
+    </div>
+    <div>
+      <div class="section-title">o que está acontecendo agora</div>
+      <div class="narr" id="narr"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="stage">
+      <div>
+        <div class="section-title">diagrama de tempo × espaço (escada) — o tempo corre para baixo</div>
+        <div class="ladder-bar">
+          <button class="btn-reset small" id="lad-zin">zoom +</button>
+          <button class="btn-reset small" id="lad-zout">zoom −</button>
+          <button class="btn-reset small" id="lad-follow">Seguir o cursor ✓</button>
+          <div class="legend">
+            <span class="k-syn">SYN</span><span class="k-ack">ACK</span><span class="k-data">dados</span><span class="k-fin">FIN</span><span class="k-rst">RST</span><span class="k-urg">URG</span>
+          </div>
+        </div>
+        <div class="ladder-scroll" id="ladder-scroll">
+          <svg id="hosts-svg" viewBox="0 0 860 132" preserveAspectRatio="xMidYMin meet"></svg>
+          <svg id="ladder-svg" viewBox="0 0 860 400" preserveAspectRatio="xMidYMin meet"></svg>
+        </div>
+        <div class="canvas-info">A faixa colorida ao lado de cada linha do tempo é o estado TCP naquele instante. Clique numa seta para ver o cabeçalho do segmento; no painel do cabeçalho você pode descartá-lo e ver como o TCP reage.</div>
+      </div>
+      <div>
+        <div class="section-title">máquina de estados do TCP (RFC 9293) — <span class="hA">C</span> = <span id="fsm-nameA">cliente</span>, <span class="hB">S</span> = <span id="fsm-nameB">servidor</span></div>
+        <div class="ladder-bar"><span style="font-size:11px;color:var(--text-tertiary)">contorno tracejado = estado ainda não visitado neste cenário · seta colorida = última transição de cada host</span></div>
+        <div class="fsm-wrap">
+          <svg id="fsm-svg" viewBox="0 0 640 622" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="fsm-foot" id="fsm-foot"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">flags do cabeçalho TCP — acesas no segmento selecionado; ×N = quantas vezes apareceram até agora</div>
+    <div class="flags-grid" id="flags-grid"></div>
+    <div class="flags-foot" id="flags-foot"></div>
+  </div>
+
+  <div class="section dt-grid">
+    <div>
+      <div class="section-title">cabeçalho do segmento selecionado</div>
+      <div class="seg-summary" id="seg-summary"></div>
+      <div class="hdr-ruler" id="hdr-ruler"></div>
+      <div class="hdr" id="hdr"></div>
+      <div class="ip-line" id="ip-line"></div>
+      <div class="dt-btns">
+        <button class="btn-loss small" id="btn-drop">✕ Descartar este segmento e simular de novo</button>
+        <button class="btn-reset small" id="btn-unpin">Seguir o passo atual</button>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">TCB — bloco de controle de cada conexão</div>
+      <table class="tcb" id="tcb"></table>
+    </div>
+  </div>
+
+  <div class="section ll-grid">
+    <div>
+      <div class="section-title">lista de segmentos (como no Wireshark) — clique para selecionar</div>
+      <div class="pkt-wrap" id="pkt-wrap">
+        <table class="pkt"><thead><tr><th>Nº</th><th>Tempo</th><th>Origem → Destino</th><th>Info</th></tr></thead><tbody id="pkt-body"></tbody></table>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">log de eventos</div>
+      <div class="event-log" id="event-log"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">referência — flags e estados</div>
+    <div class="ref-grid">
+      <table class="info-table">
+        <thead><tr><th>Flag (bit)</th><th>Significado e quando aparece</th></tr></thead>
+        <tbody>
+          <tr><td>SYN <span class="tag">RFC 9293</span></td><td>Sincroniza os números de sequência: leva o ISN (número de sequência inicial). Só aparece nos dois primeiros segmentos do handshake (SYN e SYN,ACK) e nas retransmissões deles. Consome 1 número de sequência, por isso o Ack de resposta é ISN + 1.</td></tr>
+          <tr><td>ACK</td><td>O campo Acknowledgment é válido: "já recebi tudo antes deste número". Ligado em <b>todo</b> segmento depois do primeiro SYN, inclusive em FIN e em dados. Por isso o Wireshark mostra [FIN, ACK] mesmo quando o segmento não está confirmando um FIN.</td></tr>
+          <tr><td>FIN</td><td>"Não tenho mais dados a enviar." Fecha só um sentido (half-close): quem envia o FIN ainda pode receber. Consome 1 número de sequência. Precisa de um ACK, como os dados.</td></tr>
+          <tr><td>RST</td><td>Aborta ou recusa: porta sem processo em listen, segmento para uma conexão que não existe (host reiniciado), close() com SO_LINGER = 0. Não é confirmado nem retransmitido; só é aceito se o Seq for exatamente o esperado (RFC 5961).</td></tr>
+          <tr><td>PSH</td><td>"Entregue já à aplicação." Na prática o TCP marca o último segmento de cada escrita (send/write) que esvazia o buffer de envio.</td></tr>
+          <tr><td>URG</td><td>O campo Urgent Pointer é válido e aponta o fim do dado urgente (send com MSG_OOB, o Ctrl+C do telnet). A RFC 6093 desaconselha o uso em aplicações novas.</td></tr>
+          <tr><td>ECE <span class="tag">RFC 3168</span></td><td>ECN-Echo. No SYN (junto com CWR) pede ECN; no SYN,ACK (sozinho) aceita. Depois, o receptor liga ECE em todos os ACKs ao receber um pacote IP marcado CE por um roteador congestionado.</td></tr>
+          <tr><td>CWR <span class="tag">RFC 3168</span></td><td>Congestion Window Reduced: o remetente avisa que já reduziu a cwnd por causa do ECE. Ao receber CWR o receptor para de enviar ECE.</td></tr>
+          <tr><td>AE</td><td>Accurate ECN, o antigo NS (ECN-nonce, RFC 3540, hoje histórica). Usado pelo AccECN junto com CWR e ECE como contador de marcas CE. No TCP clássico e neste simulador vai sempre 0.</td></tr>
+        </tbody>
+      </table>
+      <table class="info-table">
+        <thead><tr><th>Estado (ss)</th><th>Significado</th></tr></thead>
+        <tbody>
+          <tr><td>CLOSED</td><td>Não existe conexão (não aparece no <code>ss</code>).</td></tr>
+          <tr><td>LISTEN</td><td>Socket passivo esperando SYN (<code>listen()</code>).</td></tr>
+          <tr><td>SYN-SENT</td><td>Enviou SYN (<code>connect()</code>) e espera o SYN,ACK.</td></tr>
+          <tr><td>SYN-RECEIVED (SYN-RECV)</td><td>Recebeu SYN e respondeu SYN,ACK; espera o ACK. São as conexões semiabertas da fila de SYN (alvo do SYN flood).</td></tr>
+          <tr><td>ESTABLISHED (ESTAB)</td><td>Conexão aberta: os dois lados trocam dados.</td></tr>
+          <tr><td>FIN-WAIT-1</td><td>A aplicação fechou e o FIN foi enviado; espera o ACK dele.</td></tr>
+          <tr><td>FIN-WAIT-2</td><td>O FIN foi confirmado; espera o FIN do outro lado e ainda recebe dados (half-close).</td></tr>
+          <tr><td>CLOSE-WAIT</td><td>Recebeu FIN; espera a própria aplicação chamar <code>close()</code>. Muitos CLOSE-WAIT no <code>ss</code> = aplicação que esquece de fechar sockets.</td></tr>
+          <tr><td>LAST-ACK</td><td>Enviou o próprio FIN depois de receber o do outro; espera o último ACK.</td></tr>
+          <tr><td>CLOSING</td><td>Os dois FINs se cruzaram (encerramento simultâneo); espera o ACK do próprio FIN.</td></tr>
+          <tr><td>TIME-WAIT</td><td>Quem fechou primeiro espera 2·MSL para (1) reenviar o último ACK se o FIN vier de novo e (2) deixar morrer segmentos atrasados antes de reutilizar o mesmo par de portas.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sim-foot">Simulador TCP · Flags e máquina de estados · uso educacional</div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Utilidades
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const M32 = 4294967296;
+const FLAGS_HDR = ['AE','CWR','ECE','URG','ACK','PSH','RST','SYN','FIN'];
+const FLAGS_WS  = ['FIN','SYN','RST','PSH','ACK','URG','ECE','CWR','AE'];
+const STATES = ['CLOSED','LISTEN','SYN-SENT','SYN-RECEIVED','ESTABLISHED','FIN-WAIT-1','FIN-WAIT-2','CLOSING','TIME-WAIT','CLOSE-WAIT','LAST-ACK'];
+const SS_NAME = { 'CLOSED':'—', 'LISTEN':'LISTEN', 'SYN-SENT':'SYN-SENT', 'SYN-RECEIVED':'SYN-RECV', 'ESTABLISHED':'ESTAB',
+  'FIN-WAIT-1':'FIN-WAIT-1', 'FIN-WAIT-2':'FIN-WAIT-2', 'CLOSING':'CLOSING', 'TIME-WAIT':'TIME-WAIT', 'CLOSE-WAIT':'CLOSE-WAIT', 'LAST-ACK':'LAST-ACK' };
+const ST_COLOR = { 'CLOSED':'#8a8a85', 'LISTEN':'#BA7517', 'SYN-SENT':'#378ADD', 'SYN-RECEIVED':'#378ADD', 'ESTABLISHED':'#1D9E75',
+  'FIN-WAIT-1':'#7F77DD', 'FIN-WAIT-2':'#7F77DD', 'CLOSING':'#7F77DD', 'TIME-WAIT':'#5f57c0', 'CLOSE-WAIT':'#D85A30', 'LAST-ACK':'#D85A30' };
+const FLAG_INFO = {
+  AE:  { bit: 'bit 7 · byte 12', d: 'Accurate ECN (antigo NS). Só o AccECN usa; no TCP clássico vai 0.' },
+  CWR: { bit: 'bit 8 · byte 13', d: 'Congestion Window Reduced: "já reduzi a cwnd por causa do seu ECE".' },
+  ECE: { bit: 'bit 9', d: 'ECN-Echo: no SYN pede ECN; depois ecoa a marca CE do roteador.' },
+  URG: { bit: 'bit 10', d: 'Urgent Pointer válido: há dado urgente (MSG_OOB).' },
+  ACK: { bit: 'bit 11', d: 'Ack válido. Ligado em todo segmento depois do 1º SYN.' },
+  PSH: { bit: 'bit 12', d: 'Entregar já à aplicação: último segmento de cada escrita.' },
+  RST: { bit: 'bit 13', d: 'Aborta ou recusa a conexão, sem encerramento ordenado.' },
+  SYN: { bit: 'bit 14', d: 'Sincroniza os números de sequência (ISN). Consome 1 número.' },
+  FIN: { bit: 'bit 15', d: 'Fim dos dados deste lado (half-close). Consome 1 número.' },
+};
+
+function mulberry32(a) { return function() { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function fmtT(ms) {
+  if (ms < 1000) return ms.toFixed(1).replace('.', ',') + ' ms';
+  return (ms / 1000).toFixed(ms < 10000 ? 3 : 1).replace('.', ',') + ' s';
+}
+function fmtGap(ms) { return ms < 10000 ? (ms / 1000).toFixed(2).replace('.', ',') + ' s' : (ms / 1000).toFixed(1).replace('.', ',') + ' s'; }
+function flagStr(f) { return FLAGS_WS.filter(k => f[k]).join(', '); }
+function segKind(s) {
+  if (s.f.RST) return 'rst';
+  if (s.f.SYN) return 'syn';
+  if (s.f.FIN) return 'fin';
+  if (s.f.URG) return 'urg';
+  if (s.len > 0) return 'data';
+  return 'ack';
+}
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+/* =====================================================================
+   Cenários
+   ===================================================================== */
+const CLI = { label: 'Cliente', ip: '192.168.0.10' };
+const SRV = { label: 'Servidor', ip: '203.0.113.80', port: 80 };
+const R = (on, d, say, fn, min) => ({ on, d, say, fn, min });
+
+const SCN = [
+  // ---------------- Abertura ----------------
+  { id: 'completa', grupo: 'abertura', nome: 'Conexão completa', def: true, seed: 101,
+    desc: `Um navegador abre uma conexão HTTP, pede uma página e fecha. É o ciclo inteiro: <b>handshake de 3 vias</b> (SYN → SYN,ACK → ACK), troca de dados com <b>PSH</b> e ACK atrasado e o <b>encerramento de 4 vias</b> (FIN → ACK, FIN → ACK). Observe: (1) o SYN e o FIN consomem 1 número de sequência cada, por isso os Acks "pulam" um; (2) a flag ACK fica ligada em todo segmento depois do primeiro SYN; (3) a resposta do servidor leva junto o ACK da requisição (<i>piggyback</i>); (4) quem fecha primeiro passa por FIN-WAIT-1, FIN-WAIT-2 e fica em <b>TIME-WAIT</b>; o outro lado passa por CLOSE-WAIT e LAST-ACK.`,
+    A: { ...CLI, rules: [
+      R('start', 0, 'O navegador chama <code>connect()</code>.', a => a.connect()),
+      R('established', 1, '<code>connect()</code> retornou; o navegador envia a requisição com <code>send()</code>.', a => a.send(78, { desc: 'GET / HTTP/1.1' })),
+      R('data', 15, 'O navegador recebeu a página inteira e chama <code>close()</code>.', a => a.close(), 2900) ] },
+    B: { ...SRV, rules: [
+      R('start', 0, 'O servidor web chama <code>listen()</code> na porta 80 e fica bloqueado em <code>accept()</code>.', b => b.listen()),
+      R('data', 10, 'O servidor leu a requisição e envia a resposta (2.900 B).', b => b.send(2900, { desc: 'HTTP/1.1 200 OK + página' }), 78),
+      R('eof', 25, '<code>read()</code> devolveu 0 (EOF): o servidor termina e chama <code>close()</code>.', b => b.close()) ] } },
+
+  { id: 'porta-fechada', grupo: 'abertura', nome: 'Porta fechada (RST,ACK)', seed: 202,
+    desc: `O cliente tenta conectar numa porta onde <b>nenhum processo chamou listen()</b>. O TCP do servidor não tem para quem entregar o SYN e responde na hora com <b>RST,ACK</b>: Seq = 0 e Ack = Seq do SYN + 1 (o SYN consome 1 número). O cliente vai de SYN-SENT direto para CLOSED e <code>connect()</code> devolve <b>ECONNREFUSED</b> ("Connection refused"). Compare com o cenário <b>Porta filtrada</b>: lá o firewall descarta o SYN em silêncio. É assim que o <code>nmap</code> diferencia <i>closed</i> de <i>filtered</i>.`,
+    A: { ...CLI, rules: [ R('start', 0, 'O cliente chama <code>connect()</code> para a porta 8080.', a => a.connect()) ] },
+    B: { ...SRV, port: 8080, label: 'Servidor', rules: [] } },
+
+  { id: 'porta-filtrada', grupo: 'abertura', nome: 'Porta filtrada (sem resposta)', seed: 303,
+    desc: `Um firewall no caminho <b>descarta</b> (DROP) tudo o que vai para a porta, sem responder. O cliente fica em SYN-SENT retransmitindo o SYN com <b>recuo exponencial</b>: 1, 2, 4, 8, 16 e 32 s (Linux, <code>net.ipv4.tcp_syn_retries = 6</code>). Só depois da 6ª retransmissão e de mais 64 s de espera, cerca de 127 s no total, <code>connect()</code> devolve <b>ETIMEDOUT</b>. Os intervalos longos aparecem comprimidos (⋯) na escada.`,
+    drop: seg => seg.from === 'A', dropWhy: 'um firewall descarta o segmento (DROP) sem avisar ninguém',
+    A: { ...CLI, rules: [ R('start', 0, 'O cliente chama <code>connect()</code>.', a => a.connect()) ] },
+    B: { ...SRV, rules: [ R('start', 0, 'O servidor está em <code>listen()</code>, mas um firewall bloqueia a porta.', b => b.listen()) ] } },
+
+  { id: 'perda-syn', grupo: 'abertura', nome: 'SYN perdido', seed: 404,
+    desc: `O primeiro SYN se perde. Sem SYN,ACK, o cliente espera o <b>RTO inicial de 1 s</b> (RFC 6298) e retransmite o SYN com o <b>mesmo ISN</b>. O resto segue normal, mas a conexão demorou 1 s a mais: é o "travamento" de 1 s, 3 s... que se vê ao abrir páginas em redes com perda. Pelo <b>algoritmo de Karn</b>, o RTT não é medido com um segmento retransmitido. O encerramento aqui é de 3 vias: o servidor fecha assim que recebe o FIN.`,
+    drop: (seg) => seg.from === 'A' && seg.f.SYN && !seg.retx, dropWhy: 'perdido (fila cheia num roteador, ruído no enlace...)',
+    A: { ...CLI, rules: [
+      R('start', 0, 'O cliente chama <code>connect()</code>.', a => a.connect()),
+      R('established', 1, 'Conectado: envia a requisição.', a => a.send(78, { desc: 'GET / HTTP/1.1' })),
+      R('data', 10, 'Recebeu a resposta e chama <code>close()</code>.', a => a.close(), 1200) ] },
+    B: { ...SRV, rules: [
+      R('start', 0, 'O servidor chama <code>listen()</code>.', b => b.listen()),
+      R('data', 10, 'Envia a resposta (1.200 B).', b => b.send(1200, { desc: 'HTTP/1.1 200 OK' }), 78),
+      R('eof', 0, 'EOF: o servidor fecha imediatamente.', b => b.close()) ] } },
+
+  { id: 'simult-open', grupo: 'abertura', nome: 'Abertura simultânea', seed: 505,
+    desc: `Os dois lados chamam <code>connect()</code> um para o outro ao mesmo tempo, com portas fixas (como em <i>NAT hole punching</i> em aplicações P2P). Os SYNs se cruzam: cada lado está em SYN-SENT e recebe um SYN <b>sem ACK</b>, vai para <b>SYN-RECEIVED</b> e responde SYN,ACK. Quando cada SYN,ACK chega, o ACK confirma o SYN de quem o recebe e a conexão fica ESTABLISHED. São <b>4 segmentos</b> em vez de 3 e não há cliente nem servidor: os dois percorrem o mesmo caminho na máquina de estados.`,
+    A: { label: 'Par A', ip: '198.51.100.7', port: 5000, rules: [
+      R('start', 0, 'O par A chama <code>connect()</code> para o par B.', a => a.connect()),
+      R('established', 5, 'Conectado: o par A envia uma mensagem.', a => a.send(50, { desc: 'HELLO' })),
+      R('data', 20, 'O par A recebeu a resposta e fecha.', a => a.close(), 50) ] },
+    B: { label: 'Par B', ip: '203.0.113.9', port: 5000, rules: [
+      R('start', 0, 'O par B chama <code>connect()</code> para o par A no mesmo instante.', b => b.connect()),
+      R('data', 10, 'O par B responde.', b => b.send(50, { desc: 'HELLO-ACK' }), 50),
+      R('eof', 0, 'EOF: o par B fecha imediatamente.', b => b.close()) ] } },
+
+  // ---------------- Encerramento ----------------
+  { id: 'fin3', grupo: 'encerramento', nome: 'Encerramento em 3 vias (FIN,ACK)', seed: 606,
+    desc: `Igual à conexão completa, mas o servidor chama <code>close()</code> <b>no mesmo instante</b> em que lê o EOF. O ACK do FIN do cliente ainda não saiu, então ele vai junto com o FIN do servidor: um único segmento <b>[FIN, ACK]</b> que fecha um sentido e confirma o outro. O cliente, em FIN-WAIT-1, recebe o FIN e o ACK do próprio FIN juntos e vai <b>direto para TIME-WAIT</b>, sem passar por FIN-WAIT-2. É o encerramento que mais se vê em capturas reais.`,
+    A: { ...CLI, rules: [
+      R('start', 0, 'O navegador chama <code>connect()</code>.', a => a.connect()),
+      R('established', 1, 'Conectado: envia a requisição.', a => a.send(78, { desc: 'GET / HTTP/1.1' })),
+      R('data', 15, 'Recebeu a página e chama <code>close()</code>.', a => a.close(), 2900) ] },
+    B: { ...SRV, rules: [
+      R('start', 0, 'O servidor chama <code>listen()</code>.', b => b.listen()),
+      R('data', 10, 'Envia a resposta (2.900 B).', b => b.send(2900, { desc: 'HTTP/1.1 200 OK + página' }), 78),
+      R('eof', 0, 'EOF: o servidor chama <code>close()</code> imediatamente.', b => b.close()) ] } },
+
+  { id: 'servidor-fecha', grupo: 'encerramento', nome: 'Servidor fecha primeiro', seed: 707,
+    desc: `Como no HTTP/1.0 (ou quando o keep-alive expira): o servidor envia a resposta e chama <code>close()</code> logo em seguida. Agora é o <b>servidor</b> que faz o encerramento ativo e fica em <b>TIME-WAIT</b>; o cliente passa por CLOSE-WAIT e LAST-ACK. Num servidor muito acessado isso acumula milhares de sockets em TIME-WAIT, por isso protocolos modernos preferem que o cliente feche primeiro.`,
+    A: { ...CLI, rules: [
+      R('start', 0, 'O cliente chama <code>connect()</code>.', a => a.connect()),
+      R('established', 1, 'Conectado: envia a requisição.', a => a.send(78, { desc: 'GET / HTTP/1.0' })),
+      R('eof', 20, 'EOF: a resposta terminou; o cliente chama <code>close()</code>.', a => a.close()) ] },
+    B: { ...SRV, rules: [
+      R('start', 0, 'O servidor chama <code>listen()</code>.', b => b.listen()),
+      R('data', 10, 'Envia a resposta (2.900 B) e chama <code>close()</code> em seguida.', b => { b.send(2900, { desc: 'HTTP/1.0 200 OK + página' }); b.close(); }, 78) ] } },
+
+  { id: 'half-close', grupo: 'encerramento', nome: 'Half-close (shutdown)', seed: 808,
+    desc: `O cliente envia todos os dados e chama <code>shutdown(SHUT_WR)</code>: o FIN avisa "não envio mais nada", mas o cliente <b>continua lendo</b>. É o que faz <code>ssh host sort &lt; arquivo</code>: o servidor só pode responder depois de saber que a entrada acabou. O servidor fica em <b>CLOSE-WAIT enviando dados</b> e o cliente em <b>FIN-WAIT-2 recebendo dados</b>. Só quando o servidor termina e envia o próprio FIN a conexão fecha.`,
+    A: { ...CLI, rules: [
+      R('start', 0, 'O cliente chama <code>connect()</code>.', a => a.connect()),
+      R('established', 1, 'Envia os dados de entrada e chama <code>shutdown(SHUT_WR)</code>: fecha só a escrita.', a => { a.send(1200, { desc: 'entrada para o sort' }); a.shutdown(); }) ] },
+    B: { ...SRV, port: 22, rules: [
+      R('start', 0, 'O servidor chama <code>listen()</code>.', b => b.listen()),
+      R('eof', 30, 'EOF: a entrada acabou. O servidor processa, envia o resultado (4.000 B) e fecha.', b => { b.send(4000, { desc: 'saída do sort' }); b.close(); }) ] } },
+
+  { id: 'simult-close', grupo: 'encerramento', nome: 'Encerramento simultâneo', seed: 909,
+    desc: `As duas aplicações chamam <code>close()</code> no mesmo instante (por exemplo, o timeout de inatividade dos dois lados). Os FINs se cruzam: cada lado está em FIN-WAIT-1 e recebe um FIN que <b>não</b> confirma o seu, então vai para <b>CLOSING</b> (o único cenário em que esse estado aparece). Quando chega o ACK do próprio FIN, cada um vai para TIME-WAIT: os <b>dois</b> lados ficam em TIME-WAIT.`,
+    A: { ...CLI, rules: [
+      R('start', 0, 'O cliente chama <code>connect()</code>.', a => a.connect()),
+      R('established', 1, 'Conectado: envia uma mensagem.', a => a.send(100, { desc: 'PING' })),
+      R('data', 30, 'As <b>duas</b> aplicações chamam <code>close()</code> no mesmo instante.', a => { a.close(); a.both(b => b.close()); }, 100) ] },
+    B: { ...SRV, rules: [
+      R('start', 0, 'O servidor chama <code>listen()</code>.', b => b.listen()),
+      R('data', 10, 'Responde a mensagem.', b => b.send(100, { desc: 'PONG' }), 100) ] } },
+
+  { id: 'perda-ultimo-ack', grupo: 'encerramento', nome: 'Último ACK perdido (por que TIME-WAIT)', seed: 111,
+    desc: `O último ACK do encerramento se perde. O servidor, em LAST-ACK, não recebe a confirmação do seu FIN e o <b>retransmite</b> quando o RTO expira. Como o cliente ainda está em <b>TIME-WAIT</b>, ele reconhece o FIN repetido, reenvia o ACK e reinicia os 2·MSL. Se o cliente já tivesse apagado a conexão, responderia com RST e o servidor terminaria com erro. Esse é o 1º motivo do TIME-WAIT; o 2º é deixar morrer segmentos atrasados da conexão antiga antes de o mesmo par de portas ser reutilizado.`,
+    drop: (seg, H, S) => { if (S.dropOnce) return false; if (seg.from === 'A' && seg.len === 0 && flagStr(seg.f) === 'ACK' && H.A.state === 'TIME-WAIT') { S.dropOnce = true; return true; } return false; },
+    dropWhy: 'o último ACK do encerramento se perde',
+    A: { ...CLI, rules: [
+      R('start', 0, 'O cliente chama <code>connect()</code>.', a => a.connect()),
+      R('established', 1, 'Conectado: envia a requisição.', a => a.send(78, { desc: 'GET / HTTP/1.1' })),
+      R('data', 15, 'Recebeu a resposta e chama <code>close()</code>.', a => a.close(), 1200) ] },
+    B: { ...SRV, rules: [
+      R('start', 0, 'O servidor chama <code>listen()</code>.', b => b.listen()),
+      R('data', 10, 'Envia a resposta (1.200 B).', b => b.send(1200, { desc: 'HTTP/1.1 200 OK' }), 78),
+      R('eof', 25, 'EOF: o servidor chama <code>close()</code>.', b => b.close()) ] } },
+
+  // ---------------- RST e flags especiais ----------------
+  { id: 'abort-rst', grupo: 'especiais', nome: 'Abortar com RST', seed: 222,
+    desc: `No meio do download o usuário cancela (Ctrl+C no <code>curl</code>, ou a aplicação fecha com <code>SO_LINGER = 0</code>, ou fecha com dados ainda não lidos no buffer). Em vez de FIN, o cliente envia <b>RST,ACK</b> e apaga a conexão na hora: <b>sem FIN, sem TIME-WAIT</b>. Os segmentos que ainda estavam a caminho chegam a um host sem conexão e cada um recebe outro RST (agora só <b>RST</b>, com Seq = Ack do segmento). O servidor vai para CLOSED ao receber o primeiro RST e a aplicação dele vê <b>ECONNRESET</b>; os RSTs seguintes são simplesmente descartados.`,
+    A: { ...CLI, rules: [
+      R('start', 0, 'O cliente chama <code>connect()</code>.', a => a.connect()),
+      R('established', 1, 'Conectado: pede um arquivo grande.', a => a.send(80, { desc: 'GET /video.mp4' })),
+      R('data', 0, 'O usuário cancela o download: a aplicação fecha com <code>SO_LINGER = 0</code> (abort).', a => a.abort(), 2920) ] },
+    B: { ...SRV, rules: [
+      R('start', 0, 'O servidor chama <code>listen()</code>.', b => b.listen()),
+      R('data', 10, 'Começa a enviar o arquivo (6 segmentos).', b => b.send(8760, { desc: 'video.mp4' }), 80) ] } },
+
+  { id: 'half-open', grupo: 'especiais', nome: 'Servidor reiniciou (conexão semiaberta)', seed: 333,
+    desc: `Depois de uma troca normal, o servidor <b>reinicia</b> (queda de energia, kernel panic) e perde todo o estado TCP, sem enviar nada. O cliente não sabe e a conexão fica <b>semiaberta</b>: ESTABLISHED de um lado, inexistente do outro. Quando o cliente envia a próxima requisição, o socket do servidor está de novo em LISTEN e recebe um segmento com ACK de uma conexão que não conhece: responde <b>RST</b> com Seq = Ack recebido. O cliente aceita o RST (Seq = RCV.NXT) e a aplicação vê <b>ECONNRESET</b>. (O <i>keepalive</i> do TCP existe para descobrir esse tipo de conexão antes.)`,
+    A: { ...CLI, rules: [
+      R('start', 0, 'O cliente chama <code>connect()</code>.', a => a.connect()),
+      R('established', 1, 'Conectado: envia a 1ª requisição.', a => a.send(78, { desc: 'GET / HTTP/1.1' })),
+      R('data', 2500, 'Mantendo a conexão aberta (keep-alive), o cliente envia a 2ª requisição.', a => a.send(80, { desc: 'GET /logo.png' }), 1200) ] },
+    B: { ...SRV, rules: [
+      R('start', 0, 'O servidor chama <code>listen()</code>.', b => b.listen()),
+      R('data', 10, 'Envia a resposta (1.200 B).', b => b.send(1200, { desc: 'HTTP/1.1 200 OK' }), 78),
+      R('data', 700, '💥 O servidor <b>reinicia</b>: todo o estado TCP é perdido, sem enviar nada.', b => b.crash(), 78),
+      R('data', 1400, 'O servidor volta e chama <code>listen()</code> de novo.', b => b.listen(), 78) ] } },
+
+  { id: 'urg', grupo: 'especiais', nome: 'Dado urgente (URG)', seed: 444,
+    desc: `Uma sessão de terminal remoto (telnet, porta 23). O usuário roda <code>ls -R /</code> e, no meio da saída, aperta <b>Ctrl+C</b>. O byte de interrupção vai como <b>dado urgente</b> (<code>send(..., MSG_OOB)</code>): flag <b>URG</b> ligada e o campo <b>Urgent Pointer</b> indicando onde o dado urgente termina, para o receptor tratá-lo antes do resto (o processo recebe SIGURG). Veja também o <b>PSH</b> no último segmento de cada escrita. A RFC 6093 desaconselha URG em aplicações novas; o SSH, por exemplo, não usa.`,
+    A: { ...CLI, rules: [
+      R('start', 0, 'O cliente telnet chama <code>connect()</code>.', a => a.connect()),
+      R('established', 5, 'O usuário digita <code>ls -R /</code> e Enter.', a => a.send(9, { desc: 'ls -R /\\r\\n' })),
+      R('data', 5, 'O usuário aperta <b>Ctrl+C</b>: o cliente envia o byte de interrupção como dado urgente (MSG_OOB).', a => a.send(1, { urg: true, desc: 'Ctrl+C (0x03) urgente' }), 1460),
+      R('data', 30, 'O prompt voltou; o usuário digita <code>exit</code> e o cliente chama <code>close()</code>.', a => a.close(), 7330) ] },
+    B: { ...SRV, port: 23, rules: [
+      R('start', 0, 'O servidor telnet chama <code>listen()</code> na porta 23.', b => b.listen()),
+      R('data', 10, 'O shell começa a despejar a saída do <code>ls</code> (5 segmentos).', b => b.send(7300, { desc: 'saída do ls -R /' }), 9),
+      R('urg', 5, 'O processo recebe SIGURG, lê o byte urgente e interrompe o <code>ls</code>; devolve o prompt.', b => b.send(30, { desc: '^C + prompt' })),
+      R('eof', 0, 'EOF: o servidor fecha.', b => b.close()) ] } },
+
+  { id: 'ecn', grupo: 'especiais', nome: 'ECN: ECE e CWR', seed: 555,
+    desc: `<b>Explicit Congestion Notification</b> (RFC 3168). No handshake o cliente pede ECN com <b>[SYN, ECE, CWR]</b> e o servidor aceita com <b>[SYN, ACK, ECE]</b>. A partir daí os datagramas de dados saem marcados <b>ECT(0)</b> no campo ECN do IP. Um roteador congestionado, em vez de descartar, marca um deles com <b>CE</b>. O receptor passa a ligar <b>ECE</b> em todos os ACKs; o remetente reduz a cwnd pela metade <b>sem ter perdido nenhum pacote</b> e avisa com <b>CWR</b> no próximo segmento de dados, e então o ECE para. Neste cenário a janela inicial do servidor é de 2 segmentos (didático; o Linux usa 10) para dar tempo de o ECE voltar.`,
+    ce: (seg, H, S) => seg.from === 'B' && seg.len > 0 && !seg.retx && seg.seq - S.base.B - 1 === 2 * 1460,
+    A: { ...CLI, ecn: true, rules: [
+      R('start', 0, 'O cliente chama <code>connect()</code> com ECN habilitado (<code>net.ipv4.tcp_ecn = 1</code>).', a => a.connect()),
+      R('established', 1, 'Conectado: pede um arquivo.', a => a.send(78, { desc: 'GET /dados.bin' })),
+      R('data', 15, 'Recebeu tudo e chama <code>close()</code>.', a => a.close(), 11680) ] },
+    B: { ...SRV, ecn: true, iw: 2, rules: [
+      R('start', 0, 'O servidor chama <code>listen()</code> (aceita ECN).', b => b.listen()),
+      R('data', 10, 'Envia o arquivo: 8 segmentos, começando com cwnd = 2.', b => b.send(11680, { desc: 'dados.bin' }), 78),
+      R('eof', 0, 'EOF: o servidor fecha.', b => b.close()) ] } },
+];
+const GRUPOS = [
+  ['abertura', 'abertura'],
+  ['encerramento', 'encerramento'],
+  ['especiais', 'RST e flags especiais'],
+];
+
+/* =====================================================================
+   Motor: simulação por eventos discretos (RFC 9293 simplificada)
+   ===================================================================== */
+function simulate(scn, P, drops) {
+  const rng = mulberry32(scn.seed || 12345);
+  const S = { segs: [], steps: [], trans: [], snaps: [], timers: [], base: {}, q: [], qn: 0, link: { A: 0, B: 0 }, n: 0, end: 0 };
+  const H = {};
+  for (const id of ['A', 'B']) {
+    const c = scn[id];
+    H[id] = {
+      id, peerId: id === 'A' ? 'B' : 'A', label: c.label, ip: c.ip,
+      port: c.port || (49152 + Math.floor(rng() * 16000)),
+      cls: id === 'A' ? 'hA' : 'hB',
+      state: 'CLOSED', lastFrom: null,
+      iss: null, irs: null, sndUna: 0, sndNxt: 0, rcvNxt: 0, peerMss: 536, mss: 1460,
+      synWin: id === 'A' ? 64240 : 65160, win: id === 'A' ? 502 : 509,
+      cwnd: c.iw || 10, ssthresh: 1e9, rexq: [], rto: P.rtoInit, rtoBase: P.rtoInit, srtt: null, rttvar: null,
+      rtoGen: 0, rtoTimer: null, retries: 0,
+      delackN: 0, delackGen: 0, delackArmed: false, ackNow: false, ackWhy: null, needSyn: false,
+      sendq: [], closeReq: false, finSent: false, finSeq: null, passive: false,
+      ecnCap: !!c.ecn, ecn: false, eceOut: false, cwrPending: false, ecnRecover: -1,
+      rcvd: 0, app: '—', twGen: 0, twTimer: null, busy: 0, rules: c.rules || [], fired: new Set(), deadSock: false,
+    };
+  }
+  const isn = () => Math.floor(rng() * M32);
+  const peerOf = h => H[h.peerId];
+  const who = h => `<b class="${h.cls}">${h.label}</b>`;
+
+  function push(ev) { ev.n = S.qn++; S.q.push(ev); }
+  function pop() {
+    let bi = 0;
+    for (let i = 1; i < S.q.length; i++) {
+      const a = S.q[i], b = S.q[bi];
+      if (a.t < b.t - 1e-9 || (Math.abs(a.t - b.t) < 1e-9 && a.n < b.n)) bi = i;
+    }
+    return S.q.splice(bi, 1)[0];
+  }
+  function later(t, fn) { push({ t, k: 'fn', fn }); }
+  function step(t, w, kind, html, seg) { const st = { t, who: w, kind, html, seg: seg ? seg.n : null }; S.steps.push(st); return st; }
+
+  function fs(x, hostId) {
+    const b = S.base[hostId];
+    if (P.rel && b != null) return String(x - b);
+    return String(((x % M32) + M32) % M32);
+  }
+  function segTxt(s) {
+    let x = `<span class="fl k-${segKind(s)}">[${flagStr(s.f)}]</span> Seq=${fs(s.seq, s.from)}`;
+    if (s.f.ACK) x += ` Ack=${fs(s.ack, s.to)}`;
+    x += ` Len=${s.len}`;
+    if (s.f.URG) x += ` Urg=${s.urp}`;
+    return x;
+  }
+  S.fs = fs; S.segTxt = segTxt;
+
+  function setState(h, ns, t, why) {
+    const from = h.state;
+    if (from === ns) return '';
+    h.state = ns; h.lastFrom = from;
+    S.trans.push({ t, h: h.id, from, to: ns, why });
+    if (ns === 'TIME-WAIT') startTW(h, t);
+    if (ns === 'CLOSED' || ns === 'LISTEN') { cancelRto(h, t); h.delackGen++; h.delackArmed = false; }
+    // a aplicação só "acorda" depois que o kernel processou o segmento (e enviou o ACK do handshake)
+    if (ns === 'ESTABLISHED') trig(h, 'established', Math.max(t, h.busy));
+    return ` <span class="tr">${from} → <b>${ns}</b></span>`;
+  }
+  function armRto(h, t) {
+    cancelRto(h, t);
+    h.rtoGen++;
+    const tm = { h: h.id, kind: 'RTO', t0: t, t1: t + h.rto, fired: false, rto: h.rto };
+    S.timers.push(tm); h.rtoTimer = tm;
+    push({ t: t + h.rto, k: 'rto', h: h.id, g: h.rtoGen });
+  }
+  function cancelRto(h, t) {
+    if (h.rtoTimer && !h.rtoTimer.fired) { h.rtoTimer.t1 = t; h.rtoTimer.cancel = true; }
+    h.rtoTimer = null; h.rtoGen++;
+  }
+  function startTW(h, t) {
+    h.twGen++;
+    if (h.twTimer && !h.twTimer.fired) { h.twTimer.t1 = t; h.twTimer.restarted = true; }
+    const tm = { h: h.id, kind: '2MSL', t0: t, t1: t + P.msl2, fired: false };
+    S.timers.push(tm); h.twTimer = tm;
+    push({ t: t + P.msl2, k: 'tw', h: h.id, g: h.twGen });
+  }
+  function armDelack(h, t) {
+    if (h.delackArmed) return;
+    h.delackArmed = true; h.delackGen++;
+    push({ t: t + P.delackMs, k: 'delack', h: h.id, g: h.delackGen });
+  }
+  function ackSent(h) { h.ackNow = false; h.delackN = 0; h.delackGen++; h.delackArmed = false; h.ackWhy = null; }
+
+  function trig(h, ev, t) {
+    for (const r of h.rules) {
+      if (h.fired.has(r) || r.on !== ev) continue;
+      if (r.min != null && h.rcvd < r.min) continue;
+      h.fired.add(r);
+      push({ t: t + (r.d || 0), k: 'app', h: h.id, r });
+    }
+  }
+
+  function send(h, t, o, why) {
+    const f = o.f, len = o.len || 0;
+    const hl = f.SYN ? 32 : 20;
+    const tx = (len + hl + 20 + 38) * 8 / (P.bw * 1000);
+    const dep = Math.max(t, S.link[h.id]);
+    S.link[h.id] = dep + tx;
+    const seg = {
+      n: ++S.n, from: h.id, to: h.peerId, tSend: dep, tArr: dep + tx + P.prop, tx, f,
+      seq: o.seq, ack: f.ACK ? o.ack : 0, len, urp: o.urp || 0, hl,
+      win: f.RST ? 0 : (f.SYN ? h.synWin : h.win), syn: !!f.SYN, mss: f.SYN ? h.mss : null,
+      ip: o.ip || 'Not-ECT', retx: !!o.retx, desc: o.desc || '', lost: false, ce: false,
+      sport: h.port, dport: peerOf(h).port,
+    };
+    if (f.SYN && S.base[h.id] == null) S.base[h.id] = o.seq;
+    if (drops.has(seg.n)) { seg.lost = true; seg.userDrop = true; }
+    else if (scn.drop && scn.drop(seg, H, S)) seg.lost = true;
+    if (!seg.lost && scn.ce && seg.ip === 'ECT(0)' && scn.ce(seg, H, S)) { seg.ip = 'CE'; seg.ce = true; }
+    S.segs.push(seg);
+    step(dep, h.id, 'tx', `${who(h)} envia #${seg.n} ${segTxt(seg)}${seg.retx ? ' <b>(retransmissão)</b>' : ''}${why ? ' — ' + why : ''}`, seg);
+    if (seg.lost) {
+      seg.tLost = dep + tx + P.prop * 0.55;
+      step(seg.tLost, 'net', 'loss', `✕ O segmento #${seg.n} <span class="fl k-${segKind(seg)}">[${flagStr(seg.f)}]</span> se perde: ${seg.userDrop ? 'descartado por você' : (scn.dropWhy || 'perdido na rede')}.`, seg);
+    } else push({ t: seg.tArr, k: 'arr', seg });
+    if (seg.ce) step(dep + tx + P.prop * 0.5, 'net', 'ce', `Um roteador congestionado marca o datagrama IP do segmento #${seg.n} com <b>CE</b> (Congestion Experienced, ECN = 11) em vez de descartá-lo.`, seg);
+    return seg;
+  }
+
+  /* ---------- saída: o que este host tem para enviar agora ---------- */
+  function out(h, t) {
+    const st = h.state;
+    if (st === 'CLOSED' || st === 'LISTEN') return;
+    if (h.needSyn) {
+      h.needSyn = false;
+      const f = { SYN: 1 };
+      let why;
+      if (st === 'SYN-RECEIVED') {
+        f.ACK = 1;
+        if (h.ecn) f.ECE = 1;
+        why = h.passive
+          ? `2º passo do handshake: o SYN leva o ISN do servidor e o ACK confirma o SYN do cliente (Ack = ISN do cliente + 1). Opções: MSS=${h.mss}, WS=128, SACK permitido${h.ecn ? '. ECE sozinho no SYN,ACK = "aceito ECN"' : ''}`
+          : 'reenvia o próprio SYN, agora com ACK do SYN que chegou do outro lado';
+      } else {
+        if (h.ecnCap) { f.ECE = 1; f.CWR = 1; }
+        why = `1º passo do handshake: pede a abertura e anuncia o ISN (Seq). O SYN consome 1 número de sequência. Opções: MSS=${h.mss}, WS=128, SACK permitido${h.ecnCap ? '. ECE+CWR no SYN = pedido de ECN' : ''}`;
+      }
+      const seg = send(h, t, { f, seq: h.iss, ack: h.rcvNxt }, why);
+      h.sndNxt = h.iss + 1;
+      const prev = h.rexq.find(e => e.seq === h.iss);
+      if (prev) { prev.f = f; prev.retx = true; }
+      else h.rexq.push({ seq: h.iss, sl: 1, dlen: 0, f, t0: seg.tSend, retx: false });
+      ackSent(h);
+      armRto(h, seg.tSend);
+      return;
+    }
+    if (st === 'SYN-SENT') return;
+    const ece = () => (h.ecn && h.eceOut) ? 1 : 0;
+    if (st === 'ESTABLISHED' || st === 'CLOSE-WAIT') {
+      while (h.sendq.length) {
+        const w = h.sendq[0];
+        const n = Math.min(w.rem, h.peerMss);
+        if (h.sndNxt - h.sndUna + n > h.cwnd * h.peerMss) break;
+        const hadAck = h.ackNow || h.delackArmed;
+        const f = { ACK: 1 };
+        const last = n === w.rem;
+        if (last && w.push) f.PSH = 1;
+        let urp = 0;
+        if (w.urg) { f.URG = 1; urp = n; }
+        if (ece()) f.ECE = 1;
+        let cwrTxt = '';
+        if (h.cwrPending && h.ecn) { f.CWR = 1; h.cwrPending = false; cwrTxt = '; <b>CWR</b>: avisa que a cwnd já foi reduzida'; }
+        const nseg = Math.ceil(w.len / h.peerMss);
+        const idx = Math.round((w.len - w.rem) / h.peerMss) + 1;
+        const part = nseg > 1 ? ` (${idx}º de ${nseg})` : '';
+        const ip = h.ecn ? 'ECT(0)' : 'Not-ECT';
+        let why = `dados: ${esc(w.desc)}${part}`;
+        if (f.PSH) why += '; último segmento desta escrita → <b>PSH</b>';
+        if (f.URG) why += `; <b>URG</b> com Urgent Pointer = ${urp}`;
+        if (hadAck) why += '; o ACK pendente vai junto (piggyback)';
+        if (f.ECE) why += '; ECE ligado';
+        why += cwrTxt;
+        const seg = send(h, t, { f, seq: h.sndNxt, ack: h.rcvNxt, len: n, urp, ip, desc: w.desc + part }, why);
+        h.rexq.push({ seq: h.sndNxt, sl: n, dlen: n, f, t0: seg.tSend, retx: false, ip, desc: w.desc + part, urp });
+        h.sndNxt += n; w.rem -= n;
+        if (!w.rem) h.sendq.shift();
+        ackSent(h);
+        if (!h.rtoTimer) armRto(h, seg.tSend);
+      }
+    }
+    if (h.closeReq && !h.finSent && !h.sendq.length && (st === 'ESTABLISHED' || st === 'CLOSE-WAIT' || st === 'SYN-RECEIVED')) {
+      const f = { FIN: 1, ACK: 1 };
+      if (ece()) f.ECE = 1;
+      const piggy = h.ackNow;
+      h.finSeq = h.sndNxt; h.finSent = true;
+      const ns = st === 'CLOSE-WAIT' ? 'LAST-ACK' : 'FIN-WAIT-1';
+      const tr = setState(h, ns, t, 'close() / snd FIN');
+      let why = 'não há mais dados a enviar: o FIN fecha este sentido e consome 1 número de sequência';
+      why += piggy ? '. O ACK do que acabou de chegar vai no mesmo segmento' : '. A flag ACK vai ligada como em todo segmento depois do SYN';
+      const seg = send(h, t, { f, seq: h.sndNxt, ack: h.rcvNxt }, why + tr);
+      h.rexq.push({ seq: h.sndNxt, sl: 1, dlen: 0, f, t0: seg.tSend, retx: false });
+      h.sndNxt += 1;
+      ackSent(h);
+      if (!h.rtoTimer) armRto(h, seg.tSend);
+    }
+    if (h.ackNow && ['ESTABLISHED', 'FIN-WAIT-1', 'FIN-WAIT-2', 'CLOSE-WAIT', 'CLOSING', 'LAST-ACK', 'TIME-WAIT', 'SYN-RECEIVED'].includes(h.state)) {
+      const f = { ACK: 1 };
+      if (ece()) f.ECE = 1;
+      let why = h.ackWhy || 'confirma o que recebeu';
+      if (f.ECE) why += '; <b>ECE</b> ligado até chegar um CWR';
+      send(h, t, { f, seq: h.sndNxt, ack: h.rcvNxt }, why);
+      ackSent(h);
+    }
+  }
+
+  /* ---------- ACK: avança SND.UNA, mede RTT, controla o RTO ---------- */
+  function ackAdvance(h, s, t) {
+    if (s.ack <= h.sndUna) return { data: 0 };
+    h.sndUna = s.ack;
+    let data = 0, sample = null;
+    while (h.rexq.length && h.rexq[0].seq + h.rexq[0].sl <= h.sndUna) {
+      const e = h.rexq.shift();
+      data += e.dlen;
+      if (!e.retx && sample === null) sample = t - e.t0;
+      if (e.dlen && h.cwnd < h.ssthresh) h.cwnd += 1;
+    }
+    if (sample !== null) {
+      if (h.srtt === null) { h.srtt = sample; h.rttvar = sample / 2; }
+      else { h.rttvar = 0.75 * h.rttvar + 0.25 * Math.abs(h.srtt - sample); h.srtt = 0.875 * h.srtt + 0.125 * sample; }
+      h.rtoBase = Math.max(P.rtoMin, h.srtt + 4 * h.rttvar);
+    }
+    h.rto = h.rtoBase;
+    h.retries = 0;
+    if (h.rexq.length) armRto(h, t); else cancelRto(h, t);
+    return { data };
+  }
+
+  /* ---------- chegada de um segmento ---------- */
+  function receive(h, s, t) {
+    const tp = t + P.proc;
+    h.busy = tp;
+    const st = h.state;
+    const head = `${who(h)} (${st}) recebe #${s.n} ${segTxt(s)}`;
+    const seglen = s.len + (s.f.SYN ? 1 : 0) + (s.f.FIN ? 1 : 0);
+    const done = txt => { step(t, h.id, 'rx', head + ' — ' + txt, s); };
+    const sched = () => push({ t: tp, k: 'out', h: h.id });
+
+    if (st === 'CLOSED') {
+      if (s.f.RST) return done('não existe conexão; um RST nunca é respondido, só descartado.');
+      const sock = h.deadSock ? 'a conexão já não existe' : `nenhum processo está em listen() na porta ${h.port}`;
+      if (s.f.ACK) later(tp, () => send(h, tp, { f: { RST: 1 }, seq: s.ack }, 'resposta a um segmento sem conexão: Seq = Ack do segmento recebido, sem a flag ACK'));
+      else later(tp, () => send(h, tp, { f: { RST: 1, ACK: 1 }, seq: 0, ack: s.seq + seglen }, 'recusa a conexão: Seq = 0 e Ack = Seq do SYN + 1'));
+      return done(`${sock} (estado CLOSED). O TCP responde com RST.`);
+    }
+    if (st === 'LISTEN') {
+      if (s.f.RST) return done('um RST para um socket em LISTEN é ignorado.');
+      if (s.f.ACK) {
+        later(tp, () => send(h, tp, { f: { RST: 1 }, seq: s.ack }, 'Seq = Ack recebido: "não conheço esta conexão"'));
+        return done('o socket em LISTEN não tem nenhuma conexão com este cliente (o estado foi perdido no reinício). Um segmento com ACK aqui é inválido: responde <b>RST</b>.');
+      }
+      if (s.f.SYN) {
+        h.irs = s.seq; h.rcvNxt = s.seq + 1; h.iss = isn(); h.sndUna = h.iss; h.sndNxt = h.iss; h.peerMss = s.mss || 536;
+        let ecnTxt = '';
+        if (s.f.ECE && s.f.CWR && h.ecnCap) { h.ecn = true; ecnTxt = ' O SYN trouxe ECE+CWR (pedido de ECN) e o servidor aceita.'; }
+        h.needSyn = true; h.passive = true;
+        const tr = setState(h, 'SYN-RECEIVED', t, 'rcv SYN / snd SYN,ACK');
+        sched();
+        return done(`guarda o ISN do cliente (IRS), faz RCV.NXT = IRS + 1, sorteia o próprio ISN e cria a conexão semiaberta na fila de SYN.${ecnTxt}${tr}`);
+      }
+      return done('descartado.');
+    }
+    if (st === 'SYN-SENT') {
+      if (s.f.ACK && (s.ack <= h.iss || s.ack > h.sndNxt)) {
+        if (!s.f.RST) later(tp, () => send(h, tp, { f: { RST: 1 }, seq: s.ack }, 'ACK inaceitável'));
+        return done('o Ack não confirma o nosso SYN: descartado.');
+      }
+      if (s.f.RST) {
+        if (s.f.ACK) {
+          cancelRto(h, t); h.rexq = [];
+          h.app = 'connect() → ECONNREFUSED';
+          const tr = setState(h, 'CLOSED', t, 'rcv RST');
+          h.deadSock = true;
+          return done(`o RST confirma o nosso SYN (Ack = ISN + 1), então é uma resposta legítima: a conexão foi <b>recusada</b>. <code>connect()</code> devolve ECONNREFUSED ("Connection refused").${tr}`);
+        }
+        return done('RST sem ACK em SYN-SENT é descartado.');
+      }
+      if (s.f.SYN) {
+        h.irs = s.seq; h.rcvNxt = s.seq + 1; h.peerMss = s.mss || 536;
+        if (s.f.ACK) {
+          ackAdvance(h, s, t);
+          let ecnTxt = '';
+          if (h.ecnCap && s.f.ECE && !s.f.CWR) { h.ecn = true; ecnTxt = ' O SYN,ACK veio com ECE: <b>ECN negociado</b>.'; }
+          h.ackNow = true; h.ackWhy = '3º passo do handshake: confirma o SYN do servidor (Ack = ISN do servidor + 1); pode até levar dados';
+          h.app = 'connect() retornou 0';
+          const tr = setState(h, 'ESTABLISHED', t, 'rcv SYN,ACK / snd ACK');
+          sched();
+          return done(`o SYN,ACK confirma o nosso SYN e traz o ISN do servidor. Para este lado a conexão já está aberta.${ecnTxt}${tr}`);
+        }
+        h.needSyn = true;
+        const tr = setState(h, 'SYN-RECEIVED', t, 'rcv SYN / snd SYN,ACK');
+        sched();
+        return done(`chegou um SYN <b>sem</b> ACK enquanto o nosso SYN ainda estava a caminho: <b>abertura simultânea</b>. Guarda o ISN do outro lado e responde SYN,ACK.${tr}`);
+      }
+      return done('descartado.');
+    }
+    // ----- estados sincronizados -----
+    if (st === 'SYN-RECEIVED' && s.f.SYN && s.f.ACK && s.seq === h.irs && s.ack === h.sndNxt) {
+      ackAdvance(h, s, t);
+      h.app = 'connect() retornou 0';
+      const tr = setState(h, 'ESTABLISHED', t, 'rcv SYN,ACK');
+      return done(`o SYN repetido já é conhecido (Seq = IRS), mas o ACK confirma o nosso SYN: conexão aberta, sem precisar de mais nenhum segmento.${tr}`);
+    }
+    if (st === 'SYN-RECEIVED' && h.passive && s.f.SYN && !s.f.ACK && s.seq === h.irs) {
+      if (h.rtoTimer && h.rtoTimer.t1 > tp + 1e-6) { h.needSyn = true; sched(); return done('é o SYN <b>retransmitido</b>: o cliente não recebeu o nosso SYN,ACK. Reenvia o SYN,ACK (mesmo ISN).'); }
+      return done('é o SYN retransmitido; o nosso temporizador já vai reenviar o SYN,ACK, nada mais a fazer.');
+    }
+    if (st === 'TIME-WAIT' && s.f.FIN && !s.f.RST) {
+      h.ackNow = true; h.ackWhy = 'reconfirma o FIN retransmitido';
+      startTW(h, t); sched();
+      return done(`é o FIN <b>retransmitido</b>: o nosso último ACK se perdeu. Em TIME-WAIT o TCP ainda lembra a conexão, reenvia o ACK e <b>reinicia os 2·MSL</b>. É para isso que o TIME-WAIT existe.`);
+    }
+    const W = 65535 * 128;
+    const inW = x => x >= h.rcvNxt && x < h.rcvNxt + W;
+    const ok = seglen === 0 ? (s.seq === h.rcvNxt || inW(s.seq)) : (inW(s.seq) || inW(s.seq + seglen - 1));
+    if (!ok) {
+      if (s.f.RST) return done('RST fora da janela: descartado.');
+      h.ackNow = true; h.ackWhy = 'ACK duplicado: repete o que espera (RCV.NXT)'; sched();
+      return done('Seq fora da janela (é uma cópia de algo já recebido): descarta e reenvia um ACK com RCV.NXT.');
+    }
+    if (s.f.RST) {
+      if (s.seq !== h.rcvNxt) { h.ackNow = true; h.ackWhy = 'challenge ACK (RFC 5961)'; sched(); return done('RST com Seq dentro da janela, mas diferente de RCV.NXT: pode ser forjado. Responde com um <i>challenge ACK</i> (RFC 5961).'); }
+      cancelRto(h, t); h.rexq = []; h.sendq = [];
+      if (st === 'SYN-RECEIVED' && h.passive) { const tr = setState(h, 'LISTEN', t, 'rcv RST'); return done(`a conexão semiaberta é descartada e o socket continua escutando.${tr}`); }
+      const err = ['CLOSING', 'LAST-ACK', 'TIME-WAIT'].includes(st) ? '' : ' A aplicação recebe <b>ECONNRESET</b> ("Connection reset by peer").';
+      if (err) h.app = 'recv()/send() → ECONNRESET';
+      const tr = setState(h, 'CLOSED', t, 'rcv RST');
+      h.deadSock = true;
+      return done(`RST aceito (Seq = RCV.NXT): a conexão é <b>abortada</b> na hora, sem FIN e sem TIME-WAIT; dados ainda não entregues são perdidos.${err}${tr}`);
+    }
+    if (s.f.SYN) { h.ackNow = true; h.ackWhy = 'challenge ACK (RFC 5961)'; sched(); return done('SYN numa conexão já sincronizada: responde com challenge ACK (RFC 5961).'); }
+    if (!s.f.ACK) return done('segmento sem ACK numa conexão sincronizada: descartado.');
+
+    const parts = [];
+    if (st === 'SYN-RECEIVED') {
+      if (s.ack > h.sndUna && s.ack <= h.sndNxt) {
+        ackAdvance(h, s, t);
+        h.app = 'accept() devolveu o socket da conexão';
+        parts.push(`3º passo do handshake: o ACK confirma o nosso SYN,ACK (Ack = ISN do servidor + 1). A conexão sai da fila de SYN, vai para a fila de accept() e <code>accept()</code> retorna${setState(h, 'ESTABLISHED', t, 'rcv ACK do SYN')}`);
+      } else {
+        later(tp, () => send(h, tp, { f: { RST: 1 }, seq: s.ack }, 'ACK inaceitável'));
+        return done('ACK inaceitável: responde RST.');
+      }
+    } else {
+      if (s.ack > h.sndNxt) { h.ackNow = true; sched(); return done('confirma bytes que nunca foram enviados: descarta e responde ACK.'); }
+      if (s.ack > h.sndUna) {
+        const r = ackAdvance(h, s, t);
+        if (r.data) parts.push(`confirma ${r.data} B de dados (SND.UNA avança)`);
+      }
+      if (h.ecn && s.f.ECE && !s.f.SYN) {
+        if (h.sndUna > h.ecnRecover) {
+          const old = h.cwnd;
+          h.cwnd = Math.max(2, Math.floor(h.cwnd / 2)); h.ssthresh = h.cwnd; h.cwrPending = true; h.ecnRecover = h.sndNxt;
+          parts.push(`<b>ECE</b>: um roteador sinalizou congestionamento. Reduz a cwnd de ${old} para ${h.cwnd} segmentos <b>sem ter perdido nada</b> e vai ligar <b>CWR</b> no próximo segmento de dados`);
+        } else parts.push('ECE de novo: a redução já foi feita nesta janela, ignora');
+      }
+      const finAcked = h.finSent && h.sndUna >= h.finSeq + 1;
+      const finHere = s.f.FIN && s.seq + s.len === h.rcvNxt + s.len && s.seq === h.rcvNxt;
+      if (st === 'FIN-WAIT-1' && finAcked && !finHere) parts.push(`o ACK confirma o nosso FIN (Ack = Seq do FIN + 1)${setState(h, 'FIN-WAIT-2', t, 'rcv ACK do FIN')}`);
+      if (st === 'CLOSING' && finAcked) parts.push(`o ACK confirma o nosso FIN${setState(h, 'TIME-WAIT', t, 'rcv ACK do FIN')}`);
+      if (st === 'LAST-ACK' && finAcked) {
+        h.app = 'close() concluído';
+        parts.push(`o ACK confirma o nosso FIN: a conexão acabou e o TCB é apagado. Quem fecha por último não passa por TIME-WAIT${setState(h, 'CLOSED', t, 'rcv ACK do FIN')}`);
+        h.deadSock = true;
+      }
+    }
+    const cur = h.state;
+    if (s.f.CWR && h.eceOut) { h.eceOut = false; parts.push('<b>CWR</b>: o remetente avisa que já reduziu a cwnd; para de ligar ECE'); }
+    if (s.len > 0) {
+      if (['ESTABLISHED', 'FIN-WAIT-1', 'FIN-WAIT-2'].includes(cur)) {
+        if (s.seq === h.rcvNxt) {
+          h.rcvNxt += s.len; h.rcvd += s.len; h.delackN++;
+          let t2 = `entrega ${s.len} B à aplicação (RCV.NXT avança ${s.len})`;
+          if (s.f.PSH) t2 += '; <b>PSH</b>: entrega imediata, sem esperar encher o buffer';
+          if (cur === 'FIN-WAIT-2') t2 += '. Em FIN-WAIT-2 ainda se recebe: só o nosso sentido foi fechado (half-close)';
+          parts.push(t2);
+          if (s.f.URG) { parts.push(`<b>URG</b>: o Urgent Pointer (${s.urp}) indica que o dado urgente termina em Seq + ${s.urp}; o kernel avisa o processo com SIGURG e ele lê o byte com MSG_OOB`); trig(h, 'urg', t); }
+          if (s.ip === 'CE') { h.eceOut = true; h.ackNow = true; h.ackWhy = 'ACK imediato com <b>ECE</b>: avisa o remetente da marca CE'; parts.push('o datagrama IP chegou marcado <b>CE</b>: daqui em diante todo segmento deste lado levará <b>ECE</b> até chegar um CWR'); }
+          if (!h.ackNow) {
+            if (!P.delack) { h.ackNow = true; h.ackWhy = 'ACK imediato (ACK atrasado desligado)'; }
+            else if (h.delackN >= 2) { h.ackNow = true; h.ackWhy = 'ACK atrasado: um ACK a cada 2 segmentos completos'; }
+            else { armDelack(h, t); parts.push(`ACK atrasado: espera até ${P.delackMs} ms por outro segmento ou por uma resposta onde o ACK possa ir junto`); }
+          }
+          h.app = `recv() leu ${h.rcvd} B no total`;
+          trig(h, 'data', t);
+        } else if (s.seq > h.rcvNxt) {
+          h.ackNow = true; h.ackWhy = 'ACK duplicado: ainda falta um segmento anterior';
+          parts.push('fora de ordem: falta um segmento antes deste. Este simulador o descarta (sem SACK) e envia um ACK duplicado');
+        }
+      } else parts.push(`dados em ${cur} são ignorados`);
+    }
+    if (s.f.FIN && s.seq + s.len === h.rcvNxt) {
+      h.rcvNxt += 1; h.ackNow = true; h.ackWhy = 'confirma o FIN (Ack = Seq do FIN + 1)';
+      h.app = 'recv() → 0 (EOF)';
+      const finAcked = h.finSent && h.sndUna >= h.finSeq + 1;
+      let tr = '';
+      if (cur === 'ESTABLISHED' || cur === 'SYN-RECEIVED') tr = setState(h, 'CLOSE-WAIT', t, 'rcv FIN / snd ACK') + ' O outro lado não enviará mais nada, mas este ainda pode enviar';
+      else if (cur === 'FIN-WAIT-1') tr = finAcked
+        ? setState(h, 'TIME-WAIT', t, 'rcv FIN,ACK / snd ACK') + ' O mesmo segmento trouxe o FIN do outro lado <i>e</i> o ACK do nosso FIN: pula FIN-WAIT-2'
+        : setState(h, 'CLOSING', t, 'rcv FIN / snd ACK') + ' Os dois FINs se cruzaram: <b>encerramento simultâneo</b>';
+      else if (cur === 'FIN-WAIT-2') tr = setState(h, 'TIME-WAIT', t, 'rcv FIN / snd ACK');
+      parts.push(`<b>FIN</b>: o outro lado terminou de enviar; o FIN consome 1 número de sequência e <code>recv()</code> devolve 0 (EOF)${tr}`);
+      trig(h, 'eof', t);
+    }
+    sched();
+    return done(parts.length ? parts.join('; ') + '.' : 'ACK puro, nada mais a fazer.');
+  }
+
+  /* ---------- API das aplicações ---------- */
+  function api(h, t) {
+    return {
+      connect() { h.iss = isn(); h.sndUna = h.iss; h.sndNxt = h.iss; h.needSyn = true; h.passive = false; h.deadSock = false; h.app = 'connect() bloqueado no handshake'; return setState(h, 'SYN-SENT', t, 'connect() / snd SYN'); },
+      listen() { h.passive = true; h.deadSock = false; h.finSent = false; h.closeReq = false; h.app = `listen() na porta ${h.port}; accept() bloqueado`; return setState(h, 'LISTEN', t, 'listen()'); },
+      send(len, o = {}) {
+        if (!['ESTABLISHED', 'CLOSE-WAIT'].includes(h.state)) return ' (sem efeito: a conexão não está aberta)';
+        h.sendq.push({ len, rem: len, push: o.push !== false, urg: !!o.urg, desc: o.desc || '' });
+        h.app = `send() de ${len} B`; return '';
+      },
+      close() { if (['CLOSED', 'LISTEN'].includes(h.state)) return ''; h.closeReq = true; h.app = 'close()'; return ''; },
+      shutdown() { h.closeReq = true; h.app = 'shutdown(SHUT_WR): só a escrita foi fechada'; return ''; },
+      abort() {
+        if (h.state === 'CLOSED') return '';
+        send(h, t, { f: { RST: 1, ACK: 1 }, seq: h.sndNxt, ack: h.rcvNxt }, 'abort: em vez de FIN, RST com Seq = SND.NXT. Não haverá TIME-WAIT');
+        h.rexq = []; h.sendq = []; h.deadSock = true;
+        h.app = 'abort (SO_LINGER = 0)';
+        return setState(h, 'CLOSED', t, 'abort / snd RST');
+      },
+      crash() {
+        cancelRto(h, t); h.rexq = []; h.sendq = []; h.deadSock = true; h.app = 'reiniciando…';
+        h.iss = null; h.irs = null; h.ecn = false;
+        return setState(h, 'CLOSED', t, 'reinício');
+      },
+      both(fn) { const p = peerOf(h); fn(api(p, t)); p.busy = Math.max(p.busy, t); },
+    };
+  }
+
+  /* ---------- laço principal ---------- */
+  trig(H.B, 'start', 0); trig(H.A, 'start', 0);
+  let guard = 0;
+  while (S.q.length && guard++ < 6000) {
+    const ev = pop();
+    const t = ev.t;
+    if (t > 2e6) break;
+    if (ev.k === 'app') {
+      const h = H[ev.h];
+      const st = step(t, h.id, 'app', `<b class="${h.cls}">App · ${h.label}</b>: ${ev.r.say}`);
+      const tr = ev.r.fn(api(h, t)) || '';
+      st.html += tr;
+      const ts = Math.max(t, h.busy);
+      push({ t: ts, k: 'out', h: h.id });
+      const p = peerOf(h);
+      if (p.closeReq && !p.finSent) push({ t: Math.max(t, p.busy), k: 'out', h: p.id });
+    } else if (ev.k === 'arr') {
+      receive(H[ev.seg.to], ev.seg, t);
+    } else if (ev.k === 'out') {
+      out(H[ev.h], t);
+    } else if (ev.k === 'fn') {
+      ev.fn();
+    } else if (ev.k === 'delack') {
+      const h = H[ev.h];
+      if (ev.g === h.delackGen) {
+        h.delackArmed = false;
+        if (h.delackN > 0) { h.ackNow = true; h.ackWhy = `o temporizador do ACK atrasado (${P.delackMs} ms) expirou sem resposta onde o ACK pudesse ir junto`; out(h, t); }
+      }
+    } else if (ev.k === 'rto') {
+      const h = H[ev.h];
+      if (ev.g === h.rtoGen && h.rexq.length && h.state !== 'CLOSED') {
+        if (h.rtoTimer) h.rtoTimer.fired = true;
+        h.rtoTimer = null;
+        const isSyn = !!h.rexq[0].f.SYN;
+        h.retries++;
+        const max = isSyn ? P.synRetries : 8;
+        if (h.retries > max) {
+          h.app = isSyn ? 'connect() → ETIMEDOUT' : 'send() → ETIMEDOUT';
+          h.rexq = [];
+          const tr = setState(h, 'CLOSED', t, 'timeout');
+          step(t, h.id, 'timer', `${who(h)}: o RTO expirou de novo e já foram ${max} retransmissões. O TCP desiste: <code>${isSyn ? 'connect()' : 'send()'}</code> devolve <b>ETIMEDOUT</b> ("Connection timed out").${tr}`);
+        } else {
+          const old = h.rto;
+          h.rto = Math.min(h.rto * 2, 120000);
+          const what = h.rexq.map(e => '[' + flagStr(e.f) + ']').join(' ');
+          step(t, h.id, 'timer', `${who(h)}: o temporizador de retransmissão (RTO = ${fmtT(old)}) expirou sem ACK. Retransmite ${what} e dobra o RTO para ${fmtT(h.rto)} (recuo exponencial, ${h.retries}ª tentativa).`);
+          for (const e of h.rexq) {
+            const seg = send(h, t, { f: { ...e.f }, seq: e.seq, ack: h.rcvNxt, len: e.dlen, urp: e.urp, ip: e.ip, retx: true, desc: e.desc }, 'mesmo Seq do original');
+            e.retx = true; e.t0 = seg.tSend;
+          }
+          armRto(h, t);
+        }
+      }
+    } else if (ev.k === 'tw') {
+      const h = H[ev.h];
+      if (ev.g === h.twGen && h.state === 'TIME-WAIT') {
+        if (h.twTimer) h.twTimer.fired = true;
+        h.deadSock = true;
+        h.app = 'conexão encerrada';
+        const tr = setState(h, 'CLOSED', t, 'timeout 2·MSL');
+        step(t, h.id, 'timer', `${who(h)}: os 2·MSL (${fmtGap(P.msl2)}) de TIME-WAIT terminaram. O TCB é apagado e o par de endereços e portas pode ser usado de novo.${tr}`);
+      }
+    }
+    S.snaps.push({ t, A: snap(H.A), B: snap(H.B) });
+  }
+
+  function snap(h) {
+    return { state: h.state, iss: h.iss, irs: h.irs, sndUna: h.sndUna, sndNxt: h.sndNxt, rcvNxt: h.rcvNxt, cwnd: h.cwnd,
+      rto: h.rto, srtt: h.srtt, app: h.app, ecn: h.ecn, eceOut: h.eceOut, sendq: h.sendq.reduce((a, w) => a + w.rem, 0),
+      tw: h.twTimer && !h.twTimer.fired && h.state === 'TIME-WAIT' ? h.twTimer.t1 : null,
+      rtoAt: h.rtoTimer && !h.rtoTimer.fired ? h.rtoTimer.t1 : null, lastFrom: h.lastFrom, rexq: h.rexq.length };
+  }
+
+  S.steps.sort((a, b) => a.t - b.t);
+  let end = 0;
+  for (const s of S.segs) end = Math.max(end, s.lost ? s.tLost : s.tArr);
+  for (const s of S.steps) end = Math.max(end, s.t);
+  S.end = end + 8;
+  S.H = { A: { label: H.A.label, ip: H.A.ip, port: H.A.port, cls: 'hA' }, B: { label: H.B.label, ip: H.B.ip, port: H.B.port, cls: 'hB' } };
+  return S;
+}
+
+/* =====================================================================
+   Estado da interface
+   ===================================================================== */
+const P = { prop: 40, bw: 2, proc: 5, rtoInit: 1000, msl2: 60000, delack: true, rel: true, nums: true, rtoMin: 200, delackMs: 40, synRetries: 6 };
+const SPEEDS = [0.25, 0.5, 1, 1.5, 2, 3, 5];
+let scn = SCN[0];
+let drops = new Set();
+let T = null;          // trace
+let K = [], Y = [], BR = [];
+let GROUPS = [];
+let D = 0, Dend = 0;
+let playing = false, lastTs = 0;
+let pinned = null;     // nº do segmento fixado
+let follow = true;
+let zoom = 4;
+let speedIdx = 2;
+let lastGroupIdx = -1;
+
+function resim(keepStep) {
+  const prevIdx = groupIdx();
+  T = simulate(scn, P, drops);
+  buildMap();
+  GROUPS = [];
+  for (const st of T.steps) {
+    const g = GROUPS[GROUPS.length - 1];
+    if (g && Math.abs(g.t - st.t) < 1e-6) g.steps.push(st);
+    else GROUPS.push({ t: st.t, steps: [st] });
+  }
+  for (const g of GROUPS) g.d = tToD(g.t);
+  Dend = tToD(T.end);
+  if (keepStep != null) D = keepStep;
+  else if (prevIdx >= 0 && GROUPS[Math.min(prevIdx, GROUPS.length - 1)]) D = GROUPS[Math.min(prevIdx, GROUPS.length - 1)].d;
+  D = Math.min(D, Dend);
+  if (pinned && !T.segs[pinned - 1]) pinned = null;
+  lastGroupIdx = -2;
+  buildFSMBase();
+  render(true);
+}
+
+/* ---------- eixo de tempo comprimido ---------- */
+function buildMap() {
+  const ts = new Set([0, T.end]);
+  for (const s of T.segs) { ts.add(s.tSend); ts.add(s.lost ? s.tLost : s.tArr); }
+  for (const st of T.steps) ts.add(st.t);
+  for (const tm of T.timers) { ts.add(tm.t0); ts.add(tm.t1); }
+  K = [...ts].filter(x => x <= T.end + 1e-9).sort((a, b) => a - b);
+  const G = Math.max(300, 3 * (P.prop + P.proc) + 60), GC = 70;
+  Y = [0]; BR = [];
+  for (let i = 1; i < K.length; i++) {
+    const gap = K[i] - K[i - 1];
+    if (gap > G) { Y.push(Y[i - 1] + GC); BR.push({ y0: Y[i - 1], y1: Y[i], dt: gap }); }
+    else Y.push(Y[i - 1] + gap);
+  }
+}
+function tToD(t) {
+  if (t <= K[0]) return Y[0];
+  if (t >= K[K.length - 1]) return Y[Y.length - 1] + (t - K[K.length - 1]);
+  let lo = 0, hi = K.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (K[m] <= t) lo = m; else hi = m; }
+  return Y[lo] + (Y[hi] - Y[lo]) * (t - K[lo]) / (K[hi] - K[lo]);
+}
+function dToT(d) {
+  if (d <= Y[0]) return K[0];
+  if (d >= Y[Y.length - 1]) return K[K.length - 1];
+  let lo = 0, hi = Y.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (Y[m] <= d) lo = m; else hi = m; }
+  if (Y[hi] === Y[lo]) return K[hi];
+  return K[lo] + (K[hi] - K[lo]) * (d - Y[lo]) / (Y[hi] - Y[lo]);
+}
+function groupIdx() {
+  if (!GROUPS.length) return -1;
+  let idx = -1;
+  for (let i = 0; i < GROUPS.length; i++) { if (GROUPS[i].d <= D + 1e-6) idx = i; else break; }
+  return idx;
+}
+function curT() { return dToT(D); }
+function snapAt(t) {
+  let s = null;
+  for (const x of T.snaps) { if (x.t <= t + 1e-9) s = x; else break; }
+  return s;
+}
+function stateAt(hid, t) {
+  let st = 'CLOSED', from = null, tr = null;
+  for (const x of T.trans) { if (x.h !== hid) continue; if (x.t <= t + 1e-9) { st = x.to; from = x.from; tr = x; } else break; }
+  return { st, from, tr };
+}
+
+/* =====================================================================
+   Desenho: hosts e escada
+   ===================================================================== */
+const XA = 235, XB = 625, VW = 860;
+function yOf(t) { return 14 + tToD(t) * zoom; }
+
+function renderHosts(tc) {
+  const sA = stateAt('A', tc).st, sB = stateAt('B', tc).st;
+  const sn = snapAt(tc);
+  const hostBlock = (x, hid, st, server) => {
+    const h = T.H[hid];
+    let icon;
+    if (!server) {
+      icon = `<rect class="ic-body" x="${x - 34}" y="10" width="68" height="46" rx="4"/><rect class="ic-screen" x="${x - 28}" y="15" width="56" height="36" rx="2"/>
+        <rect class="ic-body" x="${x - 6}" y="56" width="12" height="7"/><rect class="ic-body" x="${x - 20}" y="63" width="40" height="5" rx="2"/>`;
+    } else {
+      icon = `<rect class="ic-dark" x="${x - 22}" y="8" width="44" height="62" rx="4"/>
+        <rect class="ic-slot" x="${x - 15}" y="16" width="30" height="5" rx="1"/><rect class="ic-slot" x="${x - 15}" y="25" width="30" height="5" rx="1"/><rect class="ic-slot" x="${x - 15}" y="34" width="30" height="5" rx="1"/>
+        <circle class="ic-led" cx="${x + 11}" cy="60" r="2.5"/>`;
+    }
+    const col = ST_COLOR[st];
+    const w = st.length * 7.8 + 22;
+    let app = sn ? sn[hid].app : '—';
+    if (app.length > 30) app = app.slice(0, 29) + '…';
+    return `${icon}
+      <text class="host-name ${h.cls}" x="${x}" y="84" text-anchor="middle" fill="currentColor">${esc(h.label)}</text>
+      <text class="host-sub" x="${x}" y="97" text-anchor="middle">${h.ip}:${h.port}</text>
+      <rect x="${x - w / 2}" y="103" width="${w}" height="19" rx="9.5" fill="${col}"/>
+      <text x="${x}" y="116.5" text-anchor="middle" fill="#fff" style="font-size:12px;font-weight:700">${st}</text>
+      <text class="host-app" x="${server ? x + w / 2 + 8 : x - w / 2 - 8}" y="116" text-anchor="${server ? 'start' : 'end'}">${esc(app)}</text>`;
+  };
+  const twoPeers = !/cliente|servidor/i.test(T.H.A.label + T.H.B.label);
+  $('hosts-svg').innerHTML = hostBlock(XA, 'A', sA, false) + hostBlock(XB, 'B', sB, !twoPeers) +
+    `<text x="${(XA + XB) / 2}" y="50" text-anchor="middle" class="host-sub">${esc(scn.nome)}</text>`;
+}
+
+function renderLadder(tc) {
+  const Hpx = Math.max(400, yOf(T.end) + 40);
+  const parts = [];
+  // quebras de tempo
+  for (const b of BR) {
+    const y0 = 14 + b.y0 * zoom, y1 = 14 + b.y1 * zoom;
+    parts.push(`<rect class="lad-break" x="0" y="${y0 + 4}" width="${VW}" height="${Math.max(0, y1 - y0 - 8)}" opacity="0.6"/>`);
+    parts.push(`<text class="lad-break-lbl" x="${(XA + XB) / 2}" y="${(y0 + y1) / 2 + 4}" text-anchor="middle">⋯ ${fmtGap(b.dt)} sem eventos (intervalo comprimido) ⋯</text>`);
+  }
+  // linhas do tempo (futuro tracejado)
+  const yc = yOf(tc);
+  for (const x of [XA, XB]) {
+    parts.push(`<line class="lad-line-fut" x1="${x}" y1="${yc}" x2="${x}" y2="${Hpx - 10}"/>`);
+  }
+  // faixas de estado
+  for (const hid of ['A', 'B']) {
+    const x = hid === 'A' ? XA : XB;
+    const tr = T.trans.filter(z => z.h === hid);
+    const ivs = [{ t: 0, st: 'CLOSED' }];
+    for (const z of tr) ivs.push({ t: z.t, st: z.to });
+    for (let i = 0; i < ivs.length; i++) {
+      const t0 = ivs[i].t; if (t0 > tc + 1e-9) break;
+      const t1 = Math.min(i + 1 < ivs.length ? ivs[i + 1].t : T.end, tc);
+      const y0 = yOf(t0), y1 = yOf(t1);
+      const col = ST_COLOR[ivs[i].st];
+      parts.push(`<rect x="${x - 4}" y="${y0}" width="8" height="${Math.max(0, y1 - y0)}" fill="${col}" opacity="0.85"/>`);
+      if (i + 1 < ivs.length && Math.abs(ivs[i + 1].t - t0) < 1e-6) continue;
+      const lx = hid === 'A' ? x - 12 : x + 12;
+      parts.push(`<text class="lad-st-lbl" x="${lx}" y="${y0 + 12}" text-anchor="${hid === 'A' ? 'end' : 'start'}" fill="${col}">${ivs[i].st}</text>`);
+    }
+    parts.push(`<line class="lad-line" x1="${x}" y1="14" x2="${x}" y2="${yc}"/>`);
+  }
+  // colchetes: RTT, processamento, temporizadores
+  const bracket = (hid, t0, t1, label, col) => {
+    const x = hid === 'A' ? XA - 128 : XB + 128;
+    const y0 = yOf(t0), y1 = yOf(Math.min(t1, tc));
+    if (y1 <= y0 + 1) return;
+    const tx = hid === 'A' ? x - 8 : x + 8;
+    parts.push(`<path class="lad-brk" stroke="${col || 'currentColor'}" d="M${x + (hid === 'A' ? 5 : -5)},${y0} H${x} V${y1} H${x + (hid === 'A' ? 5 : -5)}"/>`);
+    parts.push(`<text class="lad-brk-lbl" transform="translate(${tx},${(y0 + y1) / 2}) rotate(-90)" text-anchor="middle">${label}</text>`);
+  };
+  const firstSyn = T.segs.find(s => s.f.SYN && !s.f.ACK);
+  if (firstSyn) {
+    const sa = T.segs.find(s => s.f.SYN && s.f.ACK && !s.lost && s.to === firstSyn.from);
+    if (sa && sa.tArr <= tc) {
+      const syns = T.segs.filter(s => s.from === firstSyn.from && s.f.SYN && s.tSend <= sa.tSend);
+      const s0 = syns[syns.length - 1];
+      bracket(firstSyn.from, s0.tSend, sa.tArr, `RTT ≈ ${fmtT(sa.tArr - s0.tSend)}`, 'var(--red)');
+      const synIn = T.segs.find(s => s.from === firstSyn.from && s.f.SYN && !s.lost && s.tArr <= sa.tSend && s.tArr >= s0.tSend - 1e-9) || s0;
+      if (P.proc >= 2 && sa.tSend - synIn.tArr > 0.5) bracket(sa.from, synIn.tArr, sa.tSend, 'proc.', 'var(--blue)');
+    }
+  }
+  for (const tm of T.timers) {
+    if (tm.t0 > tc) continue;
+    if (tm.kind === '2MSL') bracket(tm.h, tm.t0, tm.t1, `TIME-WAIT · 2·MSL${tm.restarted ? ' (reiniciado)' : ''}`, 'var(--purple)');
+    else if (tm.kind === 'RTO' && tm.fired) bracket(tm.h, tm.t0, tm.t1, `RTO = ${fmtT(tm.rto)}`, 'var(--red)');
+  }
+  // segmentos
+  const sel = selectedSeg();
+  // segmentos que partem quase juntos: rótulos em posições alternadas ao longo da seta
+  const lpos = {};
+  { const lastBy = { A: null, B: null }; const cyc = [0.5, 0.22, 0.78];
+    for (const s of T.segs) {
+      const pv = lastBy[s.from];
+      let k = 0;
+      if (pv && (yOf(s.tSend) - yOf(pv.s.tSend)) < 26) k = (pv.k + 1) % 3;
+      lpos[s.n] = cyc[k]; lastBy[s.from] = { s, k };
+    } }
+  for (const s of T.segs) {
+    if (s.tSend > tc + 1e-9) continue;
+    const x0 = s.from === 'A' ? XA : XB, x1 = s.from === 'A' ? XB : XA;
+    const y0 = yOf(s.tSend);
+    const tEnd = s.lost ? s.tLost : s.tArr;
+    const frac = Math.min(1, (tc - s.tSend) / Math.max(1e-9, tEnd - s.tSend));
+    const yE = yOf(tEnd);
+    const fx = s.lost ? 0.55 : 1;
+    const xe = x0 + (x1 - x0) * fx, ye = yE;
+    const xn = x0 + (xe - x0) * frac, yn = y0 + (ye - y0) * frac;
+    const k = segKind(s);
+    const col = `var(--k-${k})`;
+    const dash = s.lost ? ' stroke-dasharray="6 4"' : (s.f.ACK && !s.len && !s.f.SYN && !s.f.FIN && !s.f.RST ? ' stroke-dasharray="2 3"' : '');
+    if (sel && sel.n === s.n) parts.push(`<line class="sel-halo" x1="${x0}" y1="${y0}" x2="${xn}" y2="${yn}"/>`);
+    parts.push(`<line x1="${x0}" y1="${y0}" x2="${xn}" y2="${yn}" stroke="${col}" stroke-width="${s.len ? 2.4 : 1.9}"${dash}/>`);
+    const ang = Math.atan2(ye - y0, xe - x0);
+    if (frac >= 1) {
+      if (s.lost) {
+        parts.push(`<text x="${xe}" y="${ye + 6}" text-anchor="middle" fill="var(--k-rst)" style="font-size:18px;font-weight:700">✕</text>`);
+      } else {
+        const ah = 9, a1 = ang + Math.PI - 0.38, a2 = ang + Math.PI + 0.38;
+        parts.push(`<path d="M${xe},${ye} L${xe + ah * Math.cos(a1)},${ye + ah * Math.sin(a1)} L${xe + ah * Math.cos(a2)},${ye + ah * Math.sin(a2)} z" fill="${col}"/>`);
+      }
+      // rótulo
+      const lf = lpos[s.n] || 0.5;
+      const mx = x0 + (xe - x0) * lf, my = y0 + (ye - y0) * lf;
+      let deg = ang * 180 / Math.PI; if (deg > 90 || deg < -90) deg += 180;
+      let lbl = flagStr(s.f);
+      if (s.f.SYN) lbl += `, MSS=${s.mss}`;
+      if (s.retx) lbl = '↻ ' + lbl;
+      if (s.ce) lbl += ' · IP CE';
+      parts.push(`<text class="lad-lbl" transform="translate(${mx},${my}) rotate(${deg}) translate(0,-6)" text-anchor="middle" fill="${col}">${lbl}</text>`);
+      if (P.nums) {
+        let sub = `Seq=${T.fs(s.seq, s.from)}`;
+        if (s.f.ACK) sub += ` Ack=${T.fs(s.ack, s.to)}`;
+        if (s.len) sub += ` Len=${s.len}`;
+        if (s.f.URG) sub += ` Urg=${s.urp}`;
+        parts.push(`<text class="lad-sub" transform="translate(${mx},${my}) rotate(${deg}) translate(0,12)" text-anchor="middle">#${s.n} · ${sub}</text>`);
+      }
+    } else {
+      // segmento em trânsito: pílula com as flags
+      const lbl = flagStr(s.f);
+      const w = lbl.length * 7.2 + 14;
+      parts.push(`<rect x="${xn - w / 2}" y="${yn - 10}" width="${w}" height="20" rx="10" fill="${col}"/>`);
+      parts.push(`<text x="${xn}" y="${yn + 4}" text-anchor="middle" fill="#fff" style="font-size:11.5px;font-weight:700">${lbl}</text>`);
+    }
+    parts.push(`<line class="lad-hit" data-seg="${s.n}" x1="${x0}" y1="${y0}" x2="${xn}" y2="${yn}"><title>#${s.n} ${flagStr(s.f)} · enviado em ${fmtT(s.tSend)}${s.lost ? ' · perdido' : ' · chega em ' + fmtT(s.tArr)}</title></line>`);
+  }
+  // cursor
+  parts.push(`<line class="lad-cursor" x1="0" y1="${yc}" x2="${VW}" y2="${yc}"/>`);
+  parts.push(`<text class="lad-cursor-lbl" x="${VW - 4}" y="${yc - 4}" text-anchor="end">t = ${fmtT(tc)}</text>`);
+  const svg = $('ladder-svg');
+  svg.setAttribute('viewBox', `0 0 ${VW} ${Hpx}`);
+  svg.innerHTML = parts.join('');
+}
+
+/* =====================================================================
+   Máquina de estados
+   ===================================================================== */
+const NODE = {
+  'CLOSED': [320, 30], 'LISTEN': [320, 118], 'SYN-RECEIVED': [150, 206], 'SYN-SENT': [490, 206],
+  'ESTABLISHED': [320, 296], 'FIN-WAIT-1': [150, 398], 'CLOSE-WAIT': [490, 398],
+  'FIN-WAIT-2': [74, 498], 'CLOSING': [244, 498], 'LAST-ACK': [490, 498],
+  'TIME-WAIT': [150, 590], 'CLOSED*': [490, 590],
+};
+const NW = 116, NH = 28;
+// [de, para, curvatura, linhas do rótulo, x, y, âncora, rotação]
+const EDGES = [
+  ['CLOSED', 'LISTEN', -16, ['listen()'], 338, 78, 'start'],
+  ['LISTEN', 'CLOSED', -16, ['close()'], 302, 78, 'end'],
+  ['CLOSED', 'SYN-SENT', -22, ['connect()', 'snd SYN'], 430, 100, 'start'],
+  ['SYN-SENT', 'CLOSED', -22, ['rcv RST,ACK', 'ou timeout'], 402, 150, 'start'],
+  ['LISTEN', 'SYN-RECEIVED', -20, ['rcv SYN', 'snd SYN,ACK'], 252, 178, 'start'],
+  ['SYN-RECEIVED', 'LISTEN', -20, ['rcv RST'], 214, 140, 'end'],
+  ['SYN-SENT', 'SYN-RECEIVED', 0, ['rcv SYN / snd SYN,ACK', '(abertura simultânea)'], 320, 226, 'middle'],
+  ['SYN-RECEIVED', 'ESTABLISHED', 0, ['rcv ACK', 'do SYN'], 214, 262, 'end'],
+  ['SYN-SENT', 'ESTABLISHED', 0, ['rcv SYN,ACK', 'snd ACK'], 424, 262, 'start'],
+  ['SYN-RECEIVED', 'FIN-WAIT-1', 0, ['close()', 'snd FIN'], 142, 296, 'end'],
+  ['ESTABLISHED', 'FIN-WAIT-1', 0, ['close()', 'snd FIN'], 246, 362, 'start'],
+  ['ESTABLISHED', 'CLOSE-WAIT', 0, ['rcv FIN', 'snd ACK'], 414, 336, 'start'],
+  ['FIN-WAIT-1', 'FIN-WAIT-2', 0, ['rcv ACK', 'do FIN'], 102, 444, 'end'],
+  ['FIN-WAIT-1', 'CLOSING', 0, ['rcv FIN', 'snd ACK'], 208, 446, 'start'],
+  ['FIN-WAIT-1', 'TIME-WAIT', 0, ['rcv FIN+ACK / snd ACK'], 144, 498, 'middle', -90],
+  ['FIN-WAIT-2', 'TIME-WAIT', 0, ['rcv FIN', 'snd ACK'], 84, 556, 'end'],
+  ['CLOSING', 'TIME-WAIT', 0, ['rcv ACK', 'do FIN'], 214, 552, 'start'],
+  ['CLOSE-WAIT', 'LAST-ACK', 0, ['close()', 'snd FIN'], 498, 444, 'start'],
+  ['LAST-ACK', 'CLOSED*', 0, ['rcv ACK', 'do FIN'], 498, 542, 'start'],
+  ['TIME-WAIT', 'CLOSED*', 0, ['timeout 2·MSL'], 320, 582, 'middle'],
+];
+function edgeKey(from, to) { return from + '>' + to; }
+function nodeFor(st, from) { return st === 'CLOSED' && (from === 'LAST-ACK' || from === 'TIME-WAIT') ? 'CLOSED*' : st; }
+function qpt(p0, c, p1, t) { const u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; }
+function inBox(p, n) { const [cx, cy] = NODE[n]; return Math.abs(p[0] - cx) <= NW / 2 + 2 && Math.abs(p[1] - cy) <= NH / 2 + 2; }
+function edgePath(from, to, curv, ctrlOverride) {
+  const p0 = NODE[from], p1 = NODE[to];
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy) || 1;
+  const nx = -dy / L, ny = dx / L;
+  const c = ctrlOverride || [(p0[0] + p1[0]) / 2 + nx * curv, (p0[1] + p1[1]) / 2 + ny * curv];
+  let ta = 0, tb = 1;
+  for (let t = 0; t <= 0.5; t += 0.005) { if (!inBox(qpt(p0, c, p1, t), from)) { ta = t; break; } }
+  for (let t = 1; t >= 0.5; t -= 0.005) { if (!inBox(qpt(p0, c, p1, t), to)) { tb = t; break; } }
+  const a = qpt(p0, c, p1, ta), b = qpt(p0, c, p1, tb);
+  // controle do trecho [ta, tb] de uma quadrática
+  const cm = [ (1 - ta) * ((1 - tb) * p0[0] + tb * c[0]) + ta * ((1 - tb) * c[0] + tb * p1[0]),
+               (1 - ta) * ((1 - tb) * p0[1] + tb * c[1]) + ta * ((1 - tb) * c[1] + tb * p1[1]) ];
+  return { d: `M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${cm[0].toFixed(1)},${cm[1].toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`, mid: qpt(p0, c, p1, 0.5) };
+}
+let FSM_VISITED = null;
+function buildFSMBase() { /* nada fixo: tudo é redesenhado em renderFSM */ }
+
+function renderFSM(tc) {
+  const visited = new Set();
+  for (const hid of ['A', 'B']) { visited.add('CLOSED'); }
+  for (const z of T.trans) if (z.t <= tc + 1e-9) visited.add(nodeFor(z.to, z.from));
+  const sA = stateAt('A', tc), sB = stateAt('B', tc);
+  const gi = groupIdx(); const gt = gi >= 0 ? GROUPS[gi].t : -1;
+  const last = { A: sA.tr, B: sB.tr };
+  const parts = [];
+  parts.push(`<defs>
+    <marker id="mk-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--text-tertiary)"/></marker>
+    <marker id="mk-A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--hostA)"/></marker>
+    <marker id="mk-B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--hostB)"/></marker>
+  </defs>`);
+  const hot = {};
+  for (const hid of ['A', 'B']) {
+    const tr = last[hid]; if (!tr) continue;
+    const key = edgeKey(nodeFor(tr.from, null), nodeFor(tr.to, tr.from));
+    (hot[key] = hot[key] || []).push({ hid, fresh: Math.abs(tr.t - gt) < 1e-6 });
+  }
+  const known = new Set();
+  for (const e of EDGES) {
+    const [f, t, curv, lines, lx, ly, anc, rot] = e;
+    const key = edgeKey(f, t); known.add(key);
+    const p = edgePath(f, t, curv);
+    const h = hot[key];
+    if (h) {
+      for (const x of h) {
+        parts.push(`<path d="${p.d}" fill="none" stroke="var(--host${x.hid})" stroke-width="${x.fresh ? 3.4 : 2.4}" marker-end="url(#mk-${x.hid})" class="${x.fresh ? 'fresh' : ''}"/>`);
+      }
+    } else parts.push(`<path class="fsm-edge" d="${p.d}" marker-end="url(#mk-g)"/>`);
+    const tf = rot ? ` transform="rotate(${rot} ${lx} ${ly})"` : '';
+    const col = h ? `fill="var(--host${h[0].hid})" style="font-weight:700"` : '';
+    parts.push(`<text class="fsm-edge-lbl" x="${lx}" y="${ly}" text-anchor="${anc}"${tf} ${col}>${lines.map((l, i) => `<tspan x="${lx}" dy="${i ? 11 : 0}">${esc(l)}</tspan>`).join('')}</text>`);
+  }
+  // transições fora do diagrama clássico (RST, abort, reinício, timeout): tracejadas, por fora
+  let nDyn = 0;
+  for (const key in hot) {
+    if (known.has(key)) continue;
+    const [f, t] = key.split('>');
+    if (!NODE[f] || !NODE[t]) continue;
+    const pf = NODE[f], pt = NODE[t];
+    const right = pf[0] >= 320;
+    hot[key].forEach((x, i) => {
+      const ctrl = [right ? 880 + i * 60 : -240 - i * 60, (pf[1] + pt[1]) / 2];
+      const p = edgePath(f, t, 0, ctrl);
+      parts.push(`<path d="${p.d}" fill="none" stroke="var(--host${x.hid})" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#mk-${x.hid})" class="${x.fresh ? 'fresh' : ''}"/>`);
+      const tr = last[x.hid];
+      const nm = x.hid === 'A' ? T.H.A.label : T.H.B.label;
+      const ly = 160 + nDyn * 12;
+      parts.push(`<text class="fsm-edge-lbl" x="${right ? 636 : 4}" y="${right ? ly : 470 + nDyn * 12}" text-anchor="${right ? 'end' : 'start'}" fill="var(--host${x.hid})" style="font-weight:700">${esc(nm)}: ${esc(tr.why)}</text>`);
+      nDyn++;
+    });
+  }
+  // nós
+  const tokA = nodeFor(sA.st, sA.from), tokB = nodeFor(sB.st, sB.from);
+  for (const n in NODE) {
+    const [cx, cy] = NODE[n];
+    const name = n === 'CLOSED*' ? 'CLOSED' : n;
+    const vis = visited.has(n);
+    let stroke = '';
+    if (tokA === n || tokB === n) stroke = ` style="stroke:${tokA === n ? 'var(--hostA)' : 'var(--hostB)'};stroke-width:2.2;stroke-dasharray:none"`;
+    parts.push(`<g class="fsm-node${vis ? ' visited' : ''}"><rect x="${cx - NW / 2}" y="${cy - NH / 2}" width="${NW}" height="${NH}" rx="6"${stroke}/>
+      <text x="${cx}" y="${cy + 4}">${name}</text></g>`);
+  }
+  const tok = (hid, n, dx) => {
+    const [cx, cy] = NODE[n];
+    const x = cx + dx;
+    return `<g class="fsm-tok"><circle cx="${x}" cy="${cy}" r="10" fill="var(--host${hid})" stroke="var(--bg-primary)" stroke-width="2"/><text x="${x}" y="${cy + 3.5}">${hid === 'A' ? (T.H.A.label === 'Par A' ? 'A' : 'C') : (T.H.B.label === 'Par B' ? 'B' : 'S')}</text></g>`;
+  };
+  parts.push(tok('A', tokA, -NW / 2 - 4));
+  parts.push(tok('B', tokB, NW / 2 + 4));
+  const nv = [...visited].map(x => x === 'CLOSED*' ? 'CLOSED' : x);
+  const cnt = new Set(nv).size;
+  parts.push(`<text class="fsm-legend" x="8" y="616">estados visitados até agora: ${cnt} de 11</text>`);
+  $('fsm-svg').innerHTML = parts.join('');
+  const fa = sA.tr ? `<b class="hA">${T.H.A.label}</b>: ${sA.tr.from} → ${sA.tr.to} <span style="opacity:.8">(${esc(sA.tr.why)}, t = ${fmtT(sA.tr.t)})</span>` : `<b class="hA">${T.H.A.label}</b>: CLOSED`;
+  const fb = sB.tr ? `<b class="hB">${T.H.B.label}</b>: ${sB.tr.from} → ${sB.tr.to} <span style="opacity:.8">(${esc(sB.tr.why)}, t = ${fmtT(sB.tr.t)})</span>` : `<b class="hB">${T.H.B.label}</b>: CLOSED`;
+  $('fsm-foot').innerHTML = `última transição · ${fa}<br>última transição · ${fb}`;
+}
+
+/* =====================================================================
+   Flags, cabeçalho, TCB, lista, log, narrativa
+   ===================================================================== */
+function selectedSeg() {
+  if (pinned) return T.segs[pinned - 1];
+  const tc = curT();
+  const gi = groupIdx();
+  for (let i = gi; i >= 0; i--) {
+    const g = GROUPS[i];
+    for (let j = g.steps.length - 1; j >= 0; j--) if (g.steps[j].seg) return T.segs[g.steps[j].seg - 1];
+  }
+  let last = null;
+  for (const s of T.segs) if (s.tSend <= tc) last = s;
+  return last;
+}
+
+function renderFlags(tc, seg) {
+  const counts = {};
+  for (const f of FLAGS_HDR) counts[f] = 0;
+  for (const s of T.segs) if (s.tSend <= tc + 1e-9) for (const f of FLAGS_HDR) if (s.f[f]) counts[f]++;
+  const html = FLAGS_HDR.map(f => {
+    const on = seg && seg.f[f];
+    return `<div class="flag-card${on ? ' on' : ''}${counts[f] ? ' used' : ''}">
+      <div class="f-top"><span class="f-name">${f}</span><span class="f-cnt">×${counts[f]}</span></div>
+      <div class="f-bit">${FLAG_INFO[f].bit}</div>
+      <div class="f-val">${seg ? (on ? '= 1 neste segmento' : '= 0') : '—'}</div>
+      <div class="f-desc">${FLAG_INFO[f].d}</div></div>`;
+  }).join('');
+  $('flags-grid').innerHTML = html;
+  const used = FLAGS_HDR.filter(f => counts[f]);
+  $('flags-foot').innerHTML = seg
+    ? `Segmento <b>#${seg.n}</b> (${T.H[seg.from].label} → ${T.H[seg.to].label}): <b>[${flagStr(seg.f)}]</b> · byte 13 do cabeçalho = <b>0x${flagByte(seg.f).toString(16).toUpperCase().padStart(2, '0')}</b> = ${flagByte(seg.f).toString(2).padStart(8, '0')}b (CWR ECE URG ACK PSH RST SYN FIN). Flags usadas neste cenário até agora: ${used.join(', ') || '—'}.`
+    : 'Nenhum segmento enviado ainda.';
+}
+function flagByte(f) { return (f.CWR ? 128 : 0) | (f.ECE ? 64 : 0) | (f.URG ? 32 : 0) | (f.ACK ? 16 : 0) | (f.PSH ? 8 : 0) | (f.RST ? 4 : 0) | (f.SYN ? 2 : 0) | (f.FIN ? 1 : 0); }
+function cksum(s) { let h = 2166136261; const str = `${s.n}|${s.seq}|${s.ack}|${s.len}|${flagByte(s.f)}`; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return '0x' + ((h >>> 0) & 0xffff).toString(16).padStart(4, '0'); }
+
+function renderDetail(seg) {
+  if (!seg) {
+    $('seg-summary').innerHTML = 'Nenhum segmento enviado ainda. Avance a simulação.';
+    $('hdr').innerHTML = ''; $('ip-line').innerHTML = '';
+    $('btn-drop').disabled = true; $('btn-unpin').disabled = !pinned;
+    return;
+  }
+  const A = T.H[seg.from], B = T.H[seg.to];
+  const abs = x => String(((x % M32) + M32) % M32);
+  const rel = (x, h) => T.base[h] != null ? x - T.base[h] : null;
+  const info = `${A.port} → ${B.port} [${flagStr(seg.f)}] Seq=${T.fs(seg.seq, seg.from)}${seg.f.ACK ? ' Ack=' + T.fs(seg.ack, seg.to) : ''} Win=${seg.win} Len=${seg.len}${seg.f.URG ? ' Urg=' + seg.urp : ''}${seg.syn ? ` MSS=${seg.mss} WS=128 SACK_PERM` : ''}`;
+  $('seg-summary').innerHTML = `<b>#${seg.n}</b> · <b class="${A.cls}">${A.label}</b> ${A.ip} → <b class="${B.cls}">${B.label}</b> ${B.ip} · enviado em ${fmtT(seg.tSend)} · ${seg.lost ? '<span style="color:var(--red)">perdido</span>' : 'chega em ' + fmtT(seg.tArr)}${seg.retx ? ' · <span class="retx">[TCP Retransmission]</span>' : ''}<br>${info}${seg.desc ? ' · <i>' + esc(seg.desc) + '</i>' : ''}`;
+  const rs = rel(seg.seq, seg.from), ra = rel(seg.ack, seg.to);
+  const c = (span, label, val, extra, cls) => `<div class="hc${cls ? ' ' + cls : ''}" style="grid-column: span ${span}"><div class="hl">${label}</div><div class="hv">${val}</div>${extra ? `<div class="hx">${extra}</div>` : ''}</div>`;
+  let h = '';
+  h += c(16, 'porta de origem', A.port) + c(16, 'porta de destino', B.port);
+  h += c(32, 'número de sequência (Seq)', abs(seg.seq), rs != null ? `relativo = ${rs}${seg.f.SYN ? ' · ISN' : ''}` : 'sem ISN conhecido');
+  h += c(32, 'número de confirmação (Ack)', seg.f.ACK ? abs(seg.ack) : '0', seg.f.ACK ? (ra != null ? `relativo = ${ra} · próximo byte esperado` : '') : 'ACK = 0: campo ignorado');
+  h += c(4, 'offset', seg.hl / 4, `${seg.hl} B`) + c(3, 'rsv', '000');
+  for (const f of FLAGS_HDR) h += c(1, f, seg.f[f] ? 1 : 0, '', 'fbit' + (seg.f[f] ? ' on' : ''));
+  h += c(16, 'janela (Window)', seg.win, seg.f.SYN ? 'sem escala no SYN' : (seg.win ? `× 128 = ${seg.win * 128} B` : 'RST: 0'));
+  h += c(16, 'checksum', cksum(seg)) + c(16, 'urgent pointer', seg.urp, seg.f.URG ? `dado urgente até Seq + ${seg.urp}` : 'ignorado (URG = 0)');
+  h += c(32, 'opções', seg.syn ? `MSS=${seg.mss} · NOP · WS=7 (×128) · NOP · NOP · SACK_PERM` : '— (cabeçalho de 20 B)', seg.syn ? '12 B: só no SYN e no SYN,ACK' : '', 'opt');
+  $('hdr').innerHTML = h;
+  const ecnBits = { 'Not-ECT': '00', 'ECT(0)': '10', 'CE': '11' }[seg.ip];
+  $('ip-line').innerHTML = `IP: campo ECN = <b>${ecnBits} ${seg.ip}</b>${seg.ce ? ' (marcado por um roteador congestionado)' : ''} · dados TCP: <b>${seg.len} B</b>${seg.desc ? ' (' + esc(seg.desc) + ')' : ''} · total no fio ≈ ${seg.len + seg.hl + 20 + 18} B (Ethernet + IP + TCP).`;
+  $('btn-drop').disabled = false;
+  $('btn-drop').textContent = drops.has(seg.n) ? '↩ Restaurar este segmento e simular de novo' : '✕ Descartar este segmento e simular de novo';
+  $('btn-unpin').disabled = !pinned;
+}
+
+function renderTCB(tc) {
+  const sn = snapAt(tc);
+  const rows = [];
+  const v = (hid, fn) => { if (!sn) return '—'; return fn(sn[hid], hid); };
+  const peer = hid => hid === 'A' ? 'B' : 'A';
+  const sync = s => !['CLOSED', 'LISTEN'].includes(s.state);
+  const seqv = (x, hid) => x == null ? '—' : T.fs(x, hid);
+  rows.push(['Estado', hid => { const st = sn ? sn[hid].state : 'CLOSED'; return `<span class="st-pill" style="background:${ST_COLOR[st]}">${st}</span> <span style="font-size:10.5px;color:var(--text-tertiary)">ss: ${SS_NAME[st]}</span>`; }]);
+  rows.push(['Aplicação', hid => v(hid, s => esc(s.app))]);
+  rows.push(['ISS (meu ISN)', hid => v(hid, s => s.iss == null ? '—' : seqv(s.iss, hid) + (P.rel ? ` <span style="opacity:.6">(${s.iss})</span>` : ''))]);
+  rows.push(['IRS (ISN do outro)', hid => v(hid, s => s.irs == null ? '—' : seqv(s.irs, peer(hid)))]);
+  rows.push(['SND.UNA · SND.NXT', hid => v(hid, s => sync(s) || s.iss != null ? `${seqv(s.sndUna, hid)} · ${seqv(s.sndNxt, hid)}` : '—')]);
+  rows.push(['RCV.NXT', hid => v(hid, s => s.irs == null ? '—' : seqv(s.rcvNxt, peer(hid)))]);
+  rows.push(['cwnd · RTO', hid => v(hid, s => `${s.cwnd} seg · ${fmtT(s.rto)}${s.srtt ? ` <span style="opacity:.6">(SRTT ${fmtT(s.srtt)})</span>` : ''}`)]);
+  rows.push(['Temporizadores', hid => v(hid, s => {
+    const out = [];
+    if (s.rtoAt) out.push(`retransmissão em t = ${fmtT(s.rtoAt)}`);
+    if (s.tw) out.push(`TIME-WAIT até t = ${fmtT(s.tw)}`);
+    if (s.ecn) out.push(`ECN ligado${s.eceOut ? ', enviando ECE' : ''}`);
+    return out.join(' · ') || '—';
+  })]);
+  let html = `<thead><tr><th></th><th class="hA">${esc(T.H.A.label)}</th><th class="hB">${esc(T.H.B.label)}</th></tr></thead><tbody>`;
+  for (const [lbl, fn] of rows) html += `<tr><td>${lbl}</td><td>${fn('A')}</td><td>${fn('B')}</td></tr>`;
+  html += '</tbody>';
+  $('tcb').innerHTML = html;
+}
+
+let listSig = '';
+function renderList(tc, seg) {
+  const vis = T.segs.filter(s => s.tSend <= tc + 1e-9);
+  const curSeg = (() => { const gi = groupIdx(); if (gi < 0) return null; const g = GROUPS[gi]; for (let j = g.steps.length - 1; j >= 0; j--) if (g.steps[j].seg) return g.steps[j].seg; return null; })();
+  const sig = vis.length + '|' + (seg ? seg.n : 0) + '|' + curSeg + '|' + P.rel;
+  if (sig === listSig) return;
+  listSig = sig;
+  const rows = vis.map(s => {
+    const A = T.H[s.from], B = T.H[s.to];
+    const info = `${A.port} → ${B.port} <span class="fl k-${segKind(s)}">[${flagStr(s.f)}]</span> Seq=${T.fs(s.seq, s.from)}${s.f.ACK ? ' Ack=' + T.fs(s.ack, s.to) : ''} Win=${s.win} Len=${s.len}${s.f.URG ? ' Urg=' + s.urp : ''}${s.syn ? ' MSS=' + s.mss + ' WS=128 SACK_PERM' : ''}`;
+    const cls = [s.lost ? 'lost' : '', seg && seg.n === s.n ? 'sel' : '', curSeg === s.n ? 'cur' : ''].join(' ');
+    return `<tr class="${cls}" data-seg="${s.n}"><td>${s.n}</td><td>${(s.tSend / 1000).toFixed(4).replace('.', ',')}</td><td><span class="${A.cls}">${A.ip}</span> → <span class="${B.cls}">${B.ip}</span></td><td class="info">${s.retx ? '<span class="retx">[TCP Retransmission]</span> ' : ''}${info}${s.lost ? ' <span class="retx">(perdido)</span>' : ''}${s.ce ? ' <b>[IP CE]</b>' : ''}</td></tr>`;
+  });
+  $('pkt-body').innerHTML = rows.join('') || '<tr><td colspan="4" style="cursor:default">Nenhum segmento ainda.</td></tr>';
+  const cur = $('pkt-body').querySelector('tr.cur') || $('pkt-body').querySelector('tr:last-child');
+  if (cur) { const w = $('pkt-wrap'); const top = cur.offsetTop - w.clientHeight / 2; w.scrollTop = Math.max(0, top); }
+}
+
+function renderLog(gi) {
+  const items = [];
+  for (let i = 0; i <= gi; i++) for (const st of GROUPS[i].steps) items.push(`<div class="ev${i === gi ? ' now' : ''}"><span class="ev-t">${fmtT(st.t)}</span>${st.html}</div>`);
+  const el = $('event-log');
+  el.innerHTML = items.join('') || '<div class="ev">Clique em Iniciar ▶ ou em Próximo passo ⏭.</div>';
+  el.scrollTop = el.scrollHeight;
+}
+function renderNarr(gi) {
+  if (gi < 0) { $('narr').innerHTML = 'Clique em <b>Iniciar ▶</b> ou em <b>Próximo passo ⏭</b>.'; return; }
+  const g = GROUPS[gi];
+  $('narr').innerHTML = `<div class="n-head">passo ${gi + 1} de ${GROUPS.length} · t = ${fmtT(g.t)}</div>` + g.steps.map(s => `<div class="n-item">${s.html}</div>`).join('');
+}
+function renderStatus(tc, gi) {
+  const lost = T.segs.filter(s => s.lost).length;
+  const sent = T.segs.filter(s => s.tSend <= tc + 1e-9).length;
+  $('status-line').innerHTML = `passo <b>${Math.max(0, gi + 1)}</b> de <b>${GROUPS.length}</b> · t = <b>${fmtT(tc)}</b> · segmentos enviados: <b>${sent}</b> de ${T.segs.length}${lost ? ` · perdidos no cenário: <b>${lost}</b>` : ''}`;
+  $('drop-note').textContent = drops.size ? `⚠ ${drops.size} segmento(s) descartado(s) por você. ↺ Reiniciar volta ao cenário original.` : '';
+  $('btn-play').textContent = playing ? 'Pausar ⏸' : (D >= Dend - 1e-6 ? 'Repetir ▶' : 'Iniciar ▶');
+  $('btn-prev').disabled = gi <= 0 && D <= 1e-6;
+  $('btn-next').disabled = D >= Dend - 1e-6;
+}
+
+function render(force) {
+  const tc = curT();
+  const gi = groupIdx();
+  const seg = selectedSeg();
+  renderHosts(tc);
+  renderLadder(tc);
+  renderFSM(tc);
+  renderFlags(tc, seg);
+  renderDetail(seg);
+  renderTCB(tc);
+  renderList(tc, seg);
+  if (gi !== lastGroupIdx || force) { renderLog(gi); renderNarr(gi); lastGroupIdx = gi; }
+  renderStatus(tc, gi);
+  if (follow) scrollLadder();
+}
+function scrollLadder() {
+  const sc = $('ladder-scroll');
+  const k = $('ladder-svg').clientWidth / VW;
+  const hostsH = $('hosts-svg').getBoundingClientRect().height;
+  const y = yOf(curT()) * k + hostsH;
+  const target = y - sc.clientHeight * 0.6;
+  sc.scrollTop = Math.max(0, target);
+}
+
+/* =====================================================================
+   Controles
+   ===================================================================== */
+function tick(ts) {
+  if (!playing) return;
+  const dt = lastTs ? Math.min(100, ts - lastTs) : 16;
+  lastTs = ts;
+  const gi0 = groupIdx();
+  D = Math.min(Dend, D + dt * 0.05 * SPEEDS[speedIdx]);
+  const gi1 = groupIdx();
+  if ($('i-stepstop').checked && gi1 > gi0 && gi0 >= 0) { D = GROUPS[gi1].d; playing = false; }
+  if (D >= Dend - 1e-6) { D = Dend; playing = false; }
+  render();
+  if (playing) requestAnimationFrame(tick);
+}
+function play() {
+  if (playing) { playing = false; render(); return; }
+  if (D >= Dend - 1e-6) { D = 0; pinned = null; }
+  playing = true; follow = true; lastTs = 0; updFollowBtn();
+  requestAnimationFrame(tick);
+}
+function next() {
+  playing = false;
+  const gi = groupIdx();
+  if (gi + 1 < GROUPS.length) D = GROUPS[gi + 1].d; else D = Dend;
+  follow = true; updFollowBtn(); render();
+}
+function prev() {
+  playing = false;
+  const gi = groupIdx();
+  if (gi >= 0 && D > GROUPS[gi].d + 1e-6) D = GROUPS[gi].d;
+  else if (gi > 0) D = GROUPS[gi - 1].d;
+  else D = 0;
+  follow = true; updFollowBtn(); render();
+}
+function toEnd() { playing = false; D = Dend; render(); }
+function reset() { playing = false; drops = new Set(); pinned = null; D = 0; resim(0); }
+
+function selectScn(id, keep) {
+  scn = SCN.find(s => s.id === id) || SCN[0];
+  drops = new Set(); pinned = null; playing = false;
+  document.querySelectorAll('.profile-btn').forEach(b => b.classList.toggle('active', b.dataset.id === scn.id));
+  $('profile-desc').innerHTML = `<b>${scn.nome}.</b> ${scn.desc}`;
+  $('fsm-nameA').textContent = scn.A.label.toLowerCase();
+  $('fsm-nameB').textContent = scn.B.label.toLowerCase();
+  D = 0;
+  resim(0);
+  if (!keep) history.replaceState(null, '', '#perfil=' + scn.id);
+}
+function updFollowBtn() { $('lad-follow').textContent = follow ? 'Seguir o cursor ✓' : 'Seguir o cursor'; }
+
+function buildProfiles() {
+  let html = '';
+  for (const [g, nome] of GRUPOS) {
+    html += `<div class="group-row"><span class="g-lbl">${nome}</span>` +
+      SCN.filter(s => s.grupo === g).map(s => `<button class="profile-btn" data-id="${s.id}">${s.nome}</button>`).join('') + '</div>';
+  }
+  $('profile-groups').innerHTML = html;
+  document.querySelectorAll('.profile-btn').forEach(b => b.addEventListener('click', () => selectScn(b.dataset.id)));
+}
+
+function bindParams() {
+  const upd = () => {
+    P.prop = +$('i-prop').value; $('v-prop').textContent = P.prop;
+    P.proc = +$('i-proc').value; $('v-proc').textContent = P.proc;
+    P.bw = +$('i-bw').value; P.rtoInit = +$('i-rto').value; P.msl2 = +$('i-msl').value;
+    P.delack = $('i-delack').checked; P.rel = $('i-rel').checked; P.nums = $('i-nums').checked;
+  };
+  for (const id of ['i-prop', 'i-proc', 'i-bw', 'i-rto', 'i-msl', 'i-delack', 'i-rel', 'i-nums']) {
+    $(id).addEventListener('input', () => { upd(); drops = new Set(); listSig = ''; resim(); });
+  }
+  upd();
+  $('i-speed').addEventListener('input', () => { speedIdx = +$('i-speed').value; $('v-speed').textContent = SPEEDS[speedIdx].toString().replace('.', ',') + '×'; });
+}
+
+function selectSegment(n) { pinned = n; render(); }
+
+function init() {
+  buildProfiles();
+  bindParams();
+  $('btn-play').addEventListener('click', play);
+  $('btn-next').addEventListener('click', next);
+  $('btn-prev').addEventListener('click', prev);
+  $('btn-end').addEventListener('click', toEnd);
+  $('btn-reset').addEventListener('click', reset);
+  $('lad-zin').addEventListener('click', () => { zoom = Math.min(10, zoom * 1.25); render(); });
+  $('lad-zout').addEventListener('click', () => { zoom = Math.max(0.8, zoom / 1.25); render(); });
+  $('lad-follow').addEventListener('click', () => { follow = !follow; updFollowBtn(); render(); });
+  $('ladder-svg').addEventListener('click', e => { const n = e.target.getAttribute && e.target.getAttribute('data-seg'); if (n) selectSegment(+n); });
+  $('ladder-scroll').addEventListener('wheel', () => { if (!playing) { follow = false; updFollowBtn(); } }, { passive: true });
+  $('pkt-body').addEventListener('click', e => { const tr = e.target.closest('tr[data-seg]'); if (tr) selectSegment(+tr.dataset.seg); });
+  $('btn-unpin').addEventListener('click', () => { pinned = null; render(); });
+  $('btn-drop').addEventListener('click', () => {
+    const seg = selectedSeg(); if (!seg) return;
+    const n = seg.n;
+    if (drops.has(n)) { drops = new Set([...drops].filter(x => x < n)); }
+    else { drops.add(n); }
+    pinned = n; listSig = '';
+    const keepD = tToD(seg.tSend);
+    resim(keepD);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.key === ' ') { e.preventDefault(); play(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  });
+  // #perfil=...&passo=N|fim
+  const hp = new URLSearchParams(location.hash.slice(1));
+  const id = hp.get('perfil');
+  selectScn(id && SCN.find(s => s.id === id) ? id : SCN[0].id, true);
+  const zq = parseFloat(hp.get('zoom'));
+  if (zq >= 0.8 && zq <= 10) zoom = zq;
+  const passo = hp.get('passo');
+  if (passo === 'fim') D = Dend;
+  else if (passo && GROUPS[+passo - 1]) D = GROUPS[+passo - 1].d;
+  render(true);
+  window.addEventListener('resize', () => render());
+}
+init();
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Lab4Bits</a></footer>
+</body>
+</html>
