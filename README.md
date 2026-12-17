@@ -27,7 +27,7 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 | Simulador | Versão | Abrir | Documentação |
 |---|---|---|---|
 | Pinout, Componentes e Funções | 1.2.0 | [abrir](https://fabiocabrini.github.io/lab4bits/embarcados/placa-compativel/placa-compativel.html) | [documentação](https://fabiocabrini.github.io/lab4bits/embarcados/placa-compativel/documentacao.html) |
-| Protoboard e componentes | 1.1.0 | [abrir](https://fabiocabrini.github.io/lab4bits/embarcados/protoboard/protoboard-simulator.html) | [documentação](https://fabiocabrini.github.io/lab4bits/embarcados/protoboard/documentacao.html) |
+| Protoboard e componentes | 1.1.1 | [abrir](https://fabiocabrini.github.io/lab4bits/embarcados/protoboard/protoboard-simulator.html) | [documentação](https://fabiocabrini.github.io/lab4bits/embarcados/protoboard/documentacao.html) |
 | Simulador do microprocessador 4004 | 1.1.0 | [abrir](https://fabiocabrini.github.io/lab4bits/embarcados/microprocessador-4004/simulador-4004.html) | [documentação](https://fabiocabrini.github.io/lab4bits/embarcados/microprocessador-4004/manual-4004.html) |
 | Lab4Bits Calc 4004 · calculadora com 4004, 4001, 4002 e 4003 | 1.3.4 | [abrir](https://fabiocabrini.github.io/lab4bits/embarcados/calculadora-4004/calculadora-4004.html) | [documentação](https://fabiocabrini.github.io/lab4bits/embarcados/calculadora-4004/documentacao.html) |
 | C · Operadores bit a bit | 1.1.2 | [abrir](https://fabiocabrini.github.io/lab4bits/embarcados/bitwise/simulador_bitwise.html) | [documentação](https://fabiocabrini.github.io/lab4bits/embarcados/bitwise/documentacao.html) |

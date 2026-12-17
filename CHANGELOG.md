@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.2.1] — 2026-12-17
+
+### Sistemas Embarcados
+- **Protoboard e componentes** — 1.1.1: o link para enviar o circuito aponta para o site também quando o simulador é aberto dentro de um artifact.
+
 ## [1.2.0] — 2026-12-16
 
 ### Sistemas Embarcados
