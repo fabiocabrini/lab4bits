@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.2.2] — 2026-12-17
+
+### Redes de Computadores
+- **TCP · Flags e máquina de estados** — 1.0.1: na escada, o ACK do 3º passo do handshake e o primeiro segmento de dados [PSH, ACK] aparecem separados, e as etiquetas não se cobrem durante a animação. A sequência de segmentos não mudou.
+
 ## [1.2.1] — 2026-12-17
 
 ### Sistemas Embarcados
